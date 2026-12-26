@@ -1,9 +1,10 @@
 import type { AccionesVista, AppState } from "../state";
+import { crearDirecto } from "./partidoDirecto";
+export { cancelarDirecto } from "./partidoDirecto";
 import { paletaPNG } from "../ui/png";
 import type { GoalEvent, MatchEvent, MatchdayResult, Team } from "../types";
 import { escudoEquipo } from "../ui/escudo";
 import { crearTarjeta } from "../ui/tarjeta";
-import { iconoSvg } from "../ui/iconos";
 import {
   actualizarCabecera,
   equipoPorId,
@@ -123,7 +124,14 @@ export function pintarPartido(
   const narracion = miResultado.resultado.narracion ?? [];
   if (narracion.length > 0) {
     contenedor.append(
-      crearDirecto(narracion, equipoLocal, equipoVisitante, miResultado.resultado),
+      crearDirecto(
+        narracion,
+        equipoLocal,
+        equipoVisitante,
+        miResultado.resultado,
+        estado,
+        acciones,
+      ),
     );
   }
 
@@ -326,228 +334,4 @@ function descargarFichaPNG(
     enlace.click();
     URL.revokeObjectURL(url);
   }, "image/png");
-}
-
-function crearEstadisticasPartido(
-  resultado: MatchdayResult["resultado"],
-  nombreLocal: string,
-  nombreVisitante: string,
-): HTMLElement[] {
-  const filas: Array<[string, string | number, string | number, string]> = [];
-  filas.push(
-    ["Córners", resultado.cornersLocal ?? 0, resultado.cornersVisitante ?? 0, ""],
-    ["Amarillas", resultado.tarjetasLocal ?? 0, resultado.tarjetasVisitante ?? 0, ""],
-    ["Rojas", resultado.rojasLocal ?? 0, resultado.rojasVisitante ?? 0, ""],
-    ["Penaltis", resultado.penaltisLocal ?? 0, resultado.penaltisVisitante ?? 0, ""],
-  );
-  const rejilla = document.createElement("div");
-  rejilla.className = "directo-estadisticas";
-  rejilla.setAttribute("aria-label", `Estadísticas: ${nombreLocal} contra ${nombreVisitante}`);
-  for (const [etiqueta, local, visitante] of filas) {
-    const fila = document.createElement("div");
-    fila.className = "estadistica-fila";
-    const valorLocal = document.createElement("strong");
-    valorLocal.textContent = String(local);
-    const nombre = document.createElement("span");
-    nombre.textContent = etiqueta;
-    const valorVisitante = document.createElement("strong");
-    valorVisitante.textContent = String(visitante);
-    fila.append(valorLocal, nombre, valorVisitante);
-    rejilla.append(fila);
-  }
-  return [rejilla];
-}
-
-let temporizadorDirecto: number | null = null;
-
-/** Detiene la reproducción del directo (se llama al cambiar de vista). */
-export function cancelarDirecto(): void {
-  if (temporizadorDirecto !== null) {
-    window.clearInterval(temporizadorDirecto);
-    temporizadorDirecto = null;
-  }
-}
-
-/**
- * Bloque de narración minuto a minuto: arranca solo, permite cambiar la
- * velocidad (1x, 2x, 4x) y saltar al final. El resultado ya está calculado;
- * aquí solo se revela.
- */
-function crearDirecto(
-  narracion: MatchEvent[],
-  local: Team | undefined,
-  visitante: Team | undefined,
-  resultado: MatchdayResult["resultado"],
-): HTMLElement {
-  cancelarDirecto();
-  const bloque = document.createElement("section");
-  bloque.className = "tarjeta directo";
-
-  const titulo = document.createElement("h3");
-  titulo.textContent = "Partido en directo · minuto a minuto";
-  bloque.append(titulo);
-
-  const marcador = document.createElement("p");
-  marcador.className = "directo-marcador";
-  marcador.setAttribute("aria-live", "polite");
-  const nombreLocal = local?.nombreCorto ?? "";
-  const nombreVisitante = visitante?.nombreCorto ?? "";
-  const minutoFinal = 90;
-  const pintarMarcador = (gl: number, gv: number, minuto: number) => {
-    marcador.textContent = `${nombreLocal} ${gl} - ${gv} ${nombreVisitante} · ${minuto}'`;
-  };
-  pintarMarcador(0, 0, 0);
-  bloque.append(marcador);
-
-  // Posesión animada y mapa de calor del partido.
-  const posesionLocal = Math.min(
-    100,
-    Math.max(0, Math.round(resultado.posesionLocal ?? 50)),
-  );
-  const posesionVisitante = 100 - posesionLocal;
-  const stats = document.createElement("div");
-  stats.className = "directo-stats";
-
-  const posesion = document.createElement("div");
-  posesion.className = "posesion";
-  posesion.setAttribute("role", "img");
-  posesion.setAttribute(
-    "aria-label",
-    `Posesión: ${nombreLocal} ${posesionLocal} %, ${nombreVisitante} ${posesionVisitante} %`,
-  );
-  const posesionBarra = document.createElement("div");
-  posesionBarra.className = "posesion-barra";
-  const tramoLocal = document.createElement("span");
-  tramoLocal.className = "posesion-local";
-  const tramoVisitante = document.createElement("span");
-  tramoVisitante.className = "posesion-visitante";
-  posesionBarra.append(tramoLocal, tramoVisitante);
-  const posesionTexto = document.createElement("div");
-  posesionTexto.className = "posesion-texto";
-  const textoLocal = document.createElement("span");
-  textoLocal.textContent = `${nombreLocal} ${posesionLocal} %`;
-  const textoVisitante = document.createElement("span");
-  textoVisitante.textContent = `${posesionVisitante} % ${nombreVisitante}`;
-  posesionTexto.append(textoLocal, textoVisitante);
-  posesion.append(posesionBarra, posesionTexto);
-
-  const mapaCalor = document.createElement("div");
-  mapaCalor.className = "mapa-calor";
-  mapaCalor.setAttribute("role", "img");
-  mapaCalor.setAttribute(
-    "aria-label",
-    `Mapa de calor: ${nombreLocal} ${posesionLocal} % de posesión`,
-  );
-  mapaCalor.style.setProperty("--posesion-local", `${posesionLocal}%`);
-  const mapaLocal = document.createElement("span");
-  mapaLocal.className = "mapa-calor-local";
-  const mapaVisitante = document.createElement("span");
-  mapaVisitante.className = "mapa-calor-visitante";
-  mapaCalor.append(mapaLocal, mapaVisitante);
-
-  stats.append(posesion, mapaCalor, ...crearEstadisticasPartido(resultado, nombreLocal, nombreVisitante));
-  bloque.append(stats);
-  window.requestAnimationFrame(() => {
-    tramoLocal.style.width = `${posesionLocal}%`;
-    tramoVisitante.style.width = `${posesionVisitante}%`;
-  });
-
-  const controles = document.createElement("div");
-  controles.className = "controles-directo";
-  const textoVelocidad = document.createElement("span");
-  textoVelocidad.className = "jugador-extra";
-  textoVelocidad.textContent = "Velocidad:";
-  controles.append(textoVelocidad);
-
-  const lista = document.createElement("ul");
-  lista.className = "narracion";
-  lista.tabIndex = 0;
-  lista.setAttribute("aria-label", "Narración del partido");
-  bloque.append(controles, lista);
-
-  let reloj = 0;
-  let mostrados = 0;
-  let velocidad = 1;
-  let terminado = false;
-
-  const pintarHasta = (minuto: number, todos: boolean) => {
-    let gl = 0;
-    let gv = 0;
-    for (let i = 0; i < mostrados; i++) {
-      const e = narracion[i];
-      if (e.tipo === "gol") {
-        if (e.equipo === local?.nombre) gl++;
-        else if (e.equipo === visitante?.nombre) gv++;
-      }
-    }
-    while (mostrados < narracion.length && (todos || narracion[mostrados].minuto <= minuto)) {
-      const evento = narracion[mostrados];
-      if (evento.tipo === "gol") {
-        if (evento.equipo === local?.nombre) gl++;
-        else if (evento.equipo === visitante?.nombre) gv++;
-      }
-      const item = document.createElement("li");
-      item.className = `narracion-${evento.tipo}`;
-      const marca = document.createElement("span");
-      marca.className = "narracion-icono";
-      marca.innerHTML = iconoSvg(evento.tipo);
-      const minutoEl = document.createElement("strong");
-      minutoEl.textContent = `${evento.minuto}'`;
-      const texto = document.createElement("span");
-      texto.textContent = evento.texto;
-      item.append(marca, minutoEl, texto);
-      lista.append(item);
-      mostrados++;
-    }
-    pintarMarcador(gl, gv, todos ? minutoFinal : Math.min(minuto, 90));
-    if (todos || mostrados >= narracion.length) {
-      terminado = true;
-      cancelarDirecto();
-    }
-    lista.scrollTop = lista.scrollHeight;
-  };
-
-  const crearBotonVelocidad = (valor: number, etiqueta: string) => {
-    const boton = document.createElement("button");
-    boton.type = "button";
-    boton.className = "chip";
-    boton.textContent = etiqueta;
-    boton.setAttribute("aria-pressed", String(valor === velocidad));
-    boton.addEventListener("click", () => {
-      velocidad = valor;
-      for (const otro of controles.querySelectorAll<HTMLButtonElement>("button[data-vel]")) {
-        otro.setAttribute("aria-pressed", String(Number(otro.dataset.vel) === velocidad));
-        otro.classList.toggle("activo", Number(otro.dataset.vel) === velocidad);
-      }
-    });
-    boton.dataset.vel = String(valor);
-    if (valor === velocidad) boton.classList.add("activo");
-    controles.append(boton);
-  };
-  crearBotonVelocidad(1, "1x");
-  crearBotonVelocidad(2, "2x");
-  crearBotonVelocidad(4, "4x");
-
-  const botonSaltar = document.createElement("button");
-  botonSaltar.type = "button";
-  botonSaltar.className = "boton-secundario";
-  botonSaltar.textContent = "Saltar al final";
-  botonSaltar.addEventListener("click", () => {
-    cancelarDirecto();
-    pintarHasta(90, true);
-    botonSaltar.disabled = true;
-  });
-  controles.append(botonSaltar);
-
-  pintarHasta(0, false);
-  temporizadorDirecto = window.setInterval(() => {
-    if (terminado) {
-      cancelarDirecto();
-      return;
-    }
-    reloj += velocidad;
-    pintarHasta(reloj, false);
-  }, 110);
-
-  return bloque;
 }

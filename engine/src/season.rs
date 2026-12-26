@@ -318,6 +318,21 @@ fn total_jornadas(season: &Season) -> u32 {
         .unwrap_or(0)
 }
 
+/// Semilla determinista de un encuentro concreto de una jornada.
+pub fn semilla_del_encuentro(
+    season: &Season,
+    jornada: u32,
+    local_id: &str,
+    visitante_id: &str,
+) -> Option<u32> {
+    let indice = season
+        .calendario
+        .iter()
+        .filter(|f| f.jornada == jornada)
+        .position(|f| f.local_id == local_id && f.visitante_id == visitante_id)?;
+    Some(seed_del_partido(season.semilla_base, jornada, indice as u32))
+}
+
 fn seed_del_partido(semilla_base: u32, jornada: u32, indice: u32) -> u32 {
     semilla_base.wrapping_add(jornada * SALTO_SEED_POR_JORNADA + indice)
 }

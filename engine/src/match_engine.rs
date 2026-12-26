@@ -382,6 +382,84 @@ pub fn simulate_match_with_mods(
     )
 }
 
+/// Simula solo el tramo que queda de partido a partir de `minuto_inicio`
+/// (1-89), con los modificadores y la moral indicados. Devuelve
+/// (goles nuevos, narración nueva, goles local, goles visitante, xg local, xg visitante).
+#[allow(clippy::too_many_arguments)]
+pub fn simular_tramo_partido(
+    home: &Team,
+    away: &Team,
+    minuto_inicio: u32,
+    seed: u32,
+    idioma: &str,
+    moral_local: i32,
+    moral_visitante: i32,
+    mods_local: ModsEquipo,
+    mods_visitante: ModsEquipo,
+) -> (Vec<GoalEvent>, Vec<MatchEvent>, u32, u32, f64, f64) {
+    let fuerza_local = team_strength_con_moral(home, moral_local);
+    let fuerza_visitante = team_strength_con_moral(away, moral_visitante);
+    let inicio = minuto_inicio.clamp(1, 89);
+    let restante = (90 - inicio) as f64 / 90.0;
+    let xg_local = goles_esperados(
+        &fuerza_local,
+        &fuerza_visitante,
+        true,
+        &home.estilo,
+        &away.estilo,
+    ) * mods_local.genera
+        * mods_visitante.concede
+        * restante;
+    let xg_visitante = goles_esperados(
+        &fuerza_visitante,
+        &fuerza_local,
+        false,
+        &away.estilo,
+        &home.estilo,
+    ) * mods_visitante.genera
+        * mods_local.concede
+        * restante;
+    let mut rng = SimpleRng::new(seed);
+    let goles_local = poisson(&mut rng, xg_local);
+    let goles_visitante = poisson(&mut rng, xg_visitante);
+    let once_local = realism::choose_lineup(home);
+    let once_visitante = realism::choose_lineup(away);
+    let en = idioma == "en";
+    let mut eventos = Vec::new();
+    let mut narracion = Vec::new();
+    for (goles, once, nombre) in [
+        (goles_local, &once_local, &home.nombre),
+        (goles_visitante, &once_visitante, &away.nombre),
+    ] {
+        for _ in 0..goles {
+            let jugador = elegir_goleador(once, &mut rng);
+            let minuto = (inicio
+                + (rng.next_f64() * (90 - inicio) as f64) as u32)
+                .min(90)
+                .max(inicio + 1);
+            eventos.push(GoalEvent {
+                minuto,
+                jugador: jugador.nombre.clone(),
+                equipo: nombre.clone(),
+            });
+            narracion.push(MatchEvent {
+                minuto,
+                tipo: "gol".to_string(),
+                equipo: nombre.clone(),
+                texto: if en {
+                    format!("Goal for {}! The stadium erupts.", jugador.nombre)
+                } else {
+                    format!("¡Gol de {}! El estadio se viene abajo.", jugador.nombre)
+                },
+                jugador_id: jugador.id.clone(),
+            });
+        }
+    }
+    eventos.sort_by_key(|e| e.minuto);
+    narracion.sort_by_key(|e| e.minuto);
+    (eventos, narracion, goles_local, goles_visitante, xg_local, xg_visitante)
+}
+
 /// Igual que `simulate_match`, pero con estilos tácticos explícitos. Las
 /// competiciones europeas lo usan con clubes extranjeros sintéticos.
 pub fn simulate_match_styled(

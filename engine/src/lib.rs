@@ -6,6 +6,7 @@ pub mod match_engine;
 pub mod models;
 pub mod offseason;
 pub mod realism;
+pub mod directo;
 pub mod season;
 pub mod tactica;
 pub mod temporada;
@@ -282,6 +283,22 @@ pub fn set_pizarra(state_json: &str, pizarra_json: &str) -> String {
     let pizarra: crate::tactica::Pizarra =
         serde_json::from_str(pizarra_json).expect("pizarra_json no es una pizarra válida");
     let nueva = crate::tactica::fijar_pizarra(&mut season, &pizarra);
+    serde_json::to_string(&nueva).expect("no se pudo serializar la temporada")
+}
+
+/// Aplica un cambio y/o ajuste táctico en directo sobre el último partido
+/// del usuario y devuelve la temporada.
+#[wasm_bindgen]
+pub fn ajustar_partido_directo(
+    state_json: &str,
+    minuto: u32,
+    sale_id: &str,
+    entra_id: &str,
+    ajuste: &str,
+) -> String {
+    let mut season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let nueva = crate::directo::aplicar_ajuste_directo(&mut season, minuto, sale_id, entra_id, ajuste);
     serde_json::to_string(&nueva).expect("no se pudo serializar la temporada")
 }
 

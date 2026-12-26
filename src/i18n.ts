@@ -430,6 +430,33 @@ const ES_EN: Record<string, string> = {
   Atacar: "Attack",
   Defender: "Defend",
   " de 100": " of 100",
+  // Bloque B: cambios y ajustes en directo
+  "Cambios y ajustes": "Substitutions and adjustments",
+  "Abrir cambios y ajustes": "Open substitutions and adjustments",
+  "El cambio se aplica desde el minuto actual y cambia el resto del partido. Los goles y eventos ya jugados se mantienen.":
+    "The change applies from the current minute and changes the rest of the match. Goals and events already played stay.",
+  "El partido ha terminado: no se pueden hacer más cambios.":
+    "The match is over: no more changes can be made.",
+  "No hay datos del partido para hacer cambios.":
+    "There is no match data to make changes.",
+  "Energía y estado de la plantilla": "Squad energy and condition",
+  "En el campo": "On the pitch",
+  Sale: "Out",
+  Entra: "In",
+  "Sin cambio": "No change",
+  Ofensivo: "Attacking",
+  Defensivo: "Defensive",
+  "Ajuste táctico": "Tactical adjustment",
+  "Sin cambios": "No changes",
+  "Más ataque y más riesgo": "More attack and more risk",
+  "Menos ataque y menos riesgo": "Less attack and less risk",
+  "Aplicar cambio": "Apply change",
+  Cerrar: "Close",
+  "Elige jugadores distintos para salir y entrar.":
+    "Pick different players to go out and come in.",
+  "Elige un cambio o un ajuste táctico.": "Pick a substitution or a tactical adjustment.",
+  "Un cambio necesita un jugador que sale y otro que entra.":
+    "A substitution needs one player going out and another coming in.",
 };
 
 /** Reglas para textos con números o nombres insertados. */

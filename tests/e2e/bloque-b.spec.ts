@@ -136,6 +136,87 @@ test("B6: pizarra avanzada con sliders, órdenes y persistencia", async ({ page 
   expect(errores).toEqual([]);
 });
 
+test("B7: panel de cambios y ajustes en directo recalcula el resto", async ({
+  page,
+}) => {
+  const errores: string[] = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errores.push(m.text());
+  });
+
+  await empezar(page);
+  await page.locator("#simular-cabecera").click();
+  await expect(page.locator(".vs-split")).toBeVisible();
+
+  await page.getByRole("button", { name: "Abrir cambios y ajustes" }).click();
+  const panel = page.locator(".panel-directo");
+  await expect(panel).toBeVisible();
+  await expect(panel.locator(".panel-directo-energia li").first()).toBeVisible();
+  await expect(panel.locator(".panel-directo-barra").first()).toHaveAttribute(
+    "aria-label",
+    /Energía \d+ %, forma \d+/,
+  );
+
+  // Cambio: sale un titular y entra un suplente disponible.
+  const sale = panel.locator("#directo-sale");
+  const entra = panel.locator("#directo-entra");
+  await sale.selectOption({ index: 1 });
+  const primeraEntra = await entra.locator("option:not([disabled])").nth(1).getAttribute("value");
+  await entra.selectOption(primeraEntra as string);
+  await panel.locator('.opcion[data-ajuste="ofensivo"]').click();
+  await expect(panel.locator('.opcion[data-ajuste="ofensivo"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  const nombreSale = ((await sale.locator("option:checked").textContent()) ?? "").split(" · ")[0];
+  await page.getByRole("button", { name: "Aplicar cambio" }).click();
+  await expect(page.locator(".panel-directo")).toHaveCount(0);
+
+  // La narración y el guardado reflejan el cambio y el ajuste.
+  await expect(page.locator(".narracion")).toContainText("Cambio en Real Madrid");
+  await expect(page.locator(".narracion")).toContainText(
+    "Ajuste táctico: planteamiento ofensivo.",
+  );
+  const guardado = await page.evaluate(() => {
+    const datos = JSON.parse(localStorage.getItem("laliga-simulator-save-v6") ?? "{}");
+    const r = [...datos.season.resultados]
+      .reverse()
+      .find((x: { localId: string; visitanteId: string }) =>
+        [x.localId, x.visitanteId].includes("rma"),
+      );
+    const local = datos.season.equipos.find((e: { id: string }) => e.id === r.localId);
+    const visitante = datos.season.equipos.find((e: { id: string }) => e.id === r.visitanteId);
+    return {
+      narracion: r.resultado.narracion as Array<{ texto: string; minuto: number }>,
+      golesLocal: r.resultado.golesLocal,
+      golesVisitante: r.resultado.golesVisitante,
+      eventosLocal: (r.resultado.eventos as Array<{ equipo: string }>).filter(
+        (e) => e.equipo === local.nombre,
+      ).length,
+      eventosVisitante: (r.resultado.eventos as Array<{ equipo: string }>).filter(
+        (e) => e.equipo === visitante.nombre,
+      ).length,
+      version: datos.version,
+    };
+  });
+  expect(guardado.version).toBe(6);
+  expect(guardado.golesLocal).toBe(guardado.eventosLocal);
+  expect(guardado.golesVisitante).toBe(guardado.eventosVisitante);
+  expect(
+    guardado.narracion.some(
+      (e) => e.texto.includes("Cambio en Real Madrid") && e.texto.includes(nombreSale ?? ""),
+    ),
+  ).toBe(true);
+  expect(guardado.narracion.every((e) => e.minuto <= 90)).toBe(true);
+
+  // El directo sigue y termina con "Saltar al final".
+  await page.getByRole("button", { name: "Saltar al final" }).click();
+  await expect(page.locator(".directo-marcador")).toContainText(/90'/);
+
+  expect(errores).toEqual([]);
+});
+
 test("B5: guardado v5 se migra a v6 con plan neutro", async ({ page }) => {
   await page.goto("/");
   await page.waitForSelector(".equipo-row");

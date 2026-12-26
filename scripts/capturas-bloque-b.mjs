@@ -57,7 +57,7 @@ for (const ancho of [360, 390, 768, 1440]) {
         await page.waitForSelector(".panel-directo");
         selector = ".panel-directo";
         nombre = "cambios-directo";
-        tactilesSelector = ".panel-directo button, .panel-directo .opcion";
+        tactilesSelector = ".panel-directo button, .panel-directo .opcion, .panel-directo select";
       } else {
         await page.getByRole("button", { name: "Saltar al final" }).click();
         await page.waitForSelector(".replay-2d");

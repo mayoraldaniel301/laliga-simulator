@@ -808,6 +808,21 @@ const acciones: AccionesVista = {
     avisar("Has aceptado la oferta: ya entrenas a tu nuevo club.");
     mostrarVista();
   },
+  aplicarAjusteDirecto: (minuto, saleId, entraId, ajuste) => {
+    if (!estado.season) {
+      return;
+    }
+    estado.season = JSON.parse(
+      motorListo().ajustar_partido_directo(
+        JSON.stringify(estado.season),
+        minuto,
+        saleId ?? "",
+        entraId ?? "",
+        ajuste,
+      ),
+    ) as Season;
+    guardarPartida(estado.equipoId, estado.season, idiomaActual());
+  },
   guardarPizarra: (pizarra) => {
     if (!estado.season) {
       return;

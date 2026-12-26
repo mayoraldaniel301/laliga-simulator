@@ -74,6 +74,12 @@ export interface AccionesVista {
   aceptarOfertaClub: (equipoId: string) => void;
   elegirPlanPartido: (plan: string) => void;
   guardarPizarra: (pizarra: Pizarra) => void;
+  aplicarAjusteDirecto: (
+    minuto: number,
+    saleId: string | null,
+    entraId: string | null,
+    ajuste: string,
+  ) => void;
 }
 
 export function crearEstadoInicial(equipoId: string): AppState {
