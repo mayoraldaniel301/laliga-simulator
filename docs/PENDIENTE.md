@@ -61,15 +61,15 @@ se anota aquí de forma honesta; nada de lo listado rompe partidas guardadas.
 
 ## Fase 6 (diseño y producto)
 
-- **Tokens únicos** en  (color, tipografía, espaciado, radios, sombras) y capa de componentes en .
-- **Fuentes locales** sin conexión: Manrope (texto) y Barlow Condensed (títulos y cifras) en .
-- **Tema claro/oscuro** con botón en la cabecera y preferencia guardada en  (clave ).
-- **Inicio con identidad** (héroe estático también en  para el LCP).
+- **Tokens únicos** en `src/theme.css` (color, tipografía, espaciado, radios, sombras) y capa de componentes en `src/design.css`.
+- **Fuentes locales** sin conexión: Manrope (texto) y Barlow Condensed (títulos y cifras) en `src/assets/fuentes/`.
+- **Tema claro/oscuro** con botón en la cabecera y preferencia guardada en `laliga-simulator-tema`.
+- **Inicio con identidad** (héroe estático también en `index.html` para el LCP).
 - **Panel manager**: próximo partido, forma de los últimos 5, mini clasificación, noticias, alertas de ofertas y decisión pendiente.
 - **Clasificación** con zonas, escudos y flechas de subida/bajada respecto a la jornada anterior.
 - **Campo táctico** con tarjetas arrastrables (orden por línea guardado en el navegador) y **radar** de atributos en la ficha.
 - **Partido en directo**: marcador grande, línea de tiempo con iconos SVG, posesión animada, mapa de calor y estadísticas.
-- **Animaciones**: cifras que cuentan, confeti si sales campeón; todo se reduce con . Iconos SVG en vez de emojis en logros, palmarés y narración.
+- **Animaciones**: cifras que cuentan y confeti si sales campeón; todo se reduce con `prefers-reduced-motion`. Iconos SVG en vez de emojis en logros, palmarés y narración.
 - **Móvil primero**: navegación inferior con objetivos >= 44 px, sin desbordes a 360/390/768/1440.
 - **WASM diferido**: el motor se carga al empezar o continuar la partida; el inicio pinta antes.
 - Lighthouse móvil 99/100/100/100 y escritorio 100/100/100/100.

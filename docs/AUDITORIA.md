@@ -113,13 +113,10 @@ terminar la temporada y empezar la siguiente).
    escudos y camisetas SVG procedurales, datos de jugadores actualizables.
 
 
+
 ## Fase 6: rediseño y verificación (26/12/2026)
 
-- Capturas antes:  y .
-- Capturas después:  (inicio, panel, plantilla, tabla, partido) y  (tema claro).
-- Script de verificación: Ancho 360px: 0 errores de consola
-Ancho 390px: 0 errores de consola
-Ancho 768px: 0 errores de consola
-Ancho 1440px: 0 errores de consola
-VERIFICACIÓN OK recorre inicio, panel, plantilla, mercado, tabla, calendario, historial, más y partido en 360, 390, 768 y 1440 px: sin desbordes horizontales, botones de navegación >= 44 px y 0 errores de consola.
-- Lighthouse 12 sobre la demo publicada: móvil 99 / 100 / 100 / 100 y escritorio 100 / 100 / 100 / 100 (Rendimiento, Accesibilidad, Buenas prácticas, SEO). Informes:  y . Se cargó el WASM de forma diferida para no bloquear el primer pintado (antes 70 de rendimiento móvil).
+- Capturas antes: `docs/auditoria/antes-*-390.png` y `antes-*-1440.png`.
+- Capturas después: `docs/auditoria/despues-*-{390,1440}.png` (inicio, panel, plantilla, tabla, partido) y `despues-panel-claro-1440.png` (tema claro).
+- Script de verificación: `node scripts/verificar-fase6.mjs` recorre inicio, panel, plantilla, mercado, tabla, calendario, historial, más y partido en 360, 390, 768 y 1440 px: sin desbordes horizontales, botones de navegación >= 44 px y 0 errores de consola.
+- Lighthouse 12 sobre la demo publicada: móvil 99 / 100 / 100 / 100 y escritorio 100 / 100 / 100 / 100 (Rendimiento, Accesibilidad, Buenas prácticas, SEO). Informes: `docs/lighthouse-mobile.json` y `docs/lighthouse-desktop.json`. Se cargó el WASM de forma diferida para no bloquear el primer pintado (antes 70 de rendimiento móvil).
