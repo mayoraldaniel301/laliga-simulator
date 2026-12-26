@@ -1,8 +1,8 @@
 // Service worker de la PWA: caché del shell y de los recursos con hash.
 // Estrategia: navegación network-first con respaldo en caché; recursos
 // estáticos cache-first y se guardan al vuelo la primera vez.
-const CACHE = "laliga-sim-v1";
-const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./favicon.svg", "./icons/icon-192.png", "./icons/icon-512.png"];
+const CACHE = "laliga-sim-v2";
+const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./favicon.svg", "./icons/icon-192.png", "./icons/icon-512.png", "./data/teams.json"];
 
 self.addEventListener("install", (evento) => {
   evento.waitUntil(
@@ -32,6 +32,21 @@ self.addEventListener("fetch", (evento) => {
   }
   const url = new URL(peticion.url);
   if (url.origin !== self.location.origin) {
+    return;
+  }
+  // Datos externos actualizables: red primero con respaldo en caché.
+  if (url.pathname.includes("/data/")) {
+    evento.respondWith(
+      fetch(peticion)
+        .then((respuesta) => {
+          if (respuesta.ok) {
+            const copia = respuesta.clone();
+            caches.open(CACHE).then((cache) => cache.put(peticion, copia));
+          }
+          return respuesta;
+        })
+        .catch(() => caches.match(peticion)),
+    );
     return;
   }
   if (peticion.mode === "navigate") {

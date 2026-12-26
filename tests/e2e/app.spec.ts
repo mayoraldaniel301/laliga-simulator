@@ -442,3 +442,45 @@ test("inglés: todas las pantallas traducidas y el idioma se guarda en la partid
   );
   expect(guardadoEs.idioma).toBe("es");
 });
+
+test("producto: camisetas SVG, datos externos y ficha PNG de fichaje", async ({
+  page,
+}) => {
+  const peticionDatos = page.waitForResponse((r) =>
+    r.url().includes("/data/teams.json"),
+  );
+  await empezarPartida(page);
+  expect((await peticionDatos).ok()).toBe(true);
+
+  // Camiseta SVG visible en el panel y en la plantilla.
+  await expect(page.locator(".club-hero .camiseta-equipo svg")).toBeVisible();
+  await page.locator('.nav-button[data-vista="plantilla"]').click();
+  await expect(page.locator(".camiseta-plantilla svg")).toBeVisible();
+
+  // Fichar al primer jugador asequible y descargar la ficha PNG.
+  await page.locator('.nav-button[data-vista="mercado"]').click();
+  // Filtrar por precio bajo para encontrar un fichaje asequible.
+  await page.locator("#mercado-precio-max").fill("5");
+  await page.locator("#mercado-precio-max").press("Tab");
+  const fichar = page.locator("button.boton-fichar:not([disabled])").first();
+  await expect(fichar).toBeVisible();
+  await fichar.click();
+  await expect(page.locator(".mensaje")).toContainText("Fichaje completado");
+  await expect(page.getByRole("heading", { name: "Último fichaje" })).toBeVisible();
+  const descarga = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Descargar ficha del fichaje (PNG)" })
+    .click();
+  const archivo = await descarga;
+  expect(archivo.suggestedFilename()).toMatch(/^fichaje-.*\.png$/);
+  await archivo.saveAs("docs/auditoria/ficha-fichaje.png");
+
+  // En inglés también se traduce la tarjeta del fichaje.
+  await page.locator('.nav-button[data-vista="mas"]').click();
+  await page.locator("#ajuste-idioma").selectOption("en");
+  await page.locator('.nav-button[data-vista="mercado"]').click();
+  await expect(page.getByRole("heading", { name: "Latest signing" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Download signing card (PNG)" }),
+  ).toBeVisible();
+});

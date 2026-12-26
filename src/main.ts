@@ -1,5 +1,5 @@
 import "./style.css";
-import { loadTeams } from "./data";
+import { cargarEquiposExternos, loadTeams } from "./data";
 import type { AccionesVista, AppState, Vista } from "./state";
 import { crearEstadoInicial } from "./state";
 import type {
@@ -70,7 +70,7 @@ const navegacion = obtenerElemento<HTMLElement>("#navegacion");
 const botonesNav =
   navegacion.querySelectorAll<HTMLButtonElement>(".nav-button");
 
-const equipos = loadTeams();
+let equipos = loadTeams();
 const estado: AppState = crearEstadoInicial(equipos[0].id);
 
 function colorAcento(): string {
@@ -353,6 +353,20 @@ const acciones: AccionesVista = {
     if (resultado.ok && resultado.season) {
       estado.season = resultado.season;
       guardarPartida(estado.equipoId, estado.season, idiomaActual());
+      const equipoUsuario = estado.season.equipos.find(
+        (e) => e.id === estado.equipoId,
+      );
+      const fichado = equipoUsuario?.jugadores.find((j) => j.id === jugadorId);
+      if (equipoUsuario && fichado && resultado.precio !== null) {
+        estado.ultimoFichaje = {
+          nombre: fichado.nombre,
+          posicion: fichado.posicion,
+          valoracion: fichado.valoracionGeneral,
+          equipoNombre: equipoUsuario.nombre,
+          equipoColor: equipoUsuario.colorPrincipal,
+          precio: resultado.precio,
+        };
+      }
       estado.jugadorMercadoId = null;
       avisar(
         `Fichaje completado` +
@@ -434,6 +448,7 @@ const acciones: AccionesVista = {
     estado.paginaMercado = 0;
     estado.mensaje = null;
     estado.ultimaSimulacionMs = null;
+    estado.ultimoFichaje = null;
     mostrarVista();
   },
   guardarAhora: () => {
@@ -708,3 +723,15 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
 observarTraduccion();
 document.documentElement.lang = idiomaActual();
 mostrarVista();
+
+// Datos externos actualizables: public/data/teams.json (si existe y es válido).
+void cargarEquiposExternos(import.meta.env.BASE_URL).then((cargado) => {
+  if (!cargado) {
+    return;
+  }
+  equipos = loadTeams();
+  if (!estado.season && !equipos.some((e) => e.id === estado.equipoId)) {
+    estado.equipoId = equipos[0].id;
+  }
+  mostrarVista();
+});

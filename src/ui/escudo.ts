@@ -82,6 +82,18 @@ export function escudoEquipo(
   return escudo;
 }
 
+/** Camiseta SVG como elemento HTML, con tamaño desde CSS. */
+export function camisetaEquipo(
+  equipo: Pick<Team, "id" | "nombre" | "colorPrincipal">,
+): HTMLSpanElement {
+  const camiseta = document.createElement("span");
+  camiseta.className = "camiseta-equipo";
+  camiseta.innerHTML = camisetaSvg(equipo);
+  camiseta.setAttribute("aria-hidden", "true");
+  camiseta.title = `Camiseta de ${equipo.nombre}`;
+  return camiseta;
+}
+
 /** Camiseta SVG procedural (manga corta, franjas y cuello). */
 export function camisetaSvg(equipo: Pick<Team, "id" | "colorPrincipal">): string {
   const semilla = hashTexto(equipo.id);
@@ -96,7 +108,7 @@ export function camisetaSvg(equipo: Pick<Team, "id" | "colorPrincipal">): string
   } else {
     rayas = `<rect x="40" y="18" width="40" height="44" fill="${secundario}"/>`;
   }
-  return `<svg viewBox="0 0 80 70" role="img" aria-label="Camiseta de ${equipo.id}" style="width:100%;height:100%;display:block">
+  return `<svg viewBox="0 0 80 70" aria-hidden="true" focusable="false" style="width:100%;height:100%;display:block">
     <path d="M25 8 8 18l6 14 9-4v34h34V28l9 4 6-14L55 8 46 5c-2 5-10 5-12 0z" fill="${fondo}" stroke="rgba(255,255,255,0.65)" stroke-width="2"/>
     <defs><clipPath id="cam-${semilla}"><path d="M25 8 8 18l6 14 9-4v34h34V28l9 4 6-14L55 8 46 5c-2 5-10 5-12 0z"/></clipPath></defs>
     <g clip-path="url(#cam-${semilla})">${rayas}</g>

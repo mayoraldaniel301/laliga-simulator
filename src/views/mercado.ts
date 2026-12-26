@@ -15,6 +15,7 @@ import {
   obtenerMercado,
 } from "./helpers";
 import { ATRIBUTOS_JUGADOR } from "./plantilla";
+import { idiomaActual } from "../i18n";
 
 const JUGADORES_POR_PAGINA = 20;
 const POSICIONES: Position[] = ["POR", "DEF", "MED", "DEL"];
@@ -239,6 +240,23 @@ export function pintarMercado(
     return;
   }
 
+  // Ficha PNG del último fichaje.
+  if (estado.ultimoFichaje) {
+    const fichaje = estado.ultimoFichaje;
+    const tarjeta = crearTarjeta("Último fichaje");
+    const resumenFichaje = document.createElement("p");
+    resumenFichaje.textContent =
+      `${fichaje.nombre} · ${fichaje.posicion} · Val ${fichaje.valoracion} · ` +
+      `${fichaje.equipoNombre} · ${millones(fichaje.precio)}`;
+    const botonFicha = document.createElement("button");
+    botonFicha.type = "button";
+    botonFicha.className = "boton-secundario";
+    botonFicha.textContent = "Descargar ficha del fichaje (PNG)";
+    botonFicha.addEventListener("click", () => descargarFichaFichajePNG(fichaje));
+    tarjeta.cuerpo.append(resumenFichaje, botonFicha);
+    contenedor.append(tarjeta.tarjeta);
+  }
+
   const filtrosIniciales = estado.filtrosMercado;
 
   const entradaTexto = document.createElement("input");
@@ -408,6 +426,97 @@ export function pintarMercado(
   });
 
   pintarLista();
+}
+
+/** Dibuja la ficha PNG de un fichaje (1080x1350) y la descarga. */
+export function descargarFichaFichajePNG(fichaje: {
+  nombre: string;
+  posicion: string;
+  valoracion: number;
+  equipoNombre: string;
+  equipoColor: string;
+  precio: number;
+}): void {
+  const ANCHO = 1080;
+  const ALTO = 1350;
+  const canvas = document.createElement("canvas");
+  canvas.width = ANCHO;
+  canvas.height = ALTO;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    return;
+  }
+  const enIngles = idiomaActual() === "en";
+  ctx.fillStyle = "#000000";
+  ctx.fillRect(0, 0, ANCHO, ALTO);
+  ctx.fillStyle = "#b6f24a";
+  ctx.fillRect(0, 0, ANCHO, 16);
+  ctx.textAlign = "center";
+
+  ctx.fillStyle = "#b6f24a";
+  ctx.font = "900 56px Arial, sans-serif";
+  ctx.fillText(enIngles ? "NEW SIGNING" : "NUEVO FICHAJE", ANCHO / 2, 130);
+
+  // Camiseta estilizada en el color del club.
+  ctx.save();
+  ctx.translate(ANCHO / 2 - 150, 200);
+  ctx.fillStyle = fichaje.equipoColor;
+  ctx.strokeStyle = "rgba(255,255,255,0.85)";
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.moveTo(110, 30);
+  ctx.lineTo(30, 80);
+  ctx.lineTo(55, 140);
+  ctx.lineTo(95, 122);
+  ctx.lineTo(95, 290);
+  ctx.lineTo(225, 290);
+  ctx.lineTo(225, 122);
+  ctx.lineTo(265, 140);
+  ctx.lineTo(290, 80);
+  ctx.lineTo(210, 30);
+  ctx.lineTo(170, 18);
+  ctx.quadraticCurveTo(160, 50, 150, 18);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "900 92px Arial, sans-serif";
+  ctx.fillText(fichaje.nombre, ANCHO / 2, 600);
+  ctx.fillStyle = "#b6f24a";
+  ctx.font = "900 300px Arial, sans-serif";
+  ctx.fillText(String(fichaje.valoracion), ANCHO / 2, 900);
+  ctx.fillStyle = "#c9c9c9";
+  ctx.font = "700 46px Arial, sans-serif";
+  ctx.fillText(fichaje.equipoNombre.toUpperCase(), ANCHO / 2, 990);
+
+  ctx.fillStyle = "#8f8f8f";
+  ctx.font = "700 38px Arial, sans-serif";
+  ctx.fillText(fichaje.posicion, ANCHO / 2 - 220, 1100);
+  ctx.fillText(enIngles ? "PRICE" : "PRECIO", ANCHO / 2 + 220, 1100);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "900 48px Arial, sans-serif";
+  ctx.fillText(fichaje.posicion, ANCHO / 2 - 220, 1160);
+  ctx.fillText(
+    `${fichaje.precio.toLocaleString(enIngles ? "en-GB" : "es-ES")} M€`,
+    ANCHO / 2 + 220,
+    1160,
+  );
+
+  ctx.fillStyle = "#8f8f8f";
+  ctx.font = "700 34px Arial, sans-serif";
+  ctx.fillText("SIMULADOR DE LALIGA", ANCHO / 2, 1270);
+
+  canvas.toBlob((blob) => {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const enlace = document.createElement("a");
+    enlace.href = url;
+    enlace.download = `fichaje-${fichaje.nombre.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
+    enlace.click();
+    URL.revokeObjectURL(url);
+  }, "image/png");
 }
 
 function crearItemMercado(

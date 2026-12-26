@@ -29,6 +29,15 @@ export interface AppState {
   ultimaSimulacionMs: number | null;
   /** Reto diario activo (semilla fija del día). */
   retoDiario: { fecha: string; seed: number } | null;
+  /** Datos del último fichaje para descargar su ficha PNG. */
+  ultimoFichaje: {
+    nombre: string;
+    posicion: string;
+    valoracion: number;
+    equipoNombre: string;
+    equipoColor: string;
+    precio: number;
+  } | null;
 }
 
 export interface AccionesVista {
@@ -80,5 +89,6 @@ export function crearEstadoInicial(equipoId: string): AppState {
     ocupado: false,
     ultimaSimulacionMs: null,
     retoDiario: null,
+    ultimoFichaje: null,
   };
 }

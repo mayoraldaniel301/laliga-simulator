@@ -1,5 +1,5 @@
 import type { AccionesVista, AppState } from "../state";
-import { escudoEquipo, esColorClaro } from "../ui/escudo";
+import { camisetaEquipo, escudoEquipo, esColorClaro } from "../ui/escudo";
 import {
   actualizarCabecera,
   clasificacion,
@@ -55,6 +55,9 @@ export function pintarPanel(
   tituloClub.tabIndex = -1;
   tituloClub.textContent = equipo.nombre;
   club.append(tituloClub);
+  const camisetaPanel = camisetaEquipo(equipo);
+  camisetaPanel.classList.add("club-camiseta");
+  club.append(camisetaPanel);
 
   const etiquetaNivel = document.createElement("p");
   etiquetaNivel.className = "club-nivel-etiqueta";

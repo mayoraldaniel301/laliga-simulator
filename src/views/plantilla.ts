@@ -3,6 +3,7 @@ import type { Player, Position } from "../types";
 import { barraAtributo } from "../ui/barraAtributo";
 import { cartaJugador, rangoCarta } from "../ui/cartaJugador";
 import { crearTarjeta } from "../ui/tarjeta";
+import { camisetaEquipo } from "../ui/escudo";
 import { actualizarCabecera, miEquipo, millones } from "./helpers";
 
 const POSICIONES: Position[] = ["POR", "DEF", "MED", "DEL"];
@@ -224,6 +225,9 @@ export function pintarPlantilla(
   titulo.tabIndex = -1;
   titulo.textContent = `Plantilla de ${equipo.nombre}`;
   contenedor.append(titulo);
+  const camiseta = camisetaEquipo(equipo);
+  camiseta.classList.add("camiseta-plantilla");
+  contenedor.append(camiseta);
 
   if (estado.mensaje) {
     const aviso = document.createElement("p");

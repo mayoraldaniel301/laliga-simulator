@@ -2308,3 +2308,21 @@ main.vista:focus {
   font-size: 0.85rem;
   color: var(--texto-suave, #a3a3a3);
 }
+
+/* Camisetas SVG procedurales */
+.camiseta-equipo {
+  display: block;
+  width: 96px;
+  height: 84px;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35));
+}
+.club-camiseta {
+  width: 84px;
+  height: 74px;
+  margin: 0 0 0.6rem;
+}
+.camiseta-plantilla {
+  width: 112px;
+  height: 98px;
+  margin: 0 auto 1rem;
+}
