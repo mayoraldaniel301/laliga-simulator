@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#000000" />
+    <meta
+      name="description"
+      content="Simula la temporada de tu equipo: 38 jornadas, fichajes, lesiones y progresión."
+    />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Simulador de LaLiga" />
+    <meta
+      property="og:description"
+      content="Simula la temporada de tu equipo: 38 jornadas, fichajes, lesiones y progresión."
+    />
+    <meta
+      property="og:url"
+      content="https://mayoraldaniel301.github.io/laliga-simulator/"
+    />
+    <meta
+      property="og:image"
+      content="https://mayoraldaniel301.github.io/laliga-simulator/favicon.svg"
+    />
+    <meta name="twitter:card" content="summary" />
+    <title>Simulador de LaLiga</title>
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="cabecera-inner">
+        <div class="cabecera-marca">
+          <span id="cabecera-escudo" class="cabecera-escudo" aria-hidden="true"></span>
+          <div class="cabecera-titulos">
+            <h1>LALIGA <span class="logo-sim">SIM</span></h1>
+            <p id="cabecera-equipo" class="cabecera-equipo">Temporada 2026/27</p>
+          </div>
+        </div>
+        <nav id="navegacion" class="nav" aria-label="Principal" hidden>
+          <button type="button" class="nav-button" data-vista="panel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg>
+            <span>Panel</span>
+          </button>
+          <button type="button" class="nav-button" data-vista="plantilla">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 3 6l2 5 3-1v11h8V10l3 1 2-5-5-3"/><path d="M8.5 3a3.5 3.5 0 0 0 7 0"/></svg>
+            <span>Plantilla</span>
+          </button>
+          <button type="button" class="nav-button" data-vista="mercado">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13"/><path d="m13 3 4 4-4 4"/><path d="M20 17H7"/><path d="m11 13-4 4 4 4"/></svg>
+            <span>Mercado</span>
+          </button>
+          <button type="button" class="nav-button" data-vista="tabla">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
+            <span>Tabla</span>
+          </button>
+          <button type="button" class="nav-button" data-vista="calendario">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
+            <span>Calendario</span>
+          </button>
+          <button type="button" class="nav-button" data-vista="historial" aria-label="Historial de temporadas">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 3"/></svg>
+            <span>Historial</span>
+          </button>
+        </nav>
+        <button
+          id="simular-cabecera"
+          type="button"
+          class="boton-lima boton-cabecera"
+          hidden
+        >
+          Simular jornada
+        </button>
+      </div>
+      <div class="cabecera-sub">
+        <div id="cabecera-info" class="cabecera-info" hidden>
+          <span id="cabecera-nivel" class="chip-nivel"></span>
+        </div>
+        <div id="cabecera-progreso-wrap" class="progreso-wrap" hidden>
+          <span id="cabecera-jornada" class="jornada-texto"></span>
+          <div id="cabecera-progreso" class="progreso-temporada">
+            <span id="cabecera-progreso-barra"></span>
+          </div>
+        </div>
+      </div>
+    </header>
+    <div class="vista-shell">
+      <p id="migas" class="migas">Inicio</p>
+      <main id="vista" class="vista">
+        <div class="pantalla-carga" role="status">
+          <p class="carga-logo">LALIGA SIM</p>
+          <p>Cargando motor WASM…</p>
+          <div class="carga-barra" aria-hidden="true"><span></span></div>
+        </div>
+      </main>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

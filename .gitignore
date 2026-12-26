@@ -1,0 +1,12 @@
+node_modules/
+dist/
+target/
+pkg/
+engine/pkg/
+engine/target/
+*.local
+.env
+.env.local
+*.log
+*.tsbuildinfo
+.DS_Store

@@ -1,0 +1,19 @@
+{
+  "name": "laliga-simulator",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build:wasm": "wasm-pack build engine --target bundler --out-dir pkg",
+    "build": "npm run build:wasm && tsc --noEmit && vite build",
+    "validate:data": "tsx scripts/validate-data.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-wasm": "^3.6.0"
+  }
+}

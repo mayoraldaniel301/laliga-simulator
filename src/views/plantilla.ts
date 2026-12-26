@@ -1,0 +1,320 @@
+import type { AccionesVista, AppState } from "../state";
+import type { Player, Position } from "../types";
+import { barraAtributo } from "../ui/barraAtributo";
+import { cartaJugador, rangoCarta } from "../ui/cartaJugador";
+import { crearTarjeta } from "../ui/tarjeta";
+import { actualizarCabecera, miEquipo, millones } from "./helpers";
+
+const POSICIONES: Position[] = ["POR", "DEF", "MED", "DEL"];
+const TITULOS: Record<Position, string> = {
+  POR: "Porteros",
+  DEF: "Defensas",
+  MED: "Medios",
+  DEL: "Delanteros",
+};
+/** Titulares por posición en el 4-3-3 (mismo criterio que el motor). */
+const TITULARES: Record<Position, number> = { POR: 1, DEF: 4, MED: 3, DEL: 3 };
+export const ATRIBUTOS_JUGADOR: Array<{ clave: keyof Player; etiqueta: string }> = [
+  { clave: "ritmo", etiqueta: "Ritmo" },
+  { clave: "tiro", etiqueta: "Tiro" },
+  { clave: "pase", etiqueta: "Pase" },
+  { clave: "regate", etiqueta: "Regate" },
+  { clave: "defensa", etiqueta: "Defensa" },
+  { clave: "fisico", etiqueta: "Físico" },
+];
+
+function colorBarra(etiqueta: string, valor: number): string {
+  if (etiqueta === "Cansancio") {
+    return valor >= 80 ? "#ef4444" : valor >= 50 ? "#f59e0b" : "#22c55e";
+  }
+  return valor >= 70 ? "#22c55e" : valor >= 40 ? "#f59e0b" : "#ef4444";
+}
+
+function barraCelda(etiqueta: string, valor: number): HTMLSpanElement {
+  const contenedor = document.createElement("span");
+  contenedor.className = "tabla-barra";
+  const numero = document.createElement("strong");
+  numero.textContent = String(valor);
+  const pista = document.createElement("span");
+  pista.className = "tabla-barra-pista";
+  const relleno = document.createElement("span");
+  relleno.style.width = `${valor}%`;
+  relleno.style.background = colorBarra(etiqueta, valor);
+  pista.append(relleno);
+  contenedor.append(numero, pista);
+  return contenedor;
+}
+
+function idsTitulares(jugadores: Player[]): Set<string> {
+  const ids = new Set<string>();
+  for (const posicion of POSICIONES) {
+    const mejores = jugadores
+      .filter((j) => j.posicion === posicion)
+      .sort((a, b) => b.valoracionGeneral - a.valoracionGeneral)
+      .slice(0, TITULARES[posicion]);
+    for (const jugador of mejores) {
+      ids.add(jugador.id);
+    }
+  }
+  return ids;
+}
+
+function pintarFicha(
+  contenedor: HTMLElement,
+  acciones: AccionesVista,
+  jugador: Player,
+  esTitular: boolean,
+): void {
+  const botonVolver = document.createElement("button");
+  botonVolver.type = "button";
+  botonVolver.className = "boton-secundario";
+  botonVolver.textContent = "Volver a la plantilla";
+  botonVolver.addEventListener("click", () => acciones.seleccionarJugador(null));
+  contenedor.append(botonVolver);
+
+  const ficha = crearTarjeta(
+    undefined,
+    `ficha-carta carta-${rangoCarta(jugador.valoracionGeneral)}`,
+  );
+  const titulo = document.createElement("h2");
+  titulo.tabIndex = -1;
+  titulo.textContent = jugador.nombre;
+  ficha.cuerpo.append(titulo);
+
+  const valoracionGrande = document.createElement("p");
+  valoracionGrande.className = "ficha-valoracion";
+  valoracionGrande.textContent = String(jugador.valoracionGeneral);
+  const posicionGrande = document.createElement("p");
+  posicionGrande.className = "ficha-posicion";
+  posicionGrande.textContent = jugador.posicion;
+  ficha.cuerpo.append(valoracionGrande, posicionGrande);
+
+  const datos = document.createElement("p");
+  datos.textContent =
+    `${TITULOS[jugador.posicion]} · ${jugador.edad} años` +
+    (esTitular ? " · Titular" : "");
+  ficha.cuerpo.append(datos);
+
+  for (const atributo of ATRIBUTOS_JUGADOR) {
+    ficha.cuerpo.append(
+      barraAtributo(atributo.etiqueta, jugador[atributo.clave] as number),
+    );
+  }
+
+  const tituloEstado = document.createElement("h3");
+  tituloEstado.textContent = "Estado";
+  ficha.cuerpo.append(
+    tituloEstado,
+    barraAtributo("Forma", jugador.forma),
+    barraAtributo("Cansancio", jugador.cansancio),
+  );
+
+  if (jugador.lesionJornadasRestantes > 0) {
+    const aviso = document.createElement("p");
+    aviso.className = "aviso-lesion";
+    aviso.textContent =
+      `Lesionado: le quedan ${jugador.lesionJornadasRestantes} ` +
+      (jugador.lesionJornadasRestantes === 1 ? "jornada" : "jornadas");
+    ficha.cuerpo.append(aviso);
+  }
+
+  const extra = document.createElement("p");
+  extra.className = "jugador-extra";
+  extra.textContent =
+    `Valor de mercado: ${millones(jugador.valorMercado)} · ` +
+    `Salario: ${millones(jugador.salarioAnual)}/año · ` +
+    `Contrato: ${jugador.anosContratoRestantes} años`;
+  ficha.cuerpo.append(extra);
+
+  contenedor.append(ficha.tarjeta);
+}
+
+export function pintarPlantilla(
+  contenedor: HTMLElement,
+  estado: AppState,
+  acciones: AccionesVista,
+): void {
+  actualizarCabecera(estado, acciones);
+  const equipo = miEquipo(estado);
+  if (!equipo) {
+    return;
+  }
+
+  const titulares = idsTitulares(equipo.jugadores);
+  const seleccionado = equipo.jugadores.find((j) => j.id === estado.jugadorId);
+  if (seleccionado) {
+    pintarFicha(contenedor, acciones, seleccionado, titulares.has(seleccionado.id));
+    return;
+  }
+
+  const titulo = document.createElement("h2");
+  titulo.tabIndex = -1;
+  titulo.textContent = `Plantilla de ${equipo.nombre}`;
+  contenedor.append(titulo);
+
+  if (estado.mensaje) {
+    const aviso = document.createElement("p");
+    aviso.className = "mensaje";
+    aviso.setAttribute("role", "status");
+    aviso.textContent = estado.mensaje;
+    contenedor.append(aviso);
+  }
+
+  const campoSeccion = document.createElement("section");
+  campoSeccion.className = "campo-wrap";
+  const tituloCampo = document.createElement("h3");
+  tituloCampo.textContent = "Once titular · 4-3-3";
+  campoSeccion.append(tituloCampo);
+
+  const campo = document.createElement("div");
+  campo.className = "campo";
+  campo.setAttribute("aria-label", "Campo con los once titulares");
+  for (const posicion of ["DEL", "MED", "DEF", "POR"] as Position[]) {
+    const linea = document.createElement("div");
+    linea.className = "campo-linea";
+    const titularesLinea = equipo.jugadores
+      .filter((j) => j.posicion === posicion && titulares.has(j.id))
+      .sort((a, b) => b.valoracionGeneral - a.valoracionGeneral);
+    for (const jugador of titularesLinea) {
+      linea.append(
+        cartaJugador(jugador, () => acciones.seleccionarJugador(jugador.id)),
+      );
+    }
+    campo.append(linea);
+  }
+  campoSeccion.append(campo);
+  contenedor.append(campoSeccion);
+
+  const banquillo = crearTarjeta("Banquillo");
+  const rejillaBanquillo = document.createElement("div");
+  rejillaBanquillo.className = "banquillo-grid";
+  const suplentes = equipo.jugadores
+    .filter((j) => !titulares.has(j.id))
+    .sort((a, b) => b.valoracionGeneral - a.valoracionGeneral);
+  for (const jugador of suplentes) {
+    rejillaBanquillo.append(
+      cartaJugador(
+        jugador,
+        () => acciones.seleccionarJugador(jugador.id),
+        jugador.lesionJornadasRestantes > 0
+          ? `Lesionado ${jugador.lesionJornadasRestantes}`
+          : "Suplente",
+      ),
+    );
+  }
+  banquillo.cuerpo.append(rejillaBanquillo);
+  contenedor.append(banquillo.tarjeta);
+
+  const tablaWrap = document.createElement("div");
+  tablaWrap.className = "plantilla-tabla";
+
+  for (const posicion of POSICIONES) {
+    const tituloGrupo = document.createElement("h3");
+    tituloGrupo.textContent = TITULOS[posicion];
+    tablaWrap.append(tituloGrupo);
+
+    const cabecera = document.createElement("div");
+    cabecera.className = "plantilla-head";
+    cabecera.setAttribute("aria-hidden", "true");
+    for (const texto of ["Jugador", "Edad", "Val", "Forma", "Cansanc.", "Valor", ""]) {
+      const celda = document.createElement("span");
+      celda.textContent = texto;
+      cabecera.append(celda);
+    }
+    tablaWrap.append(cabecera);
+
+    const jugadores = equipo.jugadores
+      .filter((j) => j.posicion === posicion)
+      .sort((a, b) => b.valoracionGeneral - a.valoracionGeneral);
+
+    for (const jugador of jugadores) {
+      const fila = document.createElement("div");
+      fila.className = "plantilla-row";
+
+      if (estado.ventaPendienteId === jugador.id) {
+        const confirmacion = document.createElement("div");
+        confirmacion.className = "plantilla-confirm";
+        const pregunta = document.createElement("span");
+        pregunta.textContent = `¿Seguro que quieres vender a ${jugador.nombre}?`;
+
+        const botonConfirmar = document.createElement("button");
+        botonConfirmar.type = "button";
+        botonConfirmar.className = "boton-peligro";
+        botonConfirmar.textContent = "Sí, vender";
+        botonConfirmar.addEventListener("click", () =>
+          acciones.venderJugador(jugador.id),
+        );
+
+        const botonCancelar = document.createElement("button");
+        botonCancelar.type = "button";
+        botonCancelar.className = "boton-secundario";
+        botonCancelar.textContent = "Cancelar";
+        botonCancelar.addEventListener("click", () =>
+          acciones.confirmarVenta(null),
+        );
+
+        confirmacion.append(pregunta, botonConfirmar, botonCancelar);
+        fila.append(confirmacion);
+        tablaWrap.append(fila);
+        continue;
+      }
+
+      const botonNombre = document.createElement("button");
+      botonNombre.type = "button";
+      botonNombre.className = "plantilla-nombre";
+      botonNombre.setAttribute("aria-label", `Ver la ficha de ${jugador.nombre}`);
+      botonNombre.addEventListener("click", () =>
+        acciones.seleccionarJugador(jugador.id),
+      );
+      const nombre = document.createElement("span");
+      nombre.textContent = jugador.nombre;
+      botonNombre.append(nombre);
+
+      const etiqueta = document.createElement("span");
+      if (jugador.lesionJornadasRestantes > 0) {
+        etiqueta.className = "etiqueta-lesionado";
+        etiqueta.textContent =
+          `● ${jugador.lesionJornadasRestantes} ` +
+          (jugador.lesionJornadasRestantes === 1 ? "jornada" : "jornadas");
+      } else if (titulares.has(jugador.id)) {
+        etiqueta.className = "etiqueta-titular";
+        etiqueta.textContent = "Titular";
+      } else {
+        etiqueta.className = "etiqueta-suplente";
+        etiqueta.textContent = "Suplente";
+      }
+      botonNombre.append(etiqueta);
+
+      const celdaEdad = document.createElement("span");
+      celdaEdad.className = "celda-num";
+      celdaEdad.textContent = String(jugador.edad);
+      const celdaValoracion = document.createElement("strong");
+      celdaValoracion.className = "celda-num";
+      celdaValoracion.textContent = String(jugador.valoracionGeneral);
+      const celdaValor = document.createElement("span");
+      celdaValor.className = "celda-num";
+      celdaValor.textContent = millones(jugador.valorMercado);
+
+      const botonVender = document.createElement("button");
+      botonVender.type = "button";
+      botonVender.className = "boton-vender";
+      botonVender.textContent = "Vender";
+      botonVender.setAttribute("aria-label", `Vender a ${jugador.nombre}`);
+      botonVender.addEventListener("click", () =>
+        acciones.confirmarVenta(jugador.id),
+      );
+
+      fila.append(
+        botonNombre,
+        celdaEdad,
+        celdaValoracion,
+        barraCelda("Forma", jugador.forma),
+        barraCelda("Cansancio", jugador.cansancio),
+        celdaValor,
+        botonVender,
+      );
+      tablaWrap.append(fila);
+    }
+  }
+  contenedor.append(tablaWrap);
+}

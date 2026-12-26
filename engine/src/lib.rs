@@ -1,0 +1,180 @@
+pub mod market;
+pub mod match_engine;
+pub mod models;
+pub mod offseason;
+pub mod realism;
+pub mod season;
+
+use wasm_bindgen::prelude::*;
+
+/// Saluda a la persona indicada. En JavaScript se exporta como `saludar`.
+#[wasm_bindgen(js_name = saludo)]
+pub fn saludo(nombre: &str) -> String {
+    format!("Hola, {nombre}! El motor Rust/WASM funciona.")
+}
+
+/// Suma dos números enteros.
+#[wasm_bindgen]
+pub fn sumar(a: u32, b: u32) -> u32 {
+    a + b
+}
+
+/// Simula un partido y devuelve el resultado en JSON.
+#[wasm_bindgen]
+pub fn simulate_match_wasm(home_json: &str, away_json: &str, seed: u32) -> String {
+    let home: models::Team =
+        serde_json::from_str(home_json).expect("home_json no es un equipo válido");
+    let away: models::Team =
+        serde_json::from_str(away_json).expect("away_json no es un equipo válido");
+    let resultado = match_engine::simulate_match(&home, &away, seed);
+    serde_json::to_string(&resultado).expect("no se pudo serializar el resultado")
+}
+
+/// Crea una temporada desde el JSON de equipos y devuelve el estado en JSON.
+#[wasm_bindgen]
+pub fn create_season(teams_json: &str, seed: u32) -> String {
+    let teams: Vec<models::Team> =
+        serde_json::from_str(teams_json).expect("teams_json no es una lista de equipos válida");
+    let season = season::create_season(teams, seed);
+    serde_json::to_string(&season).expect("no se pudo serializar la temporada")
+}
+
+/// Simula la jornada actual y devuelve el nuevo estado en JSON.
+#[wasm_bindgen]
+pub fn play_matchday_wasm(state_json: &str) -> String {
+    let mut season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    season::play_matchday(&mut season);
+    serde_json::to_string(&season).expect("no se pudo serializar la temporada")
+}
+
+/// Simula la temporada hasta el final y devuelve el estado en JSON.
+#[wasm_bindgen]
+pub fn play_to_end_wasm(state_json: &str) -> String {
+    let mut season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    season::play_to_end(&mut season);
+    serde_json::to_string(&season).expect("no se pudo serializar la temporada")
+}
+
+/// Devuelve la clasificación ordenada en JSON.
+#[wasm_bindgen]
+pub fn get_standings(state_json: &str) -> String {
+    let season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let standings = season::calculate_standings(&season);
+    serde_json::to_string(&standings).expect("no se pudo serializar la clasificación")
+}
+
+/// Lista el mercado según los filtros JSON y devuelve la lista en JSON.
+#[wasm_bindgen]
+pub fn list_market(state_json: &str, filtros_json: &str) -> String {
+    let mut season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let filtros: market::MarketFilters =
+        serde_json::from_str(filtros_json).expect("filtros_json no es válido");
+    market::aplicar_fichajes_ia(&mut season);
+    let lista = market::list_market(&season, &filtros);
+    serde_json::to_string(&lista).expect("no se pudo serializar el mercado")
+}
+
+/// Compra un jugador para el equipo del usuario; devuelve TransferResult en JSON.
+#[wasm_bindgen]
+pub fn buy_player(state_json: &str, player_id: &str) -> String {
+    let mut season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let resultado = market::buy_player(&mut season, player_id);
+    serde_json::to_string(&resultado).expect("no se pudo serializar el resultado")
+}
+
+/// Vende un jugador del usuario a la IA; devuelve TransferResult en JSON.
+#[wasm_bindgen]
+pub fn sell_player(state_json: &str, player_id: &str) -> String {
+    let mut season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let resultado = market::sell_player(&mut season, player_id);
+    serde_json::to_string(&resultado).expect("no se pudo serializar el resultado")
+}
+
+/// Devuelve el estado de la plantilla del usuario en JSON.
+#[wasm_bindgen]
+pub fn get_squad_status(state_json: &str) -> String {
+    let season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let estado = market::squad_status(&season);
+    serde_json::to_string(&estado).expect("no se pudo serializar el estado de la plantilla")
+}
+
+/// Devuelve forma, cansancio y lesión de un jugador en JSON.
+#[wasm_bindgen]
+pub fn get_player_condition(state_json: &str, player_id: &str) -> String {
+    let season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    match realism::condicion_jugador(&season, player_id) {
+        Some(condicion) => {
+            serde_json::to_string(&condicion).expect("no se pudo serializar la condición")
+        }
+        None => serde_json::json!({ "error": format!("No se encuentra al jugador {player_id}.") })
+            .to_string(),
+    }
+}
+
+/// Devuelve los lesionados de un equipo en JSON.
+#[wasm_bindgen]
+pub fn get_injuries(state_json: &str, team_id: &str) -> String {
+    let season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let lesionados = realism::lesiones_de_equipo(&season, team_id);
+    serde_json::to_string(&lesionados).expect("no se pudo serializar las lesiones")
+}
+
+/// Devuelve el resumen de la temporada en JSON.
+#[wasm_bindgen]
+pub fn get_season_summary(state_json: &str) -> String {
+    let season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let resumen = offseason::season_summary(&season);
+    serde_json::to_string(&resumen).expect("no se pudo serializar el resumen")
+}
+
+/// Arranca la siguiente temporada y devuelve el nuevo estado en JSON.
+#[wasm_bindgen]
+pub fn start_next_season(state_json: &str) -> String {
+    let season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let siguiente = offseason::start_next_season(&season);
+    serde_json::to_string(&siguiente).expect("no se pudo serializar la temporada")
+}
+
+/// Parsea el JSON de equipos y devuelve cuántos equipos se han cargado.
+#[wasm_bindgen]
+pub fn parse_teams(json: &str) -> Result<usize, JsValue> {
+    let teams: Vec<models::Team> =
+        serde_json::from_str(json).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    Ok(teams.len())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn saludo_con_nombre() {
+        assert_eq!(
+            saludo("Mundo"),
+            "Hola, Mundo! El motor Rust/WASM funciona."
+        );
+    }
+
+    #[test]
+    fn suma_dos_numeros() {
+        assert_eq!(sumar(2, 3), 5);
+        assert_eq!(sumar(0, 0), 0);
+    }
+
+    #[test]
+    fn parsea_un_equipo() {
+        let json = r##"[{"id":"rma","nombre":"Real Madrid","nombreCorto":"RMA","colorPrincipal":"#FFFFFF","presupuestoFichajes":120,"topeSalarial":330,"nivelGeneral":91,"jugadores":[{"id":"rma-mbappe","nombre":"Mbappé","posicion":"DEL","edad":27,"valoracionGeneral":94,"ritmo":97,"tiro":95,"pase":86,"regate":95,"defensa":40,"fisico":82,"valorMercado":180,"salarioAnual":22,"anosContratoRestantes":4}]}]"##;
+        assert_eq!(parse_teams(json), Ok(1));
+    }
+}

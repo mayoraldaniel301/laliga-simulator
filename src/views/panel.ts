@@ -1,0 +1,395 @@
+import type { AccionesVista, AppState } from "../state";
+import { escudoEquipo, esColorClaro } from "../ui/escudo";
+import {
+  actualizarCabecera,
+  clasificacion,
+  equipoPorId,
+  estadoPlantilla,
+  miEquipo,
+  miFila,
+  millones,
+  nombreCorto,
+  obtenerLesiones,
+  TOTAL_JORNADAS,
+} from "./helpers";
+
+const LETRA_POR_RESULTADO = { victoria: "V", empate: "E", derrota: "D" } as const;
+const UMBRAL_CANSANCIO_AVISO = 80;
+
+export function pintarPanel(
+  contenedor: HTMLElement,
+  estado: AppState,
+  acciones: AccionesVista,
+): void {
+  actualizarCabecera(estado, acciones);
+  const season = estado.season;
+  const equipo = miEquipo(estado);
+  if (!season || !equipo) {
+    return;
+  }
+
+  const terminada = season.jornadaActual > TOTAL_JORNADAS;
+  const fila = miFila(estado);
+  const estadoEquipo = estadoPlantilla(estado);
+
+  if (estado.mensaje) {
+    const aviso = document.createElement("p");
+    aviso.className = "mensaje";
+    aviso.setAttribute("role", "status");
+    aviso.textContent = estado.mensaje;
+    contenedor.append(aviso);
+  }
+
+  const rejilla = document.createElement("div");
+  rejilla.className = "panel-grid";
+  contenedor.append(rejilla);
+
+  // Izquierda: carta enorme del club en su color.
+  const club = document.createElement("section");
+  club.className = "club-hero";
+  club.style.backgroundColor = equipo.colorPrincipal;
+  club.style.color = esColorClaro(equipo.colorPrincipal) ? "#0a0a0a" : "#ffffff";
+
+  const tituloClub = document.createElement("h2");
+  tituloClub.tabIndex = -1;
+  tituloClub.textContent = equipo.nombre;
+  club.append(tituloClub);
+
+  const etiquetaNivel = document.createElement("p");
+  etiquetaNivel.className = "club-nivel-etiqueta";
+  etiquetaNivel.textContent = "Nivel general";
+  const nivel = document.createElement("p");
+  nivel.className = "club-nivel";
+  nivel.textContent = String(equipo.nivelGeneral);
+  club.append(etiquetaNivel, nivel);
+
+  const stats = document.createElement("div");
+  stats.className = "club-stats";
+  const cifras: Array<[string, number]> = [
+    ["PJ", fila?.jugados ?? 0],
+    ["G", fila?.ganados ?? 0],
+    ["E", fila?.empatados ?? 0],
+    ["P", fila?.perdidos ?? 0],
+    ["GF", fila?.golesFavor ?? 0],
+    ["GC", fila?.golesContra ?? 0],
+  ];
+  for (const [etiqueta, valor] of cifras) {
+    const bloque = document.createElement("div");
+    bloque.className = "club-stat";
+    const numero = document.createElement("strong");
+    numero.textContent = String(valor);
+    const texto = document.createElement("span");
+    texto.textContent = etiqueta;
+    bloque.append(numero, texto);
+    stats.append(bloque);
+  }
+  club.append(stats);
+
+  const kv = document.createElement("div");
+  kv.className = "club-kv";
+  const filasKv: Array<[string, string]> = [
+    ["Presupuesto", millones(equipo.presupuestoFichajes)],
+    ["Masa salarial", estadoEquipo ? millones(estadoEquipo.masaSalarial) : "-"],
+    ["Tope salarial", millones(equipo.topeSalarial)],
+    ["Jugadores", String(equipo.jugadores.length)],
+    ["Puntos", fila ? String(fila.puntos) : "0"],
+  ];
+  for (const [clave, valor] of filasKv) {
+    const filaKv = document.createElement("div");
+    filaKv.className = "club-kv-fila";
+    const nombre = document.createElement("span");
+    nombre.textContent = clave;
+    const dato = document.createElement("strong");
+    dato.textContent = valor;
+    filaKv.append(nombre, dato);
+    kv.append(filaKv);
+  }
+  club.append(kv);
+  rejilla.append(club);
+
+  // Centro: próximo partido, últimos resultados, parte médico y simular.
+  const centro = document.createElement("section");
+  centro.className = "panel-centro";
+
+  const proximo = season.calendario.find(
+    (f) =>
+      f.jornada === season.jornadaActual &&
+      (f.localId === equipo.id || f.visitanteId === equipo.id),
+  );
+  const tituloProximo = document.createElement("h3");
+  tituloProximo.textContent = terminada
+    ? "Temporada terminada"
+    : "Próximo partido";
+  centro.append(tituloProximo);
+
+  if (!proximo) {
+    const texto = document.createElement("p");
+    texto.textContent = "Temporada terminada";
+    centro.append(texto);
+  } else {
+    const equipoLocal = equipoPorId(estado, proximo.localId);
+    const equipoVisitante = equipoPorId(estado, proximo.visitanteId);
+    const titularProximo = document.createElement("p");
+    titularProximo.className = "proximo-titulo";
+    titularProximo.textContent =
+      `${equipoLocal?.nombre ?? nombreCorto(estado, proximo.localId)} vs ` +
+      (equipoVisitante?.nombre ?? nombreCorto(estado, proximo.visitanteId));
+    centro.append(titularProximo);
+
+    const filaVersus = document.createElement("div");
+    filaVersus.className = "versus-row";
+    if (equipoLocal && equipoVisitante) {
+      for (const lado of [equipoLocal, equipoVisitante]) {
+        const bloque = document.createElement("div");
+        bloque.className = "versus-equipo";
+        const nombreEquipo = document.createElement("span");
+        nombreEquipo.textContent = lado.nombre;
+        bloque.append(escudoEquipo(lado), nombreEquipo);
+        filaVersus.append(bloque);
+        if (lado === equipoLocal) {
+          const versus = document.createElement("span");
+          versus.className = "versus";
+          versus.textContent = "VS";
+          filaVersus.append(versus);
+        }
+      }
+    }
+    const detalle = document.createElement("p");
+    detalle.className = "versus-detalle";
+    detalle.textContent =
+      `Jornada ${proximo.jornada} · ` +
+      (proximo.localId === equipo.id ? "En casa" : "Fuera de casa");
+    centro.append(filaVersus, detalle);
+  }
+
+  const seccionUltimos = document.createElement("section");
+  seccionUltimos.className = "seccion-panel";
+  centro.append(seccionUltimos);
+
+  const tituloUltimos = document.createElement("h3");
+  tituloUltimos.textContent = "Últimos resultados";
+  seccionUltimos.append(tituloUltimos);
+
+  const misResultados = season.resultados.filter(
+    (r) => r.localId === equipo.id || r.visitanteId === equipo.id,
+  );
+  if (misResultados.length === 0) {
+    const texto = document.createElement("p");
+    texto.className = "estado-vacio";
+    texto.textContent = "Todavía no has jugado ningún partido.";
+    seccionUltimos.append(texto);
+  } else {
+    const lista = document.createElement("ul");
+    lista.className = "ultimos-resultados";
+    for (const resultado of misResultados.slice(-5).reverse()) {
+      const esLocal = resultado.localId === equipo.id;
+      const golesFavor = esLocal
+        ? resultado.resultado.golesLocal
+        : resultado.resultado.golesVisitante;
+      const golesContra = esLocal
+        ? resultado.resultado.golesVisitante
+        : resultado.resultado.golesLocal;
+      const rivalId = esLocal ? resultado.visitanteId : resultado.localId;
+      const tipo =
+        golesFavor > golesContra
+          ? "victoria"
+          : golesFavor < golesContra
+            ? "derrota"
+            : "empate";
+
+      const elemento = document.createElement("li");
+      const marca = document.createElement("span");
+      marca.className = `resultado resultado-${tipo}`;
+      marca.textContent = LETRA_POR_RESULTADO[tipo];
+      marca.setAttribute(
+        "aria-label",
+        `${tipo}: ${golesFavor} a ${golesContra} contra ${nombreCorto(estado, rivalId)}`,
+      );
+      const texto = document.createElement("span");
+      texto.textContent = `${nombreCorto(estado, rivalId)} ${golesFavor}-${golesContra}`;
+      elemento.append(marca, texto);
+      lista.append(elemento);
+    }
+    seccionUltimos.append(lista);
+  }
+
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.className = "boton-principal boton-grande";
+  boton.textContent = "Simular jornada";
+  boton.disabled = terminada;
+  boton.addEventListener("click", () => acciones.simularJornada());
+  centro.append(boton);
+
+  const seccionMedico = document.createElement("section");
+  seccionMedico.className = "seccion-panel";
+  centro.append(seccionMedico);
+
+  const tituloMedico = document.createElement("h3");
+  tituloMedico.textContent = "Parte médico";
+  seccionMedico.append(tituloMedico);
+
+  const lesionados = obtenerLesiones(estado, equipo.id);
+  if (lesionados.length === 0) {
+    const texto = document.createElement("p");
+    texto.className = "estado-vacio";
+    texto.textContent = "Sin lesionados. Plantilla disponible al completo.";
+    seccionMedico.append(texto);
+  } else {
+    const lista = document.createElement("ul");
+    lista.className = "parte-medico-list";
+    for (const lesion of lesionados) {
+      const elemento = document.createElement("li");
+      const nombre = document.createElement("span");
+      nombre.textContent = lesion.jugador.nombre;
+      const jornadas = document.createElement("strong");
+      jornadas.className = "aviso-lesion";
+      jornadas.textContent =
+        `${lesion.jornadasRestantes} ` +
+        (lesion.jornadasRestantes === 1 ? "jornada" : "jornadas");
+      elemento.append(nombre, jornadas);
+      lista.append(elemento);
+    }
+    seccionMedico.append(lista);
+  }
+
+  const muyCansados = equipo.jugadores
+    .filter((j) => j.cansancio >= UMBRAL_CANSANCIO_AVISO)
+    .sort((a, b) => b.cansancio - a.cansancio);
+  if (muyCansados.length > 0) {
+    const aviso = document.createElement("p");
+    aviso.className = "aviso-cansancio";
+    aviso.textContent =
+      `Muy cansados: ${muyCansados.map((j) => `${j.nombre} (${j.cansancio})`).join(", ")}`;
+    seccionMedico.append(aviso);
+  }
+  if (terminada) {
+    const botonResumen = document.createElement("button");
+    botonResumen.type = "button";
+    botonResumen.className = "boton-principal boton-grande";
+    botonResumen.textContent = "Ver resumen de temporada";
+    botonResumen.addEventListener("click", () =>
+      acciones.navegar("fin-temporada"),
+    );
+    centro.append(botonResumen);
+  }
+
+  const menuPartida = document.createElement("div");
+  menuPartida.className = "partida-menu";
+  const tituloPartida = document.createElement("h3");
+  tituloPartida.textContent = "Partida";
+  menuPartida.append(tituloPartida);
+
+  const botonesPartida = document.createElement("div");
+  botonesPartida.className = "partida-botones";
+
+  const botonGuardar = document.createElement("button");
+  botonGuardar.type = "button";
+  botonGuardar.className = "boton-secundario";
+  botonGuardar.textContent = "Guardar ahora";
+  botonGuardar.addEventListener("click", () => acciones.guardarAhora());
+
+  const botonExportar = document.createElement("button");
+  botonExportar.type = "button";
+  botonExportar.className = "boton-secundario";
+  botonExportar.textContent = "Exportar";
+  botonExportar.addEventListener("click", () => acciones.exportarPartida());
+
+  const entradaImportar = document.createElement("input");
+  entradaImportar.id = "importar-partida";
+  entradaImportar.className = "importar-oculto";
+  entradaImportar.type = "file";
+  entradaImportar.accept = ".json,application/json";
+  entradaImportar.setAttribute("aria-label", "Importar partida desde un archivo JSON");
+  entradaImportar.addEventListener("change", () => {
+    const archivo = entradaImportar.files?.[0];
+    if (archivo) {
+      acciones.importarPartidaArchivo(archivo);
+    }
+  });
+
+  const botonImportar = document.createElement("button");
+  botonImportar.type = "button";
+  botonImportar.className = "boton-secundario";
+  botonImportar.textContent = "Importar partida";
+  botonImportar.addEventListener("click", () => entradaImportar.click());
+
+  let confirmandoNueva = false;
+  const botonNuevaPartida = document.createElement("button");
+  botonNuevaPartida.type = "button";
+  botonNuevaPartida.className = "boton-secundario boton-nueva-partida";
+  botonNuevaPartida.textContent = "Nueva partida";
+  botonNuevaPartida.addEventListener("click", () => {
+    if (!confirmandoNueva) {
+      confirmandoNueva = true;
+      botonNuevaPartida.textContent = "¿Seguro? Sí, empezar de cero";
+      return;
+    }
+    acciones.nuevaPartida();
+  });
+
+  botonesPartida.append(
+    botonGuardar,
+    botonExportar,
+    botonImportar,
+    entradaImportar,
+    botonNuevaPartida,
+  );
+  menuPartida.append(botonesPartida);
+  centro.append(menuPartida);
+
+  rejilla.append(centro);
+
+  // Derecha: mini clasificación.
+  const derecha = document.createElement("aside");
+  derecha.className = "mini-tabla";
+  const tituloMini = document.createElement("h3");
+  tituloMini.textContent = "Clasificación";
+  derecha.append(tituloMini);
+
+  for (const filaTabla of clasificacion(estado)) {
+    const equipoFila = equipoPorId(estado, filaTabla.equipoId);
+    const elemento = document.createElement("div");
+    elemento.className = "mini-row";
+    if (filaTabla.zona !== "sinZona") {
+      elemento.classList.add(`zona-${filaTabla.zona}`);
+    }
+    if (filaTabla.equipoId === equipo.id && equipoFila) {
+      elemento.style.backgroundColor = equipoFila.colorPrincipal;
+      elemento.style.color = esColorClaro(equipoFila.colorPrincipal)
+        ? "#0a0a0a"
+        : "#ffffff";
+      elemento.style.fontWeight = "900";
+    }
+
+    const posicion = document.createElement("span");
+    posicion.className = "mini-pos";
+    posicion.textContent = String(filaTabla.posicion);
+    const nombre = document.createElement("span");
+    nombre.className = "mini-nombre";
+    nombre.textContent = filaTabla.nombre;
+    const puntos = document.createElement("span");
+    puntos.className = "mini-puntos";
+    puntos.textContent = String(filaTabla.puntos);
+    const diferencia = document.createElement("span");
+    diferencia.className = "mini-dg";
+    diferencia.textContent =
+      filaTabla.diferenciaGoles > 0
+        ? `+${filaTabla.diferenciaGoles}`
+        : String(filaTabla.diferenciaGoles);
+    diferencia.setAttribute(
+      "aria-label",
+      `Diferencia de goles ${filaTabla.diferenciaGoles}`,
+    );
+
+    elemento.append(
+      posicion,
+      ...(equipoFila ? [escudoEquipo(equipoFila)] : []),
+      nombre,
+      puntos,
+      diferencia,
+    );
+    derecha.append(elemento);
+  }
+  rejilla.append(derecha);
+}

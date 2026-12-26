@@ -1,0 +1,121 @@
+# Simulador de LaLiga
+
+Juego web de simulación de una liga de fútbol: eliges un equipo, simulas las
+38 jornadas, fichas y vendes jugadores en las ventanas de mercado, gestionas
+la forma, el cansancio y las lesiones de tu plantilla, y encadenas temporadas
+con ascensos, descensos, premios y progresión de jugadores.
+
+Demo: https://mayoraldaniel301.github.io/laliga-simulator/
+
+## Funcionalidades
+
+- **Motor de partidos con Poisson**: los goles esperados salen de la fuerza
+  de cada equipo (ataque, medio y defensa desde su mejor once), con ventaja
+  de local y una media de ~2,6 goles por partido. Todo es determinista por
+  semilla.
+- **Temporada de 38 jornadas**: calendario completo ida y vuelta, simula
+  jornada a jornada y clasificación con zonas (Champions, Europa League,
+  Conference League y descenso) y desempates.
+- **Mercado de fichajes**: precio según valor de mercado, edad, valoración y
+  contrato; presupuesto y tope salarial; ventanas de verano e invierno y
+  fichajes de IA entre equipos. Puedes comprar y vender (con confirmación).
+- **Realismo**: forma y cansancio por jugador que modifican la valoración
+  efectiva, lesiones leves, medias y graves, rotaciones automáticas y
+  alineaciones sin lesionados.
+- **Progresión**: ajustes de valoración a mitad y final de temporada, premios
+  económicos por posición, retiros, renovaciones, ascensos y descensos entre
+  temporadas.
+- **Guardado**: guardado automático en el navegador tras cada jornada y
+  fichaje, continuidad entre sesiones, exportación/importación a JSON con
+  validación de versión y resumen de fin de temporada con descarga en PNG.
+
+## Arquitectura
+
+El proyecto se divide en dos capas que se comunican con JSON:
+
+- **Rust + WebAssembly (`engine/`)**: el motor del juego. Calcula la fuerza
+  de los equipos, simula partidos (Poisson con generador propio sembrado),
+  lleva la temporada, el mercado, el realismo (forma, cansancio, lesiones,
+  alineaciones) y el cierre de temporada (premios, progresión, retiros y
+  ascensos/descensos). Se compila con `wasm-pack` y se exporta a JavaScript.
+- **TypeScript + Vite (`src/`)**: la interfaz. Carga los datos de los 20
+  equipos, mantiene el estado de la aplicación, pinta las pantallas
+  (Inicio, Panel, Plantilla, Mercado, Tabla, Calendario, Historial y Fin de
+  temporada), guarda la partida en `localStorage` y llama al motor WASM
+  pasándole el estado de la temporada en JSON.
+
+Los datos de equipos y jugadores viven en `src/data/teams.json` (validadas
+con `npm run validate:data`) y, una vez empezada la partida, en el estado de
+la temporada que viaja entre TypeScript y Rust.
+
+## Requisitos
+
+- **Node.js** 20 o superior (incluye npm).
+- **Rust** con `cargo` y `rustup`:
+  <https://www.rust-lang.org/tools/install>
+- Target de WebAssembly (una sola vez):
+
+  ```bash
+  rustup target add wasm32-unknown-unknown
+  ```
+
+- **wasm-pack**: <https://rustwasm.github.io/wasm-pack/installer/>
+  (en Windows también con `cargo install wasm-pack`).
+
+## Instalación
+
+```bash
+npm install
+npm run build:wasm
+```
+
+El segundo comando compila el motor Rust a WebAssembly en `engine/pkg/`
+(hay que repetirlo cuando cambies código Rust).
+
+## Desarrollo
+
+```bash
+npm run dev
+```
+
+Abre la dirección que muestra Vite (por defecto http://localhost:5173).
+En local la app se sirve desde `/`; para GitHub Pages se usa la variable
+`VITE_BASE=/laliga-simulator/`.
+
+## Scripts
+
+| Script                  | Qué hace                                             |
+| ----------------------- | ---------------------------------------------------- |
+| `npm run dev`           | Arranca Vite en desarrollo.                          |
+| `npm run build:wasm`    | Compila el motor Rust a WASM con wasm-pack.          |
+| `npm run build`         | Compila el WASM, comprueba tipos (`tsc`) y genera `dist/`. |
+| `npm run validate:data` | Valida equipos y jugadores de `teams.json`.          |
+
+## Tests
+
+```bash
+cargo test --manifest-path engine/Cargo.toml
+npm run validate:data
+npm run build:wasm
+npm run build
+```
+
+En GitHub, cada push a `main` ejecuta los mismos comandos y publica la web
+en GitHub Pages (`.github/workflows/deploy.yml`), y cada pull request los
+ejecuta en CI (`.github/workflows/ci.yml`).
+
+## Aviso sobre los datos
+
+Los nombres de equipos y jugadores, valoraciones, precios y salarios son
+**aproximados** y sirven solo para jugar. Este es un proyecto de práctica
+**no oficial**, sin afiliación con LaLiga ni con ningún club.
+
+## Roadmap
+
+- Mejorar la IA de mercado y las alineaciones.
+- Resumen de fin de temporada más detallado.
+- Competiciones adicionales y guardado en la nube.
+
+## Licencia
+
+MIT. Consulta el archivo `LICENSE`.

@@ -1,0 +1,213 @@
+import type { AccionesVista, AppState } from "../state";
+import type { SeasonSummary } from "../types";
+import { escudoEquipo } from "../ui/escudo";
+import {
+  actualizarCabecera,
+  equipoPorId,
+  millones,
+  nombreCorto,
+  obtenerResumen,
+} from "./helpers";
+
+function filaZona(
+  estado: AppState,
+  titulo: string,
+  ids: string[],
+): HTMLElement {
+  const seccion = document.createElement("section");
+  seccion.className = "fin-zona";
+  const encabezado = document.createElement("h3");
+  encabezado.textContent = titulo;
+  seccion.append(encabezado);
+
+  const lista = document.createElement("ul");
+  lista.className = "fin-zona-lista";
+  for (const id of ids) {
+    const equipo = equipoPorId(estado, id);
+    const elemento = document.createElement("li");
+    if (equipo) {
+      elemento.append(escudoEquipo(equipo));
+    }
+    const nombre = document.createElement("span");
+    nombre.textContent = equipo?.nombre ?? id;
+    elemento.append(nombre);
+    lista.append(elemento);
+  }
+  seccion.append(lista);
+  return seccion;
+}
+
+export function pintarFinTemporada(
+  contenedor: HTMLElement,
+  estado: AppState,
+  acciones: AccionesVista,
+): void {
+  actualizarCabecera(estado, acciones);
+  const resumen = obtenerResumen(estado);
+  if (!estado.season || !resumen) {
+    return;
+  }
+
+  const eyebrow = document.createElement("p");
+  eyebrow.className = "paso";
+  eyebrow.textContent = "Fin de temporada";
+  contenedor.append(eyebrow);
+
+  const titulo = document.createElement("h2");
+  titulo.tabIndex = -1;
+  titulo.textContent = resumen.campeonNombre;
+  contenedor.append(titulo);
+
+  const posicionBloque = document.createElement("div");
+  posicionBloque.className = "fin-posicion";
+  const posicionNumero = document.createElement("strong");
+  posicionNumero.textContent = String(resumen.posicion);
+  const posicionTexto = document.createElement("span");
+  posicionTexto.textContent = "Tu posición";
+  posicionBloque.append(posicionNumero, posicionTexto);
+  contenedor.append(posicionBloque);
+
+  const stats = document.createElement("div");
+  stats.className = "fin-stats";
+  const cifras: Array<[string, string]> = [
+    ["Puntos", String(resumen.puntos)],
+    ["Goles a favor", String(resumen.golesFavor)],
+    ["Goles en contra", String(resumen.golesContra)],
+    ["Diferencia", String(resumen.diferenciaGoles)],
+    ["Presupuesto final", millones(resumen.presupuestoFinal)],
+    ["Premio", millones(resumen.premio)],
+  ];
+  for (const [etiqueta, valor] of cifras) {
+    const bloque = document.createElement("div");
+    bloque.className = "fin-stat";
+    const numero = document.createElement("strong");
+    numero.textContent = valor;
+    const texto = document.createElement("span");
+    texto.textContent = etiqueta;
+    bloque.append(numero, texto);
+    stats.append(bloque);
+  }
+  contenedor.append(stats);
+
+  const goleador = document.createElement("section");
+  goleador.className = "fin-goleador";
+  const tituloGoleador = document.createElement("h3");
+  tituloGoleador.textContent = "Máximo goleador";
+  goleador.append(tituloGoleador);
+  const textoGoleador = document.createElement("p");
+  textoGoleador.textContent = resumen.maximoGoleador
+    ? `${resumen.maximoGoleador.nombre} · ${resumen.maximoGoleador.goles} goles (${nombreCorto(estado, resumen.maximoGoleador.equipoId)})`
+    : "Sin goles";
+  goleador.append(textoGoleador);
+  contenedor.append(goleador);
+
+  contenedor.append(
+    filaZona(estado, "Champions League", resumen.champions),
+    filaZona(estado, "Europa League", resumen.europaLeague),
+    filaZona(estado, "Conference League", resumen.conferenceLeague),
+    filaZona(estado, "Descenso", resumen.descenso),
+  );
+
+  const botonSiguiente = document.createElement("button");
+  botonSiguiente.type = "button";
+  botonSiguiente.className = "boton-principal boton-grande";
+  botonSiguiente.textContent = "Empezar nueva temporada";
+  botonSiguiente.addEventListener("click", () =>
+    acciones.empezarSiguienteTemporada(),
+  );
+  contenedor.append(botonSiguiente);
+
+  const botonDescargar = document.createElement("button");
+  botonDescargar.type = "button";
+  botonDescargar.className = "boton-secundario boton-descargar";
+  botonDescargar.textContent = "Descargar resumen (PNG)";
+  botonDescargar.addEventListener("click", () =>
+    descargarResumenPNG(estado, resumen),
+  );
+  contenedor.append(botonDescargar);
+
+  const botonHistorial = document.createElement("button");
+  botonHistorial.type = "button";
+  botonHistorial.className = "boton-secundario boton-descargar";
+  botonHistorial.textContent = "Ver historial";
+  botonHistorial.addEventListener("click", () =>
+    acciones.navegar("historial"),
+  );
+  contenedor.append(botonHistorial);
+}
+
+/** Dibuja el resumen final en un canvas 1080x1350 y lo descarga en PNG. */
+function descargarResumenPNG(estado: AppState, resumen: SeasonSummary): void {
+  const ANCHO = 1080;
+  const ALTO = 1350;
+  const canvas = document.createElement("canvas");
+  canvas.width = ANCHO;
+  canvas.height = ALTO;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    return;
+  }
+
+  ctx.fillStyle = "#000000";
+  ctx.fillRect(0, 0, ANCHO, ALTO);
+  ctx.fillStyle = "#b6f24a";
+  ctx.fillRect(0, 0, ANCHO, 14);
+  ctx.textAlign = "center";
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "900 52px Arial, sans-serif";
+  ctx.fillText("FIN DE TEMPORADA", ANCHO / 2, 105);
+  ctx.font = "900 84px Arial, sans-serif";
+  ctx.fillText(resumen.campeonNombre.toUpperCase(), ANCHO / 2, 210);
+
+  ctx.fillStyle = "#b6f24a";
+  ctx.font = "900 260px Arial, sans-serif";
+  ctx.fillText(String(resumen.posicion), ANCHO / 2, 500);
+  ctx.fillStyle = "#c9c9c9";
+  ctx.font = "700 40px Arial, sans-serif";
+  ctx.fillText("TU POSICIÓN", ANCHO / 2, 565);
+
+  const lineas: Array<[string, string]> = [
+    ["Puntos", String(resumen.puntos)],
+    ["Goles", `${resumen.golesFavor} - ${resumen.golesContra}`],
+    ["Premio", `${resumen.premio.toLocaleString("es-ES")} M€`],
+    [
+      "Máximo goleador",
+      resumen.maximoGoleador
+        ? `${resumen.maximoGoleador.nombre} (${resumen.maximoGoleador.goles})`
+        : "-",
+    ],
+    [
+      "Champions",
+      resumen.champions.map((id) => nombreCorto(estado, id)).join(", "),
+    ],
+    [
+      "Descenso",
+      resumen.descenso.map((id) => nombreCorto(estado, id)).join(", "),
+    ],
+  ];
+
+  let y = 680;
+  ctx.textAlign = "left";
+  for (const [etiqueta, valor] of lineas) {
+    ctx.fillStyle = "#8f8f8f";
+    ctx.font = "700 34px Arial, sans-serif";
+    ctx.fillText(etiqueta.toUpperCase(), 90, y);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 44px Arial, sans-serif";
+    ctx.fillText(valor, 90, y + 52);
+    y += 105;
+  }
+
+  canvas.toBlob((blob) => {
+    if (!blob) {
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const enlace = document.createElement("a");
+    enlace.href = url;
+    enlace.download = "resumen-temporada.png";
+    enlace.click();
+    URL.revokeObjectURL(url);
+  }, "image/png");
+}

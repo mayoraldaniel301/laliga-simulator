@@ -1,0 +1,64 @@
+import type { MarketFilters, Season } from "./types";
+
+export type Vista =
+  | "inicio"
+  | "panel"
+  | "plantilla"
+  | "mercado"
+  | "tabla"
+  | "calendario"
+  | "historial"
+  | "fin-temporada"
+  | "partido";
+
+/** Único objeto de estado de la aplicación. */
+export interface AppState {
+  equipoId: string;
+  season: Season | null;
+  vista: Vista;
+  jugadorId: string | null;
+  jugadorMercadoId: string | null;
+  ventaPendienteId: string | null;
+  filtrosMercado: MarketFilters;
+  paginaMercado: number;
+  mensaje: string | null;
+}
+
+export interface AccionesVista {
+  elegirEquipo: (equipoId: string) => void;
+  empezarTemporada: (equipoId: string, seed: number) => void;
+  simularJornada: () => void;
+  navegar: (vista: Vista) => void;
+  seleccionarJugador: (jugadorId: string | null) => void;
+  seleccionarJugadorMercado: (jugadorId: string | null) => void;
+  comprarJugador: (jugadorId: string) => void;
+  venderJugador: (jugadorId: string) => void;
+  confirmarVenta: (jugadorId: string | null) => void;
+  continuarPartida: () => void;
+  nuevaPartida: () => void;
+  guardarAhora: () => void;
+  exportarPartida: () => void;
+  importarPartidaArchivo: (archivo: File) => void;
+  empezarSiguienteTemporada: () => void;
+}
+
+export function crearEstadoInicial(equipoId: string): AppState {
+  return {
+    equipoId,
+    season: null,
+    vista: "inicio",
+    jugadorId: null,
+    jugadorMercadoId: null,
+    ventaPendienteId: null,
+    filtrosMercado: {
+      posicion: null,
+      valoracionMinima: null,
+      valoracionMaxima: null,
+      edadMaxima: null,
+      precioMaximo: null,
+      texto: null,
+    },
+    paginaMercado: 0,
+    mensaje: null,
+  };
+}

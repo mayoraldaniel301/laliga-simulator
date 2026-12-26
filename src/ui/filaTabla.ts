@@ -1,0 +1,62 @@
+import type { StandingRow, Team } from "../types";
+import { escudoEquipo } from "./escudo";
+
+/** Columnas secundarias que se ocultan en móvil (G, E, P, GF, GC). */
+export const COLUMNAS_SECUNDARIAS = new Set(["G", "E", "P", "GF", "GC"]);
+
+function celda(
+  valor: number | string,
+  clase?: string,
+): HTMLTableCellElement {
+  const elemento = document.createElement("td");
+  if (clase) {
+    elemento.className = clase;
+  }
+  elemento.textContent = String(valor);
+  return elemento;
+}
+
+/** Fila de la clasificación, con escudo, zona y equipo elegido marcados. */
+export function filaTabla(
+  fila: StandingRow,
+  equipoElegidoId: string,
+  equipo?: Team,
+): HTMLTableRowElement {
+  const elemento = document.createElement("tr");
+  if (fila.zona !== "sinZona") {
+    elemento.classList.add(`zona-${fila.zona}`);
+  }
+  if (fila.equipoId === equipoElegidoId) {
+    elemento.classList.add("mi-equipo");
+  }
+
+  const valores: Array<{ titulo: string; valor: number | string }> = [
+    { titulo: "#", valor: fila.posicion },
+    { titulo: "Equipo", valor: fila.nombre },
+    { titulo: "PJ", valor: fila.jugados },
+    { titulo: "G", valor: fila.ganados },
+    { titulo: "E", valor: fila.empatados },
+    { titulo: "P", valor: fila.perdidos },
+    { titulo: "GF", valor: fila.golesFavor },
+    { titulo: "GC", valor: fila.golesContra },
+    { titulo: "DG", valor: fila.diferenciaGoles },
+    { titulo: "Pts", valor: fila.puntos },
+  ];
+
+  for (const { titulo, valor } of valores) {
+    const clase = COLUMNAS_SECUNDARIAS.has(titulo)
+      ? "col-secundaria"
+      : undefined;
+    if (titulo === "Equipo" && equipo) {
+      const celdaEquipo = celda("", clase);
+      celdaEquipo.className += celdaEquipo.className ? " celda-equipo" : "celda-equipo";
+      const nombre = document.createElement("span");
+      nombre.textContent = fila.nombre;
+      celdaEquipo.append(escudoEquipo(equipo), nombre);
+      elemento.append(celdaEquipo);
+    } else {
+      elemento.append(celda(valor, clase));
+    }
+  }
+  return elemento;
+}
