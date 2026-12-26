@@ -102,7 +102,7 @@ Puntuaciones medidas con Lighthouse 12 sobre la demo publicada
 | Categoría        | Móvil | Escritorio |
 | ---------------- | ----- | ---------- |
 | Rendimiento      | 98    | 100        |
-| Accesibilidad    | 96    | 96         |
+| Accesibilidad    | 100   | 100        |
 | Buenas prácticas | 100   | 100        |
 | SEO              | 100   | 100        |
 
