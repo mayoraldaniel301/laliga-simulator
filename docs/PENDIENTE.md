@@ -140,3 +140,8 @@ No se han implementado en esta continuación. Quedan pendientes, con los mismos 
   Safari ni dispositivos físicos.
 - **Tema claro**: disponible en todas las pantallas actuales, con capturas de móvil en tema claro.
 - **Arrastre táctil**: el campo táctico admite dedo y ratón; no hay desplazamiento automático al arrastrar cerca del borde de la pantalla.
+
+### Verificacion final (demo publicada, 26/12/2026)
+
+- Lighthouse movil 97/100/100/100 y escritorio 99/100/100/100; axe con 0 avisos; sin desbordes a 360/390/768/1440 px.
+- 79 tests Rust, 21 E2E y `npm run validate:data` en verde.

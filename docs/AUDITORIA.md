@@ -128,3 +128,9 @@ terminar la temporada y empezar la siguiente).
 - Tema claro en movil: `docs/auditoria/despues-claro-<vista>-390.png` (inicio, panel, plantilla, mercado, tabla, calendario, historial, mas, carrera, partido). Verificado a 360/390/768/1440 en ambos temas con `scripts/capturas-fixes.mjs`.
 - Auditoria axe (`scripts/auditoria-axe.mjs`): 10 vistas x 2 temas x 2 anchos (390 y 1440 px), 0 avisos y 0 fallos graves tras corregir contraste, nombres accesibles y regiones desplazables. Detalle en `docs/AUDITORIA-AXE.md`.
 - Arrastre tactil en el campo y fichas PNG con la paleta del tema activo, con test E2E (`tests/e2e/fixes.spec.ts`).
+
+## Verificacion final sobre la demo publicada (26/12/2026)
+
+- Lighthouse 12: movil 97 / 100 / 100 / 100 (LCP 2.1 s, TBT 100 ms) y escritorio 99 / 100 / 100 / 100 (LCP 0.7 s, TBT 30 ms). Informes actualizados en `docs/lighthouse-mobile.json` y `docs/lighthouse-desktop.json`.
+- Axe sobre la demo: 0 avisos en 10 vistas, ambos temas y 390/1440 px (`docs/AUDITORIA-AXE.md`).
+- `scripts/capturas-fixes.mjs` contra la demo: sin desbordes ni errores de consola a 360, 390, 768 y 1440 px en ambos temas.
