@@ -282,6 +282,32 @@ export function pintarFinTemporada(
     acciones.navegar("historial"),
   );
   contenedor.append(botonHistorial);
+
+  if (
+    resumen.posicion === 1 &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    lanzarConfeti(contenedor);
+  }
+}
+
+/** Confeti breve con CSS (se omite con movimiento reducido). */
+function lanzarConfeti(contenedor: HTMLElement): void {
+  const colores = ["#c6ff3d", "#ffd166", "#6ea8ff", "#ff7b7b", "#ffffff", "#34d399"];
+  const capa = document.createElement("div");
+  capa.className = "confeti";
+  capa.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < 48; i++) {
+    const pieza = document.createElement("span");
+    pieza.style.left = `${(i * 37) % 100}%`;
+    pieza.style.background = colores[i % colores.length];
+    pieza.style.animationDelay = `${(i % 12) * 0.12}s`;
+    pieza.style.animationDuration = `${2.2 + (i % 5) * 0.28}s`;
+    pieza.style.transform = `rotate(${(i * 47) % 360}deg)`;
+    capa.append(pieza);
+  }
+  contenedor.append(capa);
+  window.setTimeout(() => capa.remove(), 5200);
 }
 
 /** Dibuja el resumen final en un canvas 1080x1350 y lo descarga en PNG. */

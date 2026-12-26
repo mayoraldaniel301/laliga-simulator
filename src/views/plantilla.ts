@@ -4,6 +4,7 @@ import { barraAtributo } from "../ui/barraAtributo";
 import { cartaJugador, rangoCarta } from "../ui/cartaJugador";
 import { crearTarjeta } from "../ui/tarjeta";
 import { camisetaEquipo } from "../ui/escudo";
+import { radarJugador } from "../ui/radar";
 import { actualizarCabecera, miEquipo, millones } from "./helpers";
 
 const POSICIONES: Position[] = ["POR", "DEF", "MED", "DEL"];
@@ -103,6 +104,10 @@ function pintarFicha(
     `${TITULOS[jugador.posicion]} · ${jugador.edad} años` +
     (esTitular ? " · Titular" : "");
   ficha.cuerpo.append(datos);
+
+  const tituloRadar = document.createElement("h3");
+  tituloRadar.textContent = "Radar de atributos";
+  ficha.cuerpo.append(tituloRadar, radarJugador(jugador));
 
   for (const atributo of ATRIBUTOS_JUGADOR) {
     ficha.cuerpo.append(
@@ -285,19 +290,109 @@ export function pintarPlantilla(
   tituloCampo.textContent = `Once titular · ${formacionActual}`;
   campoSeccion.append(tituloCampo);
 
+  const ayudaCampo = document.createElement("p");
+  ayudaCampo.className = "campo-ayuda";
+  ayudaCampo.textContent =
+    "Arrastra una camiseta sobre otra de la misma línea para cambiar su orden en el campo. Pulsa para ver la ficha.";
+  campoSeccion.append(ayudaCampo);
+
   const campo = document.createElement("div");
   campo.className = "campo";
   campo.setAttribute("aria-label", "Campo con los once titulares");
+  const leerOrden = (posicion: Position, equipoId: string): string[] => {
+    try {
+      const bruto = window.localStorage.getItem(
+        `laliga-simulator-campo:${equipoId}:${posicion}`,
+      );
+      const lista = bruto ? (JSON.parse(bruto) as unknown) : [];
+      return Array.isArray(lista) ? (lista as string[]) : [];
+    } catch {
+      return [];
+    }
+  };
+  const guardarOrden = (posicion: Position, equipoId: string, ids: string[]) => {
+    try {
+      window.localStorage.setItem(
+        `laliga-simulator-campo:${equipoId}:${posicion}`,
+        JSON.stringify(ids),
+      );
+    } catch {
+      // Sin almacenamiento: el orden dura solo la sesión.
+    }
+  };
   for (const posicion of ["DEL", "MED", "DEF", "POR"] as Position[]) {
     const linea = document.createElement("div");
     linea.className = "campo-linea";
+    linea.dataset.posicion = posicion;
+    const orden = leerOrden(posicion, equipo.id);
+    const posicionEnOrden = (id: string) => {
+      const i = orden.indexOf(id);
+      return i === -1 ? Number.MAX_SAFE_INTEGER : i;
+    };
     const titularesLinea = equipo.jugadores
       .filter((j) => j.posicion === posicion && titulares.has(j.id))
-      .sort((a, b) => b.valoracionGeneral - a.valoracionGeneral);
-    for (const jugador of titularesLinea) {
-      linea.append(
-        cartaJugador(jugador, () => acciones.seleccionarJugador(jugador.id)),
+      .sort(
+        (a, b) =>
+          posicionEnOrden(a.id) - posicionEnOrden(b.id) ||
+          b.valoracionGeneral - a.valoracionGeneral,
       );
+    for (const jugador of titularesLinea) {
+      const carta = cartaJugador(jugador, () =>
+        acciones.seleccionarJugador(jugador.id),
+      );
+      carta.classList.add("carta-campo");
+      carta.style.setProperty("--color-equipo", equipo.colorPrincipal);
+      carta.setAttribute("draggable", "true");
+      carta.dataset.jugadorId = jugador.id;
+      carta.dataset.posicion = posicion;
+      carta.setAttribute(
+        "aria-label",
+        `${jugador.nombre}, ${jugador.posicion}, valoración ${jugador.valoracionGeneral}. Arrastrable para ordenar.`,
+      );
+      carta.addEventListener("dragstart", (evento) => {
+        evento.dataTransfer?.setData("text/plain", jugador.id);
+        if (evento.dataTransfer) evento.dataTransfer.effectAllowed = "move";
+        carta.classList.add("arrastrando");
+      });
+      carta.addEventListener("dragend", () => {
+        carta.classList.remove("arrastrando");
+        for (const otra of linea.querySelectorAll(".destino-arrastre")) {
+          otra.classList.remove("destino-arrastre");
+        }
+      });
+      carta.addEventListener("dragover", (evento) => {
+        const origen = campo.querySelector<HTMLElement>(".arrastrando");
+        if (origen && origen.dataset.posicion === posicion && origen !== carta) {
+          evento.preventDefault();
+          carta.classList.add("destino-arrastre");
+        }
+      });
+      carta.addEventListener("dragleave", () => {
+        carta.classList.remove("destino-arrastre");
+      });
+      carta.addEventListener("drop", (evento) => {
+        evento.preventDefault();
+        const origen = campo.querySelector<HTMLElement>(".arrastrando");
+        carta.classList.remove("destino-arrastre");
+        if (!origen || origen === carta || origen.dataset.posicion !== posicion) {
+          return;
+        }
+        const padre = carta.parentElement;
+        if (!padre) return;
+        const marcador = document.createElement("span");
+        padre.insertBefore(marcador, origen);
+        padre.insertBefore(origen, carta);
+        padre.insertBefore(carta, marcador);
+        marcador.remove();
+        guardarOrden(
+          posicion,
+          equipo.id,
+          [...linea.querySelectorAll<HTMLElement>(".carta-campo")].map(
+            (n) => n.dataset.jugadorId ?? "",
+          ),
+        );
+      });
+      linea.append(carta);
     }
     campo.append(linea);
   }

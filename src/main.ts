@@ -167,11 +167,48 @@ function mostrarVista(): void {
   actualizarBotonTema();
   // Escudos propios de public/escudos/ (si los hay); si no, queda el procedural.
   aplicarEscudosPropios(contenedorVista);
+  animarCifras(contenedorVista);
 
   // En la pantalla de inicio no se roba el foco: el primer Tab debe llegar
   // al enlace «Saltar al contenido» (accesibilidad con teclado).
   if (estado.season) {
     contenedorVista.querySelector<HTMLElement>("h2")?.focus();
+  }
+}
+
+/** Hace que las cifras principales cuenten desde 0 hasta su valor. */
+function animarCifras(raiz: HTMLElement): void {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    return;
+  }
+  const selectores = ".fin-posicion strong, .club-nivel, .fin-stat strong, .cifra-grande";
+  for (const elemento of raiz.querySelectorAll<HTMLElement>(selectores)) {
+    if (elemento.dataset.animado === "1") {
+      continue;
+    }
+    const texto = elemento.textContent?.trim() ?? "";
+    if (!/^\d+$/.test(texto)) {
+      continue;
+    }
+    const objetivo = Number(texto);
+    if (objetivo <= 0) {
+      continue;
+    }
+    elemento.dataset.animado = "1";
+    const inicio = performance.now();
+    const duracion = 650;
+    const paso = (ahora: number) => {
+      const avance = Math.min(1, (ahora - inicio) / duracion);
+      const suavizado = 1 - Math.pow(1 - avance, 3);
+      elemento.textContent = String(Math.round(objetivo * suavizado));
+      if (avance < 1) {
+        window.requestAnimationFrame(paso);
+      } else {
+        elemento.textContent = String(objetivo);
+      }
+    };
+    elemento.textContent = "0";
+    window.requestAnimationFrame(paso);
   }
 }
 

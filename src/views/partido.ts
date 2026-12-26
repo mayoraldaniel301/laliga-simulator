@@ -2,6 +2,7 @@ import type { AccionesVista, AppState } from "../state";
 import type { GoalEvent, MatchEvent, MatchdayResult, Team } from "../types";
 import { escudoEquipo } from "../ui/escudo";
 import { crearTarjeta } from "../ui/tarjeta";
+import { iconoSvg } from "../ui/iconos";
 import {
   actualizarCabecera,
   equipoPorId,
@@ -121,7 +122,7 @@ export function pintarPartido(
   const narracion = miResultado.resultado.narracion ?? [];
   if (narracion.length > 0) {
     contenedor.append(
-      crearDirecto(narracion, equipoLocal, equipoVisitante),
+      crearDirecto(narracion, equipoLocal, equipoVisitante, miResultado.resultado),
     );
   }
 
@@ -326,6 +327,36 @@ function descargarFichaPNG(
   }, "image/png");
 }
 
+function crearEstadisticasPartido(
+  resultado: MatchdayResult["resultado"],
+  nombreLocal: string,
+  nombreVisitante: string,
+): HTMLElement[] {
+  const filas: Array<[string, string | number, string | number, string]> = [];
+  filas.push(
+    ["Córners", resultado.cornersLocal ?? 0, resultado.cornersVisitante ?? 0, ""],
+    ["Amarillas", resultado.tarjetasLocal ?? 0, resultado.tarjetasVisitante ?? 0, ""],
+    ["Rojas", resultado.rojasLocal ?? 0, resultado.rojasVisitante ?? 0, ""],
+    ["Penaltis", resultado.penaltisLocal ?? 0, resultado.penaltisVisitante ?? 0, ""],
+  );
+  const rejilla = document.createElement("div");
+  rejilla.className = "directo-estadisticas";
+  rejilla.setAttribute("aria-label", `Estadísticas: ${nombreLocal} contra ${nombreVisitante}`);
+  for (const [etiqueta, local, visitante] of filas) {
+    const fila = document.createElement("div");
+    fila.className = "estadistica-fila";
+    const valorLocal = document.createElement("strong");
+    valorLocal.textContent = String(local);
+    const nombre = document.createElement("span");
+    nombre.textContent = etiqueta;
+    const valorVisitante = document.createElement("strong");
+    valorVisitante.textContent = String(visitante);
+    fila.append(valorLocal, nombre, valorVisitante);
+    rejilla.append(fila);
+  }
+  return [rejilla];
+}
+
 let temporizadorDirecto: number | null = null;
 
 /** Detiene la reproducción del directo (se llama al cambiar de vista). */
@@ -345,6 +376,7 @@ function crearDirecto(
   narracion: MatchEvent[],
   local: Team | undefined,
   visitante: Team | undefined,
+  resultado: MatchdayResult["resultado"],
 ): HTMLElement {
   cancelarDirecto();
   const bloque = document.createElement("section");
@@ -365,6 +397,59 @@ function crearDirecto(
   };
   pintarMarcador(0, 0, 0);
   bloque.append(marcador);
+
+  // Posesión animada y mapa de calor del partido.
+  const posesionLocal = Math.min(
+    100,
+    Math.max(0, Math.round(resultado.posesionLocal ?? 50)),
+  );
+  const posesionVisitante = 100 - posesionLocal;
+  const stats = document.createElement("div");
+  stats.className = "directo-stats";
+
+  const posesion = document.createElement("div");
+  posesion.className = "posesion";
+  posesion.setAttribute("role", "img");
+  posesion.setAttribute(
+    "aria-label",
+    `Posesión: ${nombreLocal} ${posesionLocal} %, ${nombreVisitante} ${posesionVisitante} %`,
+  );
+  const posesionBarra = document.createElement("div");
+  posesionBarra.className = "posesion-barra";
+  const tramoLocal = document.createElement("span");
+  tramoLocal.className = "posesion-local";
+  const tramoVisitante = document.createElement("span");
+  tramoVisitante.className = "posesion-visitante";
+  posesionBarra.append(tramoLocal, tramoVisitante);
+  const posesionTexto = document.createElement("div");
+  posesionTexto.className = "posesion-texto";
+  const textoLocal = document.createElement("span");
+  textoLocal.textContent = `${nombreLocal} ${posesionLocal} %`;
+  const textoVisitante = document.createElement("span");
+  textoVisitante.textContent = `${posesionVisitante} % ${nombreVisitante}`;
+  posesionTexto.append(textoLocal, textoVisitante);
+  posesion.append(posesionBarra, posesionTexto);
+
+  const mapaCalor = document.createElement("div");
+  mapaCalor.className = "mapa-calor";
+  mapaCalor.setAttribute("role", "img");
+  mapaCalor.setAttribute(
+    "aria-label",
+    `Mapa de calor: ${nombreLocal} ${posesionLocal} % de posesión`,
+  );
+  mapaCalor.style.setProperty("--posesion-local", `${posesionLocal}%`);
+  const mapaLocal = document.createElement("span");
+  mapaLocal.className = "mapa-calor-local";
+  const mapaVisitante = document.createElement("span");
+  mapaVisitante.className = "mapa-calor-visitante";
+  mapaCalor.append(mapaLocal, mapaVisitante);
+
+  stats.append(posesion, mapaCalor, ...crearEstadisticasPartido(resultado, nombreLocal, nombreVisitante));
+  bloque.append(stats);
+  window.requestAnimationFrame(() => {
+    tramoLocal.style.width = `${posesionLocal}%`;
+    tramoVisitante.style.width = `${posesionVisitante}%`;
+  });
 
   const controles = document.createElement("div");
   controles.className = "controles-directo";
@@ -401,11 +486,14 @@ function crearDirecto(
       }
       const item = document.createElement("li");
       item.className = `narracion-${evento.tipo}`;
+      const marca = document.createElement("span");
+      marca.className = "narracion-icono";
+      marca.innerHTML = iconoSvg(evento.tipo);
       const minutoEl = document.createElement("strong");
       minutoEl.textContent = `${evento.minuto}'`;
       const texto = document.createElement("span");
       texto.textContent = evento.texto;
-      item.append(minutoEl, texto);
+      item.append(marca, minutoEl, texto);
       lista.append(item);
       mostrados++;
     }

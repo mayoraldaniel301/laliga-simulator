@@ -21,6 +21,7 @@ export function filaTabla(
   fila: StandingRow,
   equipoElegidoId: string,
   equipo?: Team,
+  movimiento = 0,
 ): HTMLTableRowElement {
   const elemento = document.createElement("tr");
   if (fila.zona !== "sinZona") {
@@ -47,7 +48,27 @@ export function filaTabla(
     const clase = COLUMNAS_SECUNDARIAS.has(titulo)
       ? "col-secundaria"
       : undefined;
-    if (titulo === "Equipo" && equipo) {
+    if (titulo === "#" ) {
+      const celdaPos = celda("", "celda-posicion");
+      celdaPos.append(document.createTextNode(String(fila.posicion)));
+      if (movimiento !== 0) {
+        const flecha = document.createElement("span");
+        flecha.className =
+          movimiento > 0
+            ? "flecha-posicion flecha-subida"
+            : "flecha-posicion flecha-bajada";
+        flecha.textContent = movimiento > 0 ? "▲" : "▼";
+        flecha.setAttribute(
+          "aria-label",
+          movimiento > 0
+            ? `Sube ${movimiento} ${movimiento === 1 ? "puesto" : "puestos"}`
+            : `Baja ${-movimiento} ${-movimiento === 1 ? "puesto" : "puestos"}`,
+        );
+        flecha.title = flecha.getAttribute("aria-label") ?? "";
+        celdaPos.append(flecha);
+      }
+      elemento.append(celdaPos);
+    } else if (titulo === "Equipo" && equipo) {
       const celdaEquipo = celda("", clase);
       celdaEquipo.className += celdaEquipo.className ? " celda-equipo" : "celda-equipo";
       const nombre = document.createElement("span");

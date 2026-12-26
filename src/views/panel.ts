@@ -320,6 +320,21 @@ export function pintarPanel(
       lista.append(elemento);
     }
     seccionUltimos.append(lista);
+    const forma = document.createElement("div");
+    forma.className = "forma-5";
+    forma.setAttribute("aria-label", "Forma en los últimos cinco partidos");
+    for (const resultado of misResultados.slice(-5)) {
+      const esLocal = resultado.localId === equipo.id;
+      const gf = esLocal ? resultado.resultado.golesLocal : resultado.resultado.golesVisitante;
+      const gc = esLocal ? resultado.resultado.golesVisitante : resultado.resultado.golesLocal;
+      const tipo = gf > gc ? "victoria" : gf < gc ? "derrota" : "empate";
+      const marca = document.createElement("span");
+      marca.className = `forma-marca resultado-${tipo}`;
+      marca.textContent = LETRA_POR_RESULTADO[tipo];
+      marca.title = `${nombreCorto(estado, esLocal ? resultado.visitanteId : resultado.localId)} ${gf}-${gc}`;
+      forma.append(marca);
+    }
+    seccionUltimos.append(forma);
   }
 
   const boton = document.createElement("button");

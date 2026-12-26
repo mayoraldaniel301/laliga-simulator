@@ -20,6 +20,54 @@ const COLUMNAS: Array<{ titulo: string; abreviatura: string }> = [
   { titulo: "Pts", abreviatura: "Puntos" },
 ];
 
+/** Posiciones al terminar la penúltima jornada jugada (para las flechas). */
+function posicionesAnteriores(
+  equipos: Array<{ id: string }>,
+  resultados: Array<{
+    jornada: number;
+    localId: string;
+    visitanteId: string;
+    resultado: { golesLocal: number; golesVisitante: number };
+  }>,
+  hastaJornada: number,
+): Map<string, number> {
+  const datos = new Map<string, { puntos: number; gf: number; gc: number }>();
+  for (const equipo of equipos) {
+    datos.set(equipo.id, { puntos: 0, gf: 0, gc: 0 });
+  }
+  for (const r of resultados) {
+    if (r.jornada >= hastaJornada) continue;
+    const local = datos.get(r.localId);
+    const visitante = datos.get(r.visitanteId);
+    if (!local || !visitante) continue;
+    local.gf += r.resultado.golesLocal;
+    local.gc += r.resultado.golesVisitante;
+    visitante.gf += r.resultado.golesVisitante;
+    visitante.gc += r.resultado.golesLocal;
+    if (r.resultado.golesLocal > r.resultado.golesVisitante) {
+      local.puntos += 3;
+    } else if (r.resultado.golesLocal < r.resultado.golesVisitante) {
+      visitante.puntos += 3;
+    } else {
+      local.puntos += 1;
+      visitante.puntos += 1;
+    }
+  }
+  const orden = [...datos.entries()].sort((a, b) => {
+    const [ida, da] = a;
+    const [idb, db] = b;
+    return (
+      db.puntos - da.puntos ||
+      db.gf - db.gc - (da.gf - da.gc) ||
+      db.gf - da.gf ||
+      ida.localeCompare(idb)
+    );
+  });
+  const mapa = new Map<string, number>();
+  orden.forEach(([id], i) => mapa.set(id, i + 1));
+  return mapa;
+}
+
 export function pintarTabla(
   contenedor: HTMLElement,
   estado: AppState,
@@ -73,9 +121,19 @@ export function pintarTabla(
   cabecera.append(filaCabecera);
 
   const cuerpo = document.createElement("tbody");
+  const temporada = estado.season;
+  const ultimaJornada = temporada
+    ? Math.max(0, ...temporada.resultados.map((r) => r.jornada))
+    : 0;
+  const anteriores =
+    temporada && ultimaJornada > 0
+      ? posicionesAnteriores(temporada.equipos, temporada.resultados, ultimaJornada)
+      : null;
   for (const fila of clasificacion(estado)) {
+    const anterior = anteriores?.get(fila.equipoId);
+    const movimiento = anterior ? anterior - fila.posicion : 0;
     cuerpo.append(
-      filaTabla(fila, estado.equipoId, equipoPorId(estado, fila.equipoId)),
+      filaTabla(fila, estado.equipoId, equipoPorId(estado, fila.equipoId), movimiento),
     );
   }
 

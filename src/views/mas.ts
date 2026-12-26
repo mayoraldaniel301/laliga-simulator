@@ -3,6 +3,7 @@ import type { AccionesVista, AppState } from "../state";
 import type { Player } from "../types";
 import { escudoEquipo } from "../ui/escudo";
 import { crearTarjeta } from "../ui/tarjeta";
+import { icono, iconoSvg } from "../ui/iconos";
 import { IDIOMAS, cambiarIdioma, idiomaActual, t } from "../i18n";
 import {
   MODELOS_IA,
@@ -143,7 +144,9 @@ function pintarPalmares(contenedor: HTMLElement, estado: AppState): void {
     lista.className = "lista-noticias";
     for (const titulo of palmares) {
       const item = document.createElement("li");
-      item.textContent = `🏆 ${titulo}`;
+      item.className = "item-icono";
+      item.innerHTML = `${iconoSvg("trofeo")}<span></span>`;
+      (item.querySelector("span") as HTMLElement).textContent = titulo;
       lista.append(item);
     }
     tarjeta.cuerpo.append(lista);
@@ -156,7 +159,12 @@ function pintarPalmares(contenedor: HTMLElement, estado: AppState): void {
   listaLogros.className = "lista-noticias";
   for (const [id, etiqueta] of Object.entries(ETIQUETAS_LOGRO)) {
     const item = document.createElement("li");
-    item.textContent = `${logros.includes(id) ? "✅" : "⬜"} ${etiqueta}`;
+    item.className = "item-icono";
+    const conseguido = logros.includes(id);
+    item.append(icono(conseguido ? "check" : "pendiente"));
+    const textoLogro = document.createElement("span");
+    textoLogro.textContent = etiqueta;
+    item.append(textoLogro);
     listaLogros.append(item);
   }
   tarjeta.cuerpo.append(listaLogros);

@@ -1152,3 +1152,263 @@ a:hover {
   font-size: 0.62rem;
   overflow: hidden;
 }
+
+/* ===== Bloque B: flechas, forma, directo, iconos y confeti ===== */
+.celda-posicion {
+  white-space: nowrap;
+  font-family: var(--fuente-numeros);
+  font-weight: 900;
+  font-size: 1.02rem;
+}
+
+.forma-5 {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.forma-marca {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font-family: var(--fuente);
+  font-weight: 800;
+  font-size: 0.78rem;
+  color: #07100c;
+}
+
+.forma-marca.resultado-victoria { background: var(--lima); color: var(--sobre-lima); }
+.forma-marca.resultado-empate { background: var(--amarillo); color: #1c1400; }
+.forma-marca.resultado-derrota { background: var(--rojo); color: #2a0808; }
+
+.item-icono {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.narracion li {
+  display: grid;
+  grid-template-columns: 22px auto 1fr;
+  align-items: start;
+  gap: 8px;
+}
+
+.narracion-icono {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  color: var(--texto-suave);
+}
+
+.narracion-icono .icono-svg {
+  width: 17px;
+  height: 17px;
+}
+
+.narracion-gol .narracion-icono { color: var(--lima); }
+.narracion-roja .narracion-icono { color: var(--rojo); }
+
+.directo-stats {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0 6px;
+}
+
+.posesion-barra {
+  display: flex;
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--superficie-3);
+}
+
+.posesion-local,
+.posesion-visitante {
+  display: block;
+  width: 0;
+  height: 100%;
+  transition: width 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.posesion-local { background: var(--lima); }
+.posesion-visitante { background: var(--champions); }
+
+.posesion-texto {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  font-family: var(--fuente);
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+}
+
+.mapa-calor {
+  position: relative;
+  height: 104px;
+  border-radius: var(--radio-m);
+  border: 1px solid var(--borde);
+  overflow: hidden;
+  background:
+    linear-gradient(90deg, transparent 49.6%, color-mix(in srgb, var(--texto) 14%, transparent) 49.6% 50.4%, transparent 50.4%),
+    repeating-linear-gradient(90deg, var(--campo-oscuro) 0 34px, var(--campo-claro) 34px 68px);
+}
+
+.mapa-calor-local,
+.mapa-calor-visitante {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.mapa-calor-local {
+  left: 0;
+  width: var(--posesion-local, 50%);
+  background: radial-gradient(ellipse at 72% 50%, color-mix(in srgb, var(--lima) 68%, transparent), transparent 68%);
+  transition: width 0.9s ease;
+}
+
+.mapa-calor-visitante {
+  right: 0;
+  left: var(--posesion-local, 50%);
+  background: radial-gradient(ellipse at 28% 50%, color-mix(in srgb, var(--champions) 62%, transparent), transparent 68%);
+  transition: left 0.9s ease;
+}
+
+.directo-estadisticas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.estadistica-fila {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-s);
+  background: var(--superficie-2);
+}
+
+.estadistica-fila span {
+  font-family: var(--fuente);
+  font-weight: 600;
+  font-size: 0.74rem;
+  color: var(--texto-suave);
+}
+
+.estadistica-fila strong {
+  font-family: var(--fuente-numeros);
+  font-weight: 900;
+  font-size: 1.15rem;
+}
+
+.confeti {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.confeti span {
+  position: absolute;
+  top: -12px;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  opacity: 0.95;
+  animation-name: caer-confeti;
+  animation-timing-function: cubic-bezier(0.25, 0.6, 0.4, 1);
+  animation-fill-mode: forwards;
+}
+
+@keyframes caer-confeti {
+  0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(110vh) rotate(540deg); opacity: 0.85; }
+}
+
+/* ===== Bloque C: campo táctico arrastrable y radar ===== */
+.campo-ayuda {
+  margin: 0 0 10px;
+  font-size: 0.84rem;
+  color: var(--texto-suave);
+}
+
+.campo .carta-campo {
+  cursor: grab;
+  touch-action: manipulation;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-equipo, var(--lima)) 58%, #08130e) 0%, #08130e 100%);
+  border: 1px solid color-mix(in srgb, var(--color-equipo, var(--lima)) 70%, #ffffff);
+  color: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+
+.campo .carta-campo:hover {
+  transform: translateY(-2px);
+}
+
+.campo .carta-campo .carta-nombre {
+  color: #ffffff;
+}
+
+.campo .carta-campo .carta-valoracion {
+  color: var(--lima);
+}
+
+.campo .carta-campo.arrastrando {
+  opacity: 0.45;
+}
+
+.campo .carta-campo.destino-arrastre {
+  outline: 2px dashed var(--lima);
+  outline-offset: 2px;
+  transform: scale(1.04);
+}
+
+.radar-jugador {
+  display: block;
+  width: 100%;
+  max-width: 280px;
+  height: auto;
+  margin: 6px auto 14px;
+}
+
+.radar-anillo {
+  fill: none;
+  stroke: var(--borde-claro);
+  stroke-width: 1;
+}
+
+.radar-eje {
+  stroke: var(--borde);
+  stroke-width: 1;
+}
+
+.radar-etiqueta {
+  fill: var(--texto-suave);
+  font-family: var(--fuente);
+  font-weight: 600;
+  font-size: 11px;
+}
+
+.radar-poligono {
+  fill: color-mix(in srgb, var(--lima) 30%, transparent);
+  stroke: var(--lima);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+[data-tema="claro"] .campo .carta-campo .carta-nombre {
+  color: #ffffff;
+}

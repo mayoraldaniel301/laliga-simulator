@@ -795,3 +795,80 @@ test("guardado v4: migra v1/v2/v3 y conserva todos los campos nuevos", async ({
 
   expect(errores).toEqual([]);
 });
+
+test("Fase 6: tema claro/oscuro, radar, campo arrastrable, flechas y partido en directo", async ({
+  page,
+}) => {
+  const errores: string[] = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errores.push(m.text());
+  });
+
+  await page.goto("/");
+  await page.waitForSelector(".equipo-row");
+  // Tema claro con el interruptor y preferencia guardada.
+  const toggle = page.locator("#tema-toggle");
+  await expect(toggle).toHaveAttribute("aria-label", "Cambiar a tema claro");
+  await toggle.click();
+  await expect(page.locator("html")).toHaveAttribute("data-tema", "claro");
+  const fondoTema = await page.evaluate(() =>
+    getComputedStyle(document.body).backgroundColor,
+  );
+  expect(fondoTema).not.toBe("rgb(7, 16, 12)");
+  await page.reload();
+  await page.waitForSelector(".equipo-row");
+  await expect(page.locator("html")).toHaveAttribute("data-tema", "claro");
+  await page.locator("#tema-toggle").click();
+  await expect(page.locator("html")).toHaveAttribute("data-tema", "oscuro");
+  // Las fuentes locales están definidas.
+  const fuentes = await page.evaluate(() =>
+    [...document.fonts].map((f) => f.family),
+  );
+  expect(fuentes.join(" ")).toContain("Manrope");
+  expect(fuentes.join(" ")).toContain("Barlow Condensed");
+
+  // Empezar con Real Madrid.
+  await page.locator('.equipo-row[data-equipo-id="rma"]').click();
+  await page.getByRole("button", { name: "Empezar temporada" }).click();
+  await expect(page.locator(".club-hero")).toBeVisible();
+
+  // Campo táctico: camisetas arrastrables y ficha con radar.
+  await page.locator('.nav-button[data-vista="plantilla"]').click();
+  await expect(page.locator(".campo-ayuda")).toContainText("Arrastra");
+  const tarjetasCampo = page.locator(".campo .carta-campo");
+  expect(await tarjetasCampo.count()).toBe(11);
+  await expect(tarjetasCampo.first()).toHaveAttribute("draggable", "true");
+  await page.locator(".plantilla-nombre").first().click();
+  await expect(page.locator(".radar-jugador")).toBeVisible();
+  await expect(page.locator(".radar-poligono")).toBeVisible();
+  await page.getByRole("button", { name: "Volver a la plantilla" }).click();
+
+  // Simular una jornada y comprobar el directo: iconos, posesión y mapa de calor.
+  await page.locator('.nav-button[data-vista="panel"]').click();
+  await page.locator("#simular-cabecera").click();
+  await expect(page.locator(".vs-split")).toBeVisible();
+  await page.locator(".directo .chip").last().click();
+  await page.getByRole("button", { name: "Saltar al final" }).click();
+  await expect(page.locator(".posesion-barra")).toBeVisible();
+  await expect(page.locator(".mapa-calor")).toBeVisible();
+  await expect(page.locator(".directo-estadisticas")).toBeVisible();
+  expect(await page.locator(".narracion li").count()).toBeGreaterThan(0);
+  await expect(page.locator(".narracion li").first().locator("svg")).toBeVisible();
+
+  // Clasificación con flechas tras una jornada.
+  await page.getByRole("button", { name: "Ver panel" }).click();
+  await page.locator('.nav-button[data-vista="tabla"]').click();
+  expect(await page.locator("table tbody tr").count()).toBe(20);
+  expect(await page.locator(".tabla-container tbody .flecha-posicion").count()).toBeGreaterThan(0);
+  // Forma de los últimos cinco en el panel.
+  await page.locator('.nav-button[data-vista="panel"]').click();
+  await expect(page.locator(".forma-5")).toBeVisible();
+
+  // Sin desbordes horizontales a 390 px.
+  const desborde = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(desborde).toBeLessThanOrEqual(1);
+  expect(errores).toEqual([]);
+});
