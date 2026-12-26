@@ -10,10 +10,14 @@ import type {
 import type { Idioma } from "./i18n";
 
 
-export const SAVE_VERSION = 3;
-const CLAVE_GUARDADO = "laliga-simulator-save-v3";
+export const SAVE_VERSION = 4;
+const CLAVE_GUARDADO = "laliga-simulator-save-v4";
 /// Claves anteriores: se leen para migrar partidas antiguas.
-const CLAVES_LEGACY = ["laliga-simulator-save-v2", "laliga-simulator-save-v1"];
+const CLAVES_LEGACY = [
+  "laliga-simulator-save-v3",
+  "laliga-simulator-save-v2",
+  "laliga-simulator-save-v1",
+];
 const POSICIONES: Position[] = ["POR", "DEF", "MED", "DEL"];
 
 export interface SaveData {
@@ -99,6 +103,12 @@ function validarJugador(valor: unknown, contexto: string): Player {
     forma: numero(valor.forma) ?? 70,
     cansancio: numero(valor.cansancio) ?? 0,
     lesionJornadasRestantes: numero(valor.lesionJornadasRestantes) ?? 0,
+    nacionalidad: texto(valor.nacionalidad) ?? "N/D",
+    dorsal: numero(valor.dorsal) ?? 0,
+    ficticio: valor.ficticio === true,
+    clausulaRescision: numero(valor.clausulaRescision) ?? 0,
+    sancionJornadas: numero(valor.sancionJornadas) ?? 0,
+    amarillasTemporada: numero(valor.amarillasTemporada) ?? 0,
   };
 }
 
@@ -137,6 +147,18 @@ function validarEquipo(valor: unknown, indice: number): Team {
     ),
     formacion: texto(valor.formacion) ?? "4-3-3",
     estilo: texto(valor.estilo) ?? "equilibrado",
+    ciudad: texto(valor.ciudad) ?? "",
+    colorSecundario: texto(valor.colorSecundario) ?? "",
+    camisetaLocalPrincipal: texto(valor.camisetaLocalPrincipal) ?? "",
+    camisetaLocalSecundaria: texto(valor.camisetaLocalSecundaria) ?? "",
+    camisetaLocalPatron: texto(valor.camisetaLocalPatron) ?? "",
+    camisetaVisitantePrincipal: texto(valor.camisetaVisitantePrincipal) ?? "",
+    camisetaVisitanteSecundaria: texto(valor.camisetaVisitanteSecundaria) ?? "",
+    camisetaVisitantePatron: texto(valor.camisetaVisitantePatron) ?? "",
+    escudoForma: texto(valor.escudoForma) ?? "",
+    estadio: texto(valor.estadio) ?? "",
+    aforo: numero(valor.aforo) ?? 0,
+    patrocinador: texto(valor.patrocinador) ?? "",
   };
 }
 
@@ -184,6 +206,15 @@ function validarResultado(valor: unknown, indice: number): MatchdayResult {
             MatchdayResult["resultado"]["narracion"]
           >)
         : [],
+      tarjetasLocal: numero(valor.resultado.tarjetasLocal) ?? 0,
+      tarjetasVisitante: numero(valor.resultado.tarjetasVisitante) ?? 0,
+      rojasLocal: numero(valor.resultado.rojasLocal) ?? 0,
+      rojasVisitante: numero(valor.resultado.rojasVisitante) ?? 0,
+      penaltisLocal: numero(valor.resultado.penaltisLocal) ?? 0,
+      penaltisVisitante: numero(valor.resultado.penaltisVisitante) ?? 0,
+      cornersLocal: numero(valor.resultado.cornersLocal) ?? 0,
+      cornersVisitante: numero(valor.resultado.cornersVisitante) ?? 0,
+      posesionLocal: numero(valor.resultado.posesionLocal) ?? 50,
     },
   };
 }

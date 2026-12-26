@@ -996,6 +996,96 @@ mod tests {
     }
 
     #[test]
+    fn temporada_antigua_sin_campos_nuevos_se_deserializa() {
+        let season = create_season("rma", 2026);
+        let mut valor = serde_json::to_value(&season).unwrap();
+        let objeto = valor.as_object_mut().unwrap();
+        for campo in [
+            "idioma",
+            "ofertas",
+            "ofertasClave",
+            "supercopa",
+            "segunda",
+            "premios",
+        ] {
+            objeto.remove(campo);
+        }
+        for equipo in objeto["equipos"].as_array_mut().unwrap() {
+            let eq = equipo.as_object_mut().unwrap();
+            for campo in [
+                "ciudad",
+                "colorSecundario",
+                "camisetaLocalPrincipal",
+                "camisetaLocalSecundaria",
+                "camisetaLocalPatron",
+                "camisetaVisitantePrincipal",
+                "camisetaVisitanteSecundaria",
+                "camisetaVisitantePatron",
+                "escudoForma",
+                "estadio",
+                "aforo",
+                "patrocinador",
+            ] {
+                eq.remove(campo);
+            }
+            for jugador in eq["jugadores"].as_array_mut().unwrap() {
+                let j = jugador.as_object_mut().unwrap();
+                for campo in [
+                    "nacionalidad",
+                    "dorsal",
+                    "ficticio",
+                    "clausulaRescision",
+                    "sancionJornadas",
+                    "amarillasTemporada",
+                ] {
+                    j.remove(campo);
+                }
+            }
+        }
+        let vieja: Season = serde_json::from_value(valor).expect("debe cargar una temporada antigua");
+        assert_eq!(vieja.idioma, "es");
+        assert!(vieja.ofertas.is_empty());
+        assert!(vieja.ofertas_clave.is_none());
+        assert!(vieja.supercopa.is_none());
+        assert!(vieja.segunda.is_none());
+        assert!(vieja.premios.is_none());
+        let rma = vieja.equipos.iter().find(|t| t.id == "rma").unwrap();
+        assert_eq!(rma.aforo, 0);
+        assert_eq!(rma.estadio, "");
+        assert_eq!(rma.jugadores[0].dorsal, 0);
+    }
+
+    #[test]
+    fn ofertas_casos_limite() {
+        let mut season = create_season("rma", 321);
+        let r = accept_offer(&mut season, "no-existe");
+        assert!(!r.ok);
+        assert!(r.error.is_some());
+        let r = reject_offer(&mut season, "no-existe");
+        assert!(!r.ok);
+
+        let usuario_idx = season
+            .equipos
+            .iter()
+            .position(|t| t.id == "rma")
+            .unwrap();
+        let jugador_id = season.equipos[usuario_idx].jugadores[0].id.clone();
+        season.ofertas = vec![OfertaFichaje {
+            id: "of-min".to_string(),
+            jugador_id,
+            jugador_nombre: "Prueba".to_string(),
+            equipo_id: "bar".to_string(),
+            equipo_nombre: "FC Barcelona".to_string(),
+            precio: 10.0,
+            jornada: 1,
+        }];
+        season.equipos[usuario_idx].jugadores.truncate(19);
+        let r = accept_offer(&mut season, "of-min");
+        assert!(!r.ok, "con 19 jugadores no se puede vender");
+        assert!(season.ofertas.iter().any(|o| o.id == "of-min"));
+    }
+
+    #[test]
     fn ingresos_usan_aforo_y_patrocinador() {
         let mut season = create_season("rma", 2026);
         let equipo = season.equipos.iter().find(|t| t.id == "rma").unwrap().clone();

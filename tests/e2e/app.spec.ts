@@ -261,7 +261,7 @@ test("una partida antigua (versión 1) sigue cargando tras migrar", async ({
 }) => {
   await empezarPartida(page);
   await page.evaluate(() => {
-    const nueva = localStorage.getItem("laliga-simulator-save-v3");
+    const nueva = localStorage.getItem("laliga-simulator-save-v4");
     if (!nueva) throw new Error("sin guardado");
     const datos = JSON.parse(nueva);
     datos.version = 1;
@@ -272,11 +272,24 @@ test("una partida antigua (versión 1) sigue cargando tras migrar", async ({
     delete datos.season.cantera;
     delete datos.season.cesiones;
     delete datos.season.ojeos;
+    delete datos.season.idioma;
+    delete datos.season.ofertas;
+    delete datos.season.supercopa;
+    delete datos.season.segunda;
+    delete datos.season.premios;
     for (const equipo of datos.season.equipos) {
       delete equipo.formacion;
       delete equipo.estilo;
+      delete equipo.estadio;
+      delete equipo.aforo;
+      delete equipo.patrocinador;
+      for (const jugador of equipo.jugadores) {
+        delete jugador.nacionalidad;
+        delete jugador.dorsal;
+        delete jugador.clausulaRescision;
+      }
     }
-    localStorage.removeItem("laliga-simulator-save-v3");
+    localStorage.removeItem("laliga-simulator-save-v4");
     localStorage.setItem("laliga-simulator-save-v1", JSON.stringify(datos));
   });
   await page.reload();
@@ -423,9 +436,9 @@ test("inglés: todas las pantallas traducidas y el idioma se guarda en la partid
 
   // El idioma queda guardado en la partida (versión 3).
   const guardado = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem("laliga-simulator-save-v3") ?? "{}"),
+    JSON.parse(localStorage.getItem("laliga-simulator-save-v4") ?? "{}"),
   );
-  expect(guardado.version).toBe(3);
+  expect(guardado.version).toBe(4);
   expect(guardado.idioma).toBe("en");
 
   await page.reload();
@@ -438,7 +451,7 @@ test("inglés: todas las pantallas traducidas y el idioma se guarda en la partid
   await page.locator("#ajuste-idioma").selectOption("es");
   await expect(page.locator('.nav-button[data-vista="panel"] span')).toHaveText("Panel");
   const guardadoEs = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem("laliga-simulator-save-v3") ?? "{}"),
+    JSON.parse(localStorage.getItem("laliga-simulator-save-v4") ?? "{}"),
   );
   expect(guardadoEs.idioma).toBe("es");
 });
@@ -567,7 +580,7 @@ test("Fase 4: ofertas recibidas, cláusula, premios, Supercopa y Segunda", async
 
   // Insertar una oferta de la IA en la partida guardada y recargar.
   await page.evaluate(() => {
-    const clave = "laliga-simulator-save-v3";
+    const clave = "laliga-simulator-save-v4";
     const datos = JSON.parse(localStorage.getItem(clave) as string);
     const usuario = datos.season.equipos.find(
       (e: { id: string }) => e.id === "rma",
@@ -605,7 +618,7 @@ test("Fase 4: ofertas recibidas, cláusula, premios, Supercopa y Segunda", async
   await expect(page.locator(".ofertas-recibidas")).toContainText("FC Barcelona");
   const presupuestoAntes = await page.evaluate(() => {
     const datos = JSON.parse(
-      localStorage.getItem("laliga-simulator-save-v3") as string,
+      localStorage.getItem("laliga-simulator-save-v4") as string,
     );
     return datos.season.equipos.find((e: { id: string }) => e.id === "rma")
       .presupuestoFichajes;
@@ -614,7 +627,7 @@ test("Fase 4: ofertas recibidas, cláusula, premios, Supercopa y Segunda", async
   await expect(page.locator(".mensaje")).toContainText("Has vendido");
   const presupuestoDespues = await page.evaluate(() => {
     const datos = JSON.parse(
-      localStorage.getItem("laliga-simulator-save-v3") as string,
+      localStorage.getItem("laliga-simulator-save-v4") as string,
     );
     return datos.season.equipos.find((e: { id: string }) => e.id === "rma")
       .presupuestoFichajes;
@@ -647,6 +660,138 @@ test("Fase 4: ofertas recibidas, cláusula, premios, Supercopa y Segunda", async
   await page.getByRole("button", { name: "Empezar nueva temporada" }).click();
   await expect(page.locator(".club-hero")).toBeVisible();
   await expect(page.locator("#cabecera-jornada")).toContainText("Jornada 1");
+
+  expect(errores).toEqual([]);
+});
+
+test("guardado v4: migra v1/v2/v3 y conserva todos los campos nuevos", async ({
+  page,
+}) => {
+  const errores: string[] = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errores.push(m.text());
+  });
+
+  await page.goto("/");
+  await page.waitForSelector(".equipo-row");
+  await page.locator('.equipo-row[data-equipo-id="rma"]').click();
+  await page.getByRole("button", { name: "Empezar temporada" }).click();
+  await expect(page.locator(".club-hero")).toBeVisible();
+
+  // El guardado nuevo es v4 y conserva estadio, camisetas y datos del jugador.
+  const guardado = await page.evaluate(() => {
+    const clave = "laliga-simulator-save-v4";
+    const datos = JSON.parse(localStorage.getItem(clave) as string);
+    const rma = datos.season.equipos.find((e: { id: string }) => e.id === "rma");
+    return {
+      version: datos.version,
+      estadio: rma.estadio,
+      aforo: rma.aforo,
+      camiseta: rma.camisetaLocalPrincipal,
+      formacion: rma.formacion,
+      jugador: rma.jugadores[0],
+      idioma: datos.season.idioma,
+    };
+  });
+  expect(guardado.version).toBe(4);
+  expect(guardado.estadio).toContain("Santiago Bernabéu");
+  expect(guardado.aforo).toBeGreaterThan(50000);
+  expect(guardado.camiseta).toBe("#FFFFFF");
+  expect(guardado.formacion).toBe("4-3-3");
+  expect(typeof guardado.jugador.nacionalidad).toBe("string");
+  expect(typeof guardado.jugador.clausulaRescision).toBe("number");
+  expect(guardado.idioma).toBe("es");
+  await expect(page.locator(".panel-estadio")).toContainText(
+    "Santiago Bernabéu",
+  );
+
+  // Simular una jornada: las estadísticas del partido se guardan.
+  await page.locator("#simular-cabecera").click();
+  await expect(page.locator(".vs-split")).toBeVisible();
+  await page.getByRole("button", { name: "Ver panel" }).click();
+  const resultado = await page.evaluate(() => {
+    const datos = JSON.parse(
+      localStorage.getItem("laliga-simulator-save-v4") as string,
+    );
+    const partido = datos.season.resultados[0];
+    return {
+      tarjetas: partido.resultado.tarjetasLocal,
+      corners: partido.resultado.cornersLocal,
+      posesion: partido.resultado.posesionLocal,
+    };
+  });
+  expect(typeof resultado.tarjetas).toBe("number");
+  expect(typeof resultado.corners).toBe("number");
+  expect(resultado.posesion).toBeGreaterThan(20);
+
+  // Recargar y continuar: no se pierden los campos nuevos al validar.
+  await page.reload();
+  await page.getByRole("button", { name: "Continuar partida" }).click();
+  await expect(page.locator(".club-hero")).toBeVisible();
+  await expect(page.locator(".panel-estadio")).toContainText(
+    "Santiago Bernabéu",
+  );
+
+  // Migración desde v3: sin campos de Fase 4 y con la clave antigua.
+  await page.evaluate(() => {
+    const v4 = "laliga-simulator-save-v4";
+    const datos = JSON.parse(localStorage.getItem(v4) as string);
+    datos.version = 3;
+    delete datos.season.idioma;
+    delete datos.season.ofertas;
+    delete datos.season.ofertasClave;
+    delete datos.season.supercopa;
+    delete datos.season.segunda;
+    delete datos.season.premios;
+    localStorage.removeItem(v4);
+    localStorage.setItem("laliga-simulator-save-v3", JSON.stringify(datos));
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "Continuar partida" }).click();
+  await expect(page.locator(".club-hero")).toBeVisible();
+  await expect(page.locator("#cabecera-jornada")).toContainText("Jornada 2");
+  // Al volver a guardar se escribe en la clave v4 con versión 4.
+  await page.locator('.nav-button[data-vista="tabla"]').click();
+  await page.locator("#simular-cabecera").click();
+  await expect(page.locator(".vs-split")).toBeVisible();
+  await page.getByRole("button", { name: "Ver panel" }).click();
+  const migrado = await page.evaluate(() => {
+    const datos = JSON.parse(
+      localStorage.getItem("laliga-simulator-save-v4") as string,
+    );
+    const rma = datos.season.equipos.find((e: { id: string }) => e.id === "rma");
+    return {
+      version: datos.version,
+      idioma: datos.season.idioma,
+      ofertas: Array.isArray(datos.season.ofertas),
+      estadio: rma.estadio,
+      camiseta: rma.camisetaLocalPrincipal,
+    };
+  });
+  expect(migrado.version).toBe(4);
+  expect(migrado.idioma).toBe("es");
+  expect(migrado.ofertas).toBe(true);
+  expect(migrado.estadio).toContain("Santiago Bernabéu");
+  expect(migrado.camiseta).toBe("#FFFFFF");
+
+  // Una partida v2 con claves nuevas ausentes también se acepta.
+  await page.evaluate(() => {
+    const v4 = "laliga-simulator-save-v4";
+    const datos = JSON.parse(localStorage.getItem(v4) as string);
+    datos.version = 2;
+    delete datos.season.idioma;
+    delete datos.season.ofertas;
+    delete datos.season.supercopa;
+    delete datos.season.segunda;
+    delete datos.season.premios;
+    delete datos.season.palmares;
+    localStorage.removeItem(v4);
+    localStorage.setItem("laliga-simulator-save-v2", JSON.stringify(datos));
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "Continuar partida" }).click();
+  await expect(page.locator(".club-hero")).toBeVisible();
 
   expect(errores).toEqual([]);
 });

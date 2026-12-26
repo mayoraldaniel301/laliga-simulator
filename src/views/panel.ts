@@ -195,6 +195,20 @@ export function pintarPanel(
     ? `Objetivo: ${resumenFinanzas.objetivo} · Confianza de la directiva: ${confianza}/100 · Moral: ${moral}/100`
     : `Confianza: ${confianza}/100 · Moral: ${moral}/100`;
   directiva.append(lineaObjetivo);
+  const equipoFinanzas = miEquipo(estado);
+  if (equipoFinanzas?.estadio) {
+    const estadio = document.createElement("p");
+    estadio.className = "jugador-extra panel-estadio";
+    estadio.textContent =
+      `Estadio: ${equipoFinanzas.estadio}` +
+      (equipoFinanzas.aforo
+        ? ` (${equipoFinanzas.aforo.toLocaleString("es-ES")} espectadores)`
+        : "") +
+      (equipoFinanzas.patrocinador
+        ? ` · Patrocinador: ${equipoFinanzas.patrocinador}`
+        : "");
+    directiva.append(estadio);
+  }
   if (resumenFinanzas) {
     const finanzas = document.createElement("p");
     finanzas.className = "jugador-extra";

@@ -54,6 +54,11 @@ se anota aquí de forma honesta; nada de lo listado rompe partidas guardadas.
 - Tests Rust: cláusula, ofertas, Supercopa, Segunda, premios, inglés y
   aforo/patrocinador. Test E2E 17 de Fase 4.
 
+## Fase 5 (estabilidad)
+
+- **Guardado v4** (clave `laliga-simulator-save-v4`): lee y migra v3, v2 y v1; conserva estadio, aforo, patrocinador, camisetas, escudo, nacionalidad, dorsal, cláusula, sanciones y estadísticas de partido. Tests E2E de migración v1, v2 y v3.
+- Tests Rust de compatibilidad: una temporada antigua sin campos nuevos se deserializa con `#[serde(default)]`; casos límite de ofertas (oferta inexistente, plantilla en el mínimo). 73 tests Rust y 18 E2E en verde.
+
 ## Limitaciones que siguen
 
 ### Motor y juego
