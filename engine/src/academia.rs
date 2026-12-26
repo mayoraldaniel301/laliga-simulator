@@ -303,6 +303,10 @@ pub fn probabilidad_aceptacion(
 ) -> f64 {
     let esperado = salario_esperado(valoracion, edad).max(salario_actual);
     let ratio = salario_ofrecido / esperado.max(0.1);
+    // Una oferta muy por debajo de lo esperado se rechaza siempre.
+    if ratio < 0.6 {
+        return 0.0;
+    }
     let mut prob = ((ratio - 0.85) / 0.45).clamp(0.05, 0.8);
     if ratio >= 1.6 {
         prob = 0.98;
