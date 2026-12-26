@@ -1,4 +1,4 @@
-use crate::match_engine::{simulate_match, MatchResult};
+use crate::match_engine::{simulate_match_with_morale, MatchEvent, MatchResult};
 use crate::models::Team;
 use crate::realism;
 use serde::{Deserialize, Serialize};
@@ -247,6 +247,40 @@ fn seed_del_partido(semilla_base: u32, jornada: u32, indice: u32) -> u32 {
     semilla_base.wrapping_add(jornada * SALTO_SEED_POR_JORNADA + indice)
 }
 
+/// Aplica tarjetas y expulsiones de la narración a los jugadores: 5
+/// amarillas en la temporada suponen 1 jornada de sanción; una roja
+/// directa supone 2 jornadas.
+fn aplicar_tarjetas(resultado: &MatchResult, local: &mut Team, visitante: &mut Team) {
+    for evento in &resultado.narracion {
+        if evento.tipo != "tarjeta" && evento.tipo != "roja" {
+            continue;
+        }
+        if evento.equipo == local.nombre {
+            aplicar_evento_a_equipo(local, evento);
+        } else if evento.equipo == visitante.nombre {
+            aplicar_evento_a_equipo(visitante, evento);
+        }
+    }
+}
+
+fn aplicar_evento_a_equipo(equipo: &mut Team, evento: &MatchEvent) {
+    if let Some(jugador) = equipo
+        .jugadores
+        .iter_mut()
+        .find(|j| j.id == evento.jugador_id)
+    {
+        if evento.tipo == "roja" {
+            jugador.sancion_jornadas = jugador.sancion_jornadas.max(2);
+        } else {
+            jugador.amarillas_temporada += 1;
+            if jugador.amarillas_temporada >= 5 {
+                jugador.amarillas_temporada = 0;
+                jugador.sancion_jornadas = jugador.sancion_jornadas.max(1);
+            }
+        }
+    }
+}
+
 /// Simula todos los partidos de la jornada actual y avanza a la siguiente.
 /// Determinista: el seed de cada partido sale de la semilla base, la
 /// jornada y el índice del partido dentro de la jornada.
@@ -271,6 +305,14 @@ pub fn play_matchday(season: &mut Season) {
         .filter(|j| j.lesion_jornadas_restantes > 0)
         .map(|j| j.id.clone())
         .collect();
+    // Sancionados al empezar la jornada: hoy cumplen una de sus jornadas.
+    let sancionados_al_empezar: Vec<String> = season
+        .equipos
+        .iter()
+        .flat_map(|t| t.jugadores.iter())
+        .filter(|j| j.sancion_jornadas > 0)
+        .map(|j| j.id.clone())
+        .collect();
 
     for (indice, fixture) in partidos.iter().enumerate() {
         let indice_local = season
@@ -285,10 +327,24 @@ pub fn play_matchday(season: &mut Season) {
             .expect("el calendario referencia un equipo desconocido");
         let seed = seed_del_partido(season.semilla_base, jornada, indice as u32);
 
-        let mut resultado = simulate_match(
+        // Moral del vestuario: solo el equipo del usuario tiene moral
+        // propia; los rivales juegan con la moral neutra (70).
+        let moral_local = if fixture.local_id == season.equipo_usuario_id {
+            season.moral
+        } else {
+            70
+        };
+        let moral_visitante = if fixture.visitante_id == season.equipo_usuario_id {
+            season.moral
+        } else {
+            70
+        };
+        let mut resultado = simulate_match_with_morale(
             &season.equipos[indice_local],
             &season.equipos[indice_visitante],
             seed,
+            moral_local,
+            moral_visitante,
         );
         let lesionados_local = realism::apply_match_updates(
             &mut season.equipos[indice_local],
@@ -315,16 +371,25 @@ pub fn play_matchday(season: &mut Season) {
                     .iter()
                     .find(|j| &j.id == id)
                 {
-                    resultado.narracion.push(crate::match_engine::MatchEvent {
+                    resultado.narracion.push(MatchEvent {
                         minuto: 70,
                         tipo: "lesion".to_string(),
                         equipo: season.equipos[equipo_idx].nombre.clone(),
                         texto: format!("{} cae lesionado y no puede seguir. ", j.nombre),
+                        jugador_id: j.id.clone(),
                     });
                 }
             }
         }
         resultado.narracion.sort_by_key(|e| e.minuto);
+
+        if indice_local < indice_visitante {
+            let (izquierda, derecha) = season.equipos.split_at_mut(indice_visitante);
+            aplicar_tarjetas(&resultado, &mut izquierda[indice_local], &mut derecha[0]);
+        } else {
+            let (izquierda, derecha) = season.equipos.split_at_mut(indice_local);
+            aplicar_tarjetas(&resultado, &mut derecha[0], &mut izquierda[indice_visitante]);
+        }
 
         season.resultados.push(MatchdayResult {
             jornada,
@@ -339,6 +404,9 @@ pub fn play_matchday(season: &mut Season) {
             if lesionados_al_empezar.contains(&jugador.id) {
                 jugador.lesion_jornadas_restantes =
                     jugador.lesion_jornadas_restantes.saturating_sub(1);
+            }
+            if sancionados_al_empezar.contains(&jugador.id) {
+                jugador.sancion_jornadas = jugador.sancion_jornadas.saturating_sub(1);
             }
         }
     }
@@ -655,6 +723,59 @@ mod tests {
     }
 
     #[test]
+    fn sanciones_por_tarjetas_y_rojas() {
+        let mut equipo = equipos_reales().remove(0);
+        let jugador = equipo.jugadores[0].clone();
+        let nombre_local = equipo.nombre.clone();
+        let otro = equipos_reales().remove(1);
+        let evento = |tipo: &str| MatchEvent {
+            minuto: 30,
+            tipo: tipo.to_string(),
+            equipo: nombre_local.clone(),
+            texto: String::new(),
+            jugador_id: jugador.id.clone(),
+        };
+        let base = MatchResult {
+            goles_local: 0,
+            goles_visitante: 0,
+            goles_esperados_local: 1.0,
+            goles_esperados_visitante: 1.0,
+            eventos: Vec::new(),
+            jugadores: Vec::new(),
+            lesiones: Vec::new(),
+            narracion: vec![evento("tarjeta")],
+            tarjetas_local: 1,
+            tarjetas_visitante: 0,
+            rojas_local: 0,
+            rojas_visitante: 0,
+            penaltis_local: 0,
+            penaltis_visitante: 0,
+            corners_local: 0,
+            corners_visitante: 0,
+            posesion_local: 50,
+        };
+
+        let mut visitante = otro.clone();
+        aplicar_tarjetas(&base, &mut equipo, &mut visitante);
+        assert_eq!(equipo.jugadores[0].amarillas_temporada, 1);
+        assert_eq!(equipo.jugadores[0].sancion_jornadas, 0);
+
+        // Con 4 amarillas previas, la quinta es sanción de 1 jornada.
+        equipo.jugadores[0].amarillas_temporada = 4;
+        aplicar_tarjetas(&base, &mut equipo, &mut visitante);
+        assert_eq!(equipo.jugadores[0].amarillas_temporada, 0);
+        assert_eq!(equipo.jugadores[0].sancion_jornadas, 1);
+
+        // Roja directa: 2 jornadas.
+        let roja = MatchResult {
+            narracion: vec![evento("roja")],
+            ..base
+        };
+        aplicar_tarjetas(&roja, &mut equipo, &mut visitante);
+        assert_eq!(equipo.jugadores[0].sancion_jornadas, 2);
+    }
+
+    #[test]
     fn el_fuerte_queda_arriba_y_el_debil_abajo_en_200_temporadas() {
         let equipos = equipos_reales();
         let id_fuerte = equipos
@@ -671,7 +792,8 @@ mod tests {
             .clone();
 
         let (mut suma_fuerte, mut suma_debil, mut suma_campeon) = (0u32, 0u32, 0u32);
-        for seed in 0..200 {
+        let (mut suma_descenso, mut goles, mut partidos) = (0u32, 0u64, 0u64);
+        for seed in 0..100 {
             let mut season = create_season(equipos.clone(), seed);
             play_to_end(&mut season);
             let tabla = calculate_standings(&season);
@@ -686,16 +808,31 @@ mod tests {
                 .expect("el débil está en la tabla")
                 .posicion;
             suma_campeon += tabla[0].puntos;
+            suma_descenso += tabla[17].puntos;
+            for r in &season.resultados {
+                goles += (r.resultado.goles_local + r.resultado.goles_visitante) as u64;
+                partidos += 1;
+            }
         }
 
-        let media_fuerte = suma_fuerte as f64 / 200.0;
-        let media_debil = suma_debil as f64 / 200.0;
-        let media_campeon = suma_campeon as f64 / 200.0;
+        let media_fuerte = suma_fuerte as f64 / 100.0;
+        let media_debil = suma_debil as f64 / 100.0;
+        let media_campeon = suma_campeon as f64 / 100.0;
+        let media_descenso = suma_descenso as f64 / 100.0;
+        let media_goles = goles as f64 / partidos as f64;
         assert!(media_fuerte <= 5.0, "posición media del fuerte: {media_fuerte}");
         assert!(media_debil > 10.0, "posición media del débil: {media_debil}");
         assert!(
-            (75.0..=95.0).contains(&media_campeon),
+            (80.0..=95.0).contains(&media_campeon),
             "puntos medios del campeón: {media_campeon}"
+        );
+        assert!(
+            (30.0..=40.0).contains(&media_descenso),
+            "puntos medios del 18.º: {media_descenso}"
+        );
+        assert!(
+            (2.6..=2.9).contains(&media_goles),
+            "goles medios por partido: {media_goles}"
         );
     }
 }

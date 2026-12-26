@@ -53,7 +53,8 @@ export interface GoalEvent {
 
 export interface MatchEvent {
   minuto: number;
-  tipo: "gol" | "ocasion" | "tarjeta" | "penalti" | "cambio" | "lesion" | string;
+  tipo: "gol" | "ocasion" | "tarjeta" | "roja" | "penalti" | "corner" | "cambio" | "lesion" | string;
+  jugadorId?: string;
   equipo: string;
   texto: string;
 }
@@ -67,6 +68,15 @@ export interface MatchResult {
   jugadores: string[];
   lesiones: string[];
   narracion?: MatchEvent[];
+  tarjetasLocal?: number;
+  tarjetasVisitante?: number;
+  rojasLocal?: number;
+  rojasVisitante?: number;
+  penaltisLocal?: number;
+  penaltisVisitante?: number;
+  cornersLocal?: number;
+  cornersVisitante?: number;
+  posesionLocal?: number;
 }
 
 export type Zone =

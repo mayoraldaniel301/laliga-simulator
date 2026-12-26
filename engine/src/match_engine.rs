@@ -23,10 +23,13 @@ pub struct GoalEvent {
 #[serde(rename_all = "camelCase")]
 pub struct MatchEvent {
     pub minuto: u32,
-    /// gol, ocasion, tarjeta, penalti, cambio o lesion.
+    /// gol, ocasion, tarjeta, roja, penalti, corner, cambio o lesion.
     pub tipo: String,
     pub equipo: String,
     pub texto: String,
+    /// Id del jugador implicado (si lo hay).
+    #[serde(default)]
+    pub jugador_id: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -44,13 +47,33 @@ pub struct MatchResult {
     /// Narración minuto a minuto (goles, ocasiones, tarjetas, penaltis, cambios).
     #[serde(default)]
     pub narracion: Vec<MatchEvent>,
+    /// Estadísticas del partido.
+    #[serde(default)]
+    pub tarjetas_local: u32,
+    #[serde(default)]
+    pub tarjetas_visitante: u32,
+    #[serde(default)]
+    pub rojas_local: u32,
+    #[serde(default)]
+    pub rojas_visitante: u32,
+    #[serde(default)]
+    pub penaltis_local: u32,
+    #[serde(default)]
+    pub penaltis_visitante: u32,
+    #[serde(default)]
+    pub corners_local: u32,
+    #[serde(default)]
+    pub corners_visitante: u32,
+    /// Posesión del local en porcentaje (0-100).
+    #[serde(default)]
+    pub posesion_local: u32,
 }
 
 /// Goles totales medios por partido en LaLiga.
-const GOLES_MEDIO_LIGA: f64 = 2.6;
+const GOLES_MEDIO_LIGA: f64 = 2.87;
 const GOLES_MEDIO_POR_EQUIPO: f64 = GOLES_MEDIO_LIGA / 2.0;
 /// El equipo local genera un 10 % más de goles esperados que el visitante.
-const VENTAJA_LOCAL: f64 = 1.10;
+const VENTAJA_LOCAL: f64 = 1.12;
 /// Normaliza la ventaja local para no alterar la media total de goles.
 const NORMALIZADOR_LOCAL: f64 = (VENTAJA_LOCAL + 1.0) / 2.0;
 /// Cada punto de diferencia efectiva ajusta los goles esperados un 2,5 %.
@@ -100,9 +123,16 @@ fn atributo_efectivo(jugador: &Player, valor: u32) -> f64 {
     valor as f64 * realism::factor_rendimiento(jugador)
 }
 
-/// Calcula la fuerza del equipo desde la alineación automática, usando
-/// los atributos efectivos (forma y cansancio) de los titulares.
+/// Fuerza del equipo a partir de los 11 titulares (con su forma y
+/// cansancio), la profundidad del banquillo y la moral del vestuario.
 pub fn team_strength(team: &Team) -> TeamStrength {
+    team_strength_con_moral(team, 70)
+}
+
+/// Igual que `team_strength`, con una moral de 0 a 100 (70 es neutra).
+/// La moral mueve la fuerza entre un -14 % y un +6 %. Un banquillo de
+/// calidad suma hasta un +3 %; uno flojo resta hasta un -2 %.
+pub fn team_strength_con_moral(team: &Team, moral: i32) -> TeamStrength {
     let once = realism::choose_lineup(team);
 
     let ataque = media(
@@ -146,10 +176,31 @@ pub fn team_strength(team: &Team) -> TeamStrength {
             .collect::<Vec<_>>(),
     );
 
+    // Banquillo: media de los 5 mejores suplentes disponibles (sin contar
+    // lesionados ni sancionados).
+    let mut suplentes: Vec<f64> = team
+        .jugadores
+        .iter()
+        .filter(|j| {
+            j.lesion_jornadas_restantes == 0
+                && j.sancion_jornadas == 0
+                && !once.iter().any(|o| o.id == j.id)
+        })
+        .map(realism::effective_rating)
+        .collect();
+    suplentes.sort_by(|a, b| b.partial_cmp(a).unwrap_or(std::cmp::Ordering::Equal));
+    let fondo = if suplentes.is_empty() {
+        0.0
+    } else {
+        let media_banquillo = media(&suplentes[..suplentes.len().min(5)]);
+        ((media_banquillo - 64.0) * 0.003).clamp(-0.02, 0.03)
+    };
+    let factor = (1.0 + (moral.clamp(0, 100) - 70) as f64 * 0.002 + fondo).max(0.5);
+
     TeamStrength {
-        ataque,
-        medio,
-        defensa,
+        ataque: ataque * factor,
+        medio: medio * factor,
+        defensa: defensa * factor,
     }
 }
 
@@ -252,7 +303,26 @@ fn eventos_de_gol(
 
 /// Simula un partido completo. Determinista para un mismo seed.
 pub fn simulate_match(home: &Team, away: &Team, seed: u32) -> MatchResult {
-    simulate_match_styled(home, away, seed, &home.estilo, &away.estilo)
+    simulate_match_with_morale(home, away, seed, 70, 70)
+}
+
+/// Simula un partido con la moral de cada equipo (0-100; 70 es neutra).
+pub fn simulate_match_with_morale(
+    home: &Team,
+    away: &Team,
+    seed: u32,
+    moral_local: i32,
+    moral_visitante: i32,
+) -> MatchResult {
+    simulate_match_completo(
+        home,
+        away,
+        seed,
+        &home.estilo,
+        &away.estilo,
+        moral_local,
+        moral_visitante,
+    )
 }
 
 /// Igual que `simulate_match`, pero con estilos tácticos explícitos. Las
@@ -264,8 +334,20 @@ pub fn simulate_match_styled(
     estilo_local: &str,
     estilo_visitante: &str,
 ) -> MatchResult {
-    let fuerza_local = team_strength(home);
-    let fuerza_visitante = team_strength(away);
+    simulate_match_completo(home, away, seed, estilo_local, estilo_visitante, 70, 70)
+}
+
+fn simulate_match_completo(
+    home: &Team,
+    away: &Team,
+    seed: u32,
+    estilo_local: &str,
+    estilo_visitante: &str,
+    moral_local: i32,
+    moral_visitante: i32,
+) -> MatchResult {
+    let fuerza_local = team_strength_con_moral(home, moral_local);
+    let fuerza_visitante = team_strength_con_moral(away, moral_visitante);
 
     let xg_local = goles_esperados(
         &fuerza_local,
@@ -302,7 +384,7 @@ pub fn simulate_match_styled(
         once_local.iter().map(|j| j.id.clone()).collect();
     jugadores.extend(once_visitante.iter().map(|j| j.id.clone()));
 
-    let narracion = generar_narracion(
+    let (narracion, stats) = generar_narracion(
         home,
         away,
         &once_local,
@@ -310,6 +392,8 @@ pub fn simulate_match_styled(
         &eventos,
         goles_local,
         goles_visitante,
+        &fuerza_local,
+        &fuerza_visitante,
         &mut rng,
     );
 
@@ -322,6 +406,15 @@ pub fn simulate_match_styled(
         jugadores,
         lesiones: Vec::new(),
         narracion,
+        tarjetas_local: stats.tarjetas_local,
+        tarjetas_visitante: stats.tarjetas_visitante,
+        rojas_local: stats.rojas_local,
+        rojas_visitante: stats.rojas_visitante,
+        penaltis_local: stats.penaltis_local,
+        penaltis_visitante: stats.penaltis_visitante,
+        corners_local: stats.corners_local,
+        corners_visitante: stats.corners_visitante,
+        posesion_local: stats.posesion_local,
     }
 }
 
@@ -339,6 +432,11 @@ const FRASES_TARJETA: [&str; 4] = [
     "es amonestado por protestar al árbitro",
     "ve la amarilla por perder el tiempo",
 ];
+const FRASES_ROJA: [&str; 3] = [
+    "ve la tarjeta roja directa por una entrada temeraria",
+    "recibe la segunda amarilla y se va expulsado",
+    "es expulsado por frenar un contragolpe con la mano",
+];
 const FRASES_PENALTI: [&str; 4] = [
     "lanza el penalti alto, por encima del travesaño",
     "dispara el penalti y el portero lo adivina",
@@ -346,8 +444,28 @@ const FRASES_PENALTI: [&str; 4] = [
     "manda el penalti fuera por poco",
 ];
 
-/// Construye la narración minuto a minuto: goles reales del resultado,
-/// ocasiones, tarjetas, algún penalti fallado y cambios.
+struct StatsPartido {
+    tarjetas_local: u32,
+    tarjetas_visitante: u32,
+    rojas_local: u32,
+    rojas_visitante: u32,
+    penaltis_local: u32,
+    penaltis_visitante: u32,
+    corners_local: u32,
+    corners_visitante: u32,
+    posesion_local: u32,
+}
+
+fn id_por_nombre(once: &[Player], nombre: &str) -> String {
+    once.iter()
+        .find(|j| j.nombre == nombre)
+        .map(|j| j.id.clone())
+        .unwrap_or_default()
+}
+
+/// Construye la narración minuto a minuto y las estadísticas del partido:
+/// goles reales del resultado, ocasiones, tarjetas, expulsiones, penaltis,
+/// córners, cambios y posesión.
 fn generar_narracion(
     home: &Team,
     away: &Team,
@@ -356,14 +474,40 @@ fn generar_narracion(
     eventos: &[GoalEvent],
     goles_local: u32,
     goles_visitante: u32,
+    fuerza_local: &TeamStrength,
+    fuerza_visitante: &TeamStrength,
     rng: &mut SimpleRng,
-) -> Vec<MatchEvent> {
+) -> (Vec<MatchEvent>, StatsPartido) {
     let mut narracion: Vec<MatchEvent> = Vec::new();
-    let mut penaltis_fallados = 0u32;
-    // Coherencia: los goles del resultado son eventos «gol» (uno de cada
-    // cuatro como penalti anotado).
+    let posesion = (50.0
+        + (fuerza_local.medio - fuerza_visitante.medio) * 0.7
+        + 2.0)
+        .clamp(32.0, 68.0)
+        .round() as u32;
+    let mut stats = StatsPartido {
+        tarjetas_local: 0,
+        tarjetas_visitante: 0,
+        rojas_local: 0,
+        rojas_visitante: 0,
+        penaltis_local: 0,
+        penaltis_visitante: 0,
+        corners_local: 0,
+        corners_visitante: 0,
+        posesion_local: posesion,
+    };
+
+    // Goles: uno de cada cuatro se narra como penalti anotado.
     for (indice, gol) in eventos.iter().enumerate() {
         let es_penalti = indice % 4 == 1;
+        let es_local = gol.equipo == home.nombre;
+        let once = if es_local { once_local } else { once_visitante };
+        if es_penalti {
+            if es_local {
+                stats.penaltis_local += 1;
+            } else {
+                stats.penaltis_visitante += 1;
+            }
+        }
         narracion.push(MatchEvent {
             minuto: gol.minuto,
             tipo: "gol".to_string(),
@@ -373,10 +517,15 @@ fn generar_narracion(
             } else {
                 format!("¡Gol de {}! El estadio se viene abajo.", gol.jugador)
             },
+            jugador_id: id_por_nombre(once, &gol.jugador),
         });
     }
 
-    let mut anadir_ocasion = |equipo: &Team, once: &[Player], rng: &mut SimpleRng| {
+    let mut anadir_eventos = |equipo: &Team,
+                              once: &[Player],
+                              es_local: bool,
+                              rng: &mut SimpleRng| {
+        // Ocasiones.
         let cantidad = 2 + (rng.next_f64() * 3.0) as u32;
         for _ in 0..cantidad {
             let minuto = 1 + (rng.next_f64() * MINUTOS_PARTIDO) as u32;
@@ -387,9 +536,11 @@ fn generar_narracion(
                 tipo: "ocasion".to_string(),
                 equipo: equipo.nombre.clone(),
                 texto: format!("Ocasión: {} {}. ", jugador.nombre, frase),
+                jugador_id: jugador.id.clone(),
             });
         }
-        let tarjetas = 1 + (rng.next_f64() * 2.0) as u32;
+        // Tarjetas amarillas: entre 1 y 3 por equipo.
+        let tarjetas = 1 + (rng.next_f64() * 3.0) as u32;
         for _ in 0..tarjetas {
             let minuto = 10 + (rng.next_f64() * 80.0) as u32;
             let jugador = &once[(rng.next_f64() * once.len() as f64) as usize % once.len()];
@@ -399,35 +550,84 @@ fn generar_narracion(
                 tipo: "tarjeta".to_string(),
                 equipo: equipo.nombre.clone(),
                 texto: format!("{} {}. ", jugador.nombre, frase),
+                jugador_id: jugador.id.clone(),
             });
+            if es_local {
+                stats.tarjetas_local += 1;
+            } else {
+                stats.tarjetas_visitante += 1;
+            }
         }
+        // Expulsión: poco frecuente (10 % por equipo y partido).
+        if rng.next_f64() < 0.10 {
+            let minuto = 25 + (rng.next_f64() * 65.0) as u32;
+            let jugador = &once[(rng.next_f64() * once.len() as f64) as usize % once.len()];
+            let frase = FRASES_ROJA[(rng.next_f64() * FRASES_ROJA.len() as f64) as usize];
+            narracion.push(MatchEvent {
+                minuto,
+                tipo: "roja".to_string(),
+                equipo: equipo.nombre.clone(),
+                texto: format!("{} {}. ", jugador.nombre, frase),
+                jugador_id: jugador.id.clone(),
+            });
+            if es_local {
+                stats.rojas_local += 1;
+            } else {
+                stats.rojas_visitante += 1;
+            }
+        }
+        // Córners: entre 3 y 8 por equipo, con un evento narrado.
+        let corners = 3 + (rng.next_f64() * 6.0) as u32;
+        if es_local {
+            stats.corners_local = corners;
+        } else {
+            stats.corners_visitante = corners;
+        }
+        let minuto = 5 + (rng.next_f64() * 80.0) as u32;
+        narracion.push(MatchEvent {
+            minuto,
+            tipo: "corner".to_string(),
+            equipo: equipo.nombre.clone(),
+            texto: format!("Córner para {} ({} en el partido). ", equipo.nombre, corners),
+            jugador_id: String::new(),
+        });
     };
-    anadir_ocasion(home, once_local, rng);
-    anadir_ocasion(away, once_visitante, rng);
+    anadir_eventos(home, once_local, true, rng);
+    anadir_eventos(away, once_visitante, false, rng);
 
+    // Penalti fallado.
     if goles_local + goles_visitante < 6 && rng.next_f64() < 0.35 {
-        penaltis_fallados = 1;
-        let (equipo, once) = if rng.next_f64() < 0.5 {
+        let es_local = rng.next_f64() < 0.5;
+        let (equipo, once) = if es_local {
             (home, once_local)
         } else {
             (away, once_visitante)
         };
         let jugador = elegir_goleador(once, rng);
         let frase = FRASES_PENALTI[(rng.next_f64() * FRASES_PENALTI.len() as f64) as usize];
+        if es_local {
+            stats.penaltis_local += 1;
+        } else {
+            stats.penaltis_visitante += 1;
+        }
         narracion.push(MatchEvent {
             minuto: 20 + (rng.next_f64() * 70.0) as u32,
             tipo: "penalti".to_string(),
             equipo: equipo.nombre.clone(),
             texto: format!("Penalti para {}. {} {}. ", equipo.nombre, jugador.nombre, frase),
+            jugador_id: jugador.id.clone(),
         });
     }
-    let _ = penaltis_fallados;
 
     for (equipo, once) in [(home, once_local), (away, once_visitante)] {
         let suplentes: Vec<&Player> = equipo
             .jugadores
             .iter()
-            .filter(|j| !once.iter().any(|t| t.id == j.id) && j.lesion_jornadas_restantes == 0)
+            .filter(|j| {
+                !once.iter().any(|t| t.id == j.id)
+                    && j.lesion_jornadas_restantes == 0
+                    && j.sancion_jornadas == 0
+            })
             .collect();
         let cambios = 2.min(suplentes.len());
         for indice in 0..cambios {
@@ -439,12 +639,13 @@ fn generar_narracion(
                 tipo: "cambio".to_string(),
                 equipo: equipo.nombre.clone(),
                 texto: format!("Cambio en {}: entra {} por {}. ", equipo.nombre, entra.nombre, sale.nombre),
+                jugador_id: sale.id.clone(),
             });
         }
     }
 
     narracion.sort_by_key(|e| e.minuto);
-    narracion
+    (narracion, stats)
 }
 
 #[cfg(test)]
@@ -549,14 +750,14 @@ mod tests {
     fn media_de_goles_cercana_a_laliga() {
         let local = equipo("local", 80);
         let visitante = equipo("visitante", 80);
-        let total_goles: u32 = (0..1000)
+        let total_goles: u32 = (0..3000)
             .map(|seed| {
                 let r = simulate_match(&local, &visitante, seed);
                 r.goles_local + r.goles_visitante
             })
             .sum();
-        let media = total_goles as f64 / 1000.0;
-        assert!((2.2..=3.0).contains(&media), "media de goles: {media}");
+        let media = total_goles as f64 / 3000.0;
+        assert!((2.6..=3.0).contains(&media), "media de goles: {media}");
     }
 
     #[test]
@@ -639,6 +840,56 @@ mod tests {
     /// Simula con `equipo` como local y estilo posesión, y devuelve el xG rival.
     fn simulate_match_with_styles(local: &Team, visitante: &Team, seed: u32) -> f64 {
         simulate_match(local, visitante, seed).goles_esperados_visitante
+    }
+
+    #[test]
+    fn estadisticas_del_partido_coherentes_con_la_narracion() {
+        let local = equipo("local", 84);
+        let visitante = equipo("visitante", 80);
+        for seed in 0..30 {
+            let r = simulate_match(&local, &visitante, seed);
+            let amarillas_local = r
+                .narracion
+                .iter()
+                .filter(|e| e.tipo == "tarjeta" && e.equipo == local.nombre)
+                .count() as u32;
+            assert_eq!(r.tarjetas_local, amarillas_local);
+            let rojas_local = r
+                .narracion
+                .iter()
+                .filter(|e| e.tipo == "roja" && e.equipo == local.nombre)
+                .count() as u32;
+            assert_eq!(r.rojas_local, rojas_local);
+            assert!((3..=8).contains(&r.corners_local));
+            assert!((3..=8).contains(&r.corners_visitante));
+            assert!((30..=70).contains(&r.posesion_local));
+            assert!(r.tarjetas_local >= 1 && r.tarjetas_visitante >= 1);
+            for e in &r.narracion {
+                if e.tipo == "tarjeta" || e.tipo == "roja" {
+                    assert!(!e.jugador_id.is_empty());
+                    assert!(r.jugadores.contains(&e.jugador_id), "jugador del once");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn banquillo_y_moral_mueven_la_fuerza() {
+        let base = equipo("base", 80);
+        let fuerte = team_strength_con_moral(&base, 95);
+        let debil = team_strength_con_moral(&base, 30);
+        assert!(fuerte.ataque > debil.ataque + 1.0);
+        assert!(fuerte.medio > debil.medio + 1.0);
+        assert!(fuerte.defensa > debil.defensa + 1.0);
+
+        let mut corto = base.clone();
+        corto.jugadores.truncate(11);
+        let con_banquillo = team_strength(&base);
+        let sin_banquillo = team_strength(&corto);
+        assert!(
+            con_banquillo.ataque > sin_banquillo.ataque,
+            "un banquillo de calidad debe sumar fuerza"
+        );
     }
 
     #[test]

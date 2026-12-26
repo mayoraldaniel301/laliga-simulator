@@ -135,7 +135,7 @@ pub fn choose_lineup(team: &Team) -> Vec<Player> {
         .jugadores
         .iter()
         .enumerate()
-        .filter(|(_, j)| j.lesion_jornadas_restantes == 0)
+        .filter(|(_, j)| j.lesion_jornadas_restantes == 0 && j.sancion_jornadas == 0)
         .map(|(i, _)| i)
         .collect();
 
@@ -470,6 +470,15 @@ mod tests {
     }
 
     #[test]
+    fn el_sancionado_no_sale_en_la_alineacion() {
+        let mut equipo = equipo_completo("eq", 85);
+        equipo.jugadores[1].sancion_jornadas = 2;
+        let once = choose_lineup(&equipo);
+        assert!(!once.iter().any(|j| j.id == equipo.jugadores[1].id));
+        assert_eq!(once.len(), 11);
+    }
+
+    #[test]
     fn la_lesion_baja_una_jornada_por_cada_jornada_simulada() {
         let mut season = create_season(equipos_reales(), 11);
         season.equipos[0].jugadores[0].lesion_jornadas_restantes = 2;
@@ -518,6 +527,15 @@ mod tests {
             jugadores: ids_once,
             narracion: Vec::new(),
             lesiones: Vec::new(),
+            tarjetas_local: 0,
+            tarjetas_visitante: 0,
+            rojas_local: 0,
+            rojas_visitante: 0,
+            penaltis_local: 0,
+            penaltis_visitante: 0,
+            corners_local: 0,
+            corners_visitante: 0,
+            posesion_local: 50,
         };
 
         apply_match_updates(&mut equipo, &resultado, true, 123);
