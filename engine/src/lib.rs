@@ -6,6 +6,7 @@ pub mod models;
 pub mod offseason;
 pub mod realism;
 pub mod season;
+pub mod temporada;
 
 use wasm_bindgen::prelude::*;
 
@@ -210,6 +211,43 @@ pub fn send_scout(state_json: &str, posicion: &str, edad_maxima: u32, potencial_
     let mut season: season::Season =
         serde_json::from_str(state_json).expect("state_json no es una temporada válida");
     let resultado = academia::send_scout(&mut season, posicion, edad_maxima, potencial_minimo);
+    serde_json::to_string(&resultado).expect("no se pudo serializar el resultado")
+}
+
+/// Aplica los movimientos de la IA y genera las ofertas de la ventana
+/// actual (llamar al abrir el mercado, tras simular o al cargar partida).
+#[wasm_bindgen]
+pub fn refresh_window(state_json: &str) -> String {
+    let mut season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    market::aplicar_fichajes_ia(&mut season);
+    serde_json::to_string(&season).expect("no se pudo serializar la temporada")
+}
+
+/// Paga la cláusula de rescisión de un jugador y lo ficha.
+#[wasm_bindgen]
+pub fn buy_release_clause(state_json: &str, player_id: &str) -> String {
+    let mut season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let resultado = market::buy_release_clause(&mut season, player_id);
+    serde_json::to_string(&resultado).expect("no se pudo serializar el resultado")
+}
+
+/// Acepta una oferta de la IA por un jugador del usuario.
+#[wasm_bindgen]
+pub fn accept_offer(state_json: &str, offer_id: &str) -> String {
+    let mut season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let resultado = temporada::accept_offer(&mut season, offer_id);
+    serde_json::to_string(&resultado).expect("no se pudo serializar el resultado")
+}
+
+/// Rechaza una oferta de la IA por un jugador del usuario.
+#[wasm_bindgen]
+pub fn reject_offer(state_json: &str, offer_id: &str) -> String {
+    let mut season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let resultado = temporada::reject_offer(&mut season, offer_id);
     serde_json::to_string(&resultado).expect("no se pudo serializar el resultado")
 }
 

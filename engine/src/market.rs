@@ -12,6 +12,9 @@ pub struct MarketPlayer {
     pub precio: f64,
     pub puede_comprarlo: bool,
     pub motivo: Option<String>,
+    /// Cláusula de rescisión en M€.
+    #[serde(default)]
+    pub clausula: f64,
 }
 
 /// Filtros opcionales para listar el mercado.
@@ -130,6 +133,15 @@ pub fn precio_jugador(jugador: &Player) -> f64 {
         (jugador.valor_mercado * factor_edad * factor_valoracion * factor_contrato)
             .max(PRECIO_MINIMO),
     )
+}
+
+/// Cláusula de rescisión: la del jugador si consta; si no, 2,2 veces su precio.
+pub fn clausula_jugador(jugador: &Player) -> f64 {
+    if jugador.clausula_rescision > 0.0 {
+        redondear_1_decimal(jugador.clausula_rescision)
+    } else {
+        redondear_1_decimal(precio_jugador(jugador) * 2.2)
+    }
 }
 
 /// La ventana está abierta antes de la jornada 1 (pretemporada, sin jugar)
@@ -272,6 +284,8 @@ pub fn aplicar_fichajes_ia(season: &mut Season) {
         return;
     }
     season.ventanas_ia_aplicadas.push(clave_ventana);
+    // Ofertas de otros clubes por jugadores del usuario en esta ventana.
+    crate::temporada::generar_ofertas(season);
 
     let Ok(usuario_idx) = indice_usuario(season) else {
         return;
@@ -380,6 +394,7 @@ pub fn list_market(season: &Season, filtros: &MarketFilters) -> Vec<MarketPlayer
                 precio,
                 puede_comprarlo: motivo.is_none(),
                 motivo,
+                clausula: clausula_jugador(jugador),
             });
         }
     }
@@ -506,6 +521,52 @@ pub fn buy_player(season: &mut Season, player_id: &str) -> TransferResult {
         Ok(pagado) => transfer_ok(season, pagado),
         Err(error) => transfer_error(error),
     }
+}
+
+/// Ficha a un jugador pagando su cláusula de rescisión. La cláusula
+/// ignora la voluntad del vendedor y sus mínimos de plantilla, pero se
+/// respetan la ventana, el presupuesto, el tope salarial y el máximo de
+/// 25 jugadores.
+pub fn buy_release_clause(season: &mut Season, player_id: &str) -> TransferResult {
+    if !ventana_abierta(season) {
+        return transfer_error(MENSAJE_VENTANA_CERRADA.to_string());
+    }
+    aplicar_fichajes_ia(season);
+    let Ok(usuario_idx) = indice_usuario(season) else {
+        return transfer_error("No hay un equipo de usuario elegido en el estado.".to_string());
+    };
+    let Some((vendedor_idx, jugador_idx)) = localizar_jugador(season, player_id) else {
+        return transfer_error(format!("No se encuentra al jugador {player_id}."));
+    };
+    if vendedor_idx == usuario_idx {
+        return transfer_error("Ese jugador ya está en tu equipo.".to_string());
+    }
+    let jugador = season.equipos[vendedor_idx].jugadores[jugador_idx].clone();
+    let clausula = clausula_jugador(&jugador);
+    let usuario = &season.equipos[usuario_idx];
+    if usuario.jugadores.len() >= MAX_JUGADORES_EN_PLANTILLA {
+        return transfer_error(format!(
+            "Tu plantilla ya tiene {} jugadores (máximo {}).",
+            usuario.jugadores.len(),
+            MAX_JUGADORES_EN_PLANTILLA
+        ));
+    }
+    if clausula > usuario.presupuesto_fichajes {
+        return transfer_error(format!(
+            "Presupuesto insuficiente: la cláusula es {} M€ y tienes {} M€.",
+            clausula, usuario.presupuesto_fichajes
+        ));
+    }
+    if masa_salarial(usuario) + jugador.salario_anual > usuario.tope_salarial {
+        return transfer_error(
+            "Superaría tu tope salarial: la masa salarial pasaría del límite.".to_string(),
+        );
+    }
+    season.equipos[usuario_idx].presupuesto_fichajes -= clausula;
+    season.equipos[vendedor_idx].presupuesto_fichajes += clausula;
+    let jugador = season.equipos[vendedor_idx].jugadores.remove(jugador_idx);
+    season.equipos[usuario_idx].jugadores.push(jugador);
+    transfer_ok(season, clausula)
 }
 
 /// Vende un jugador propio a un equipo de la IA interesado, que paga entre

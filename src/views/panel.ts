@@ -132,6 +132,27 @@ export function pintarPanel(
   const centro = document.createElement("section");
   centro.className = "panel-centro";
 
+  // Ofertas recibidas por jugadores del usuario.
+  const ofertasPanel = season.ofertas ?? [];
+  if (ofertasPanel.length > 0) {
+    const alerta = document.createElement("section");
+    alerta.className = "decision-ofertas panel-ofertas";
+    const tituloOfertas = document.createElement("h3");
+    tituloOfertas.textContent = "Ofertas recibidas";
+    const textoOfertas = document.createElement("p");
+    textoOfertas.textContent =
+      ofertasPanel.length === 1
+        ? `Tienes 1 oferta por ${ofertasPanel[0].jugadorNombre}.`
+        : `Tienes ${ofertasPanel.length} ofertas sobre la mesa.`;
+    const botonOfertas = document.createElement("button");
+    botonOfertas.type = "button";
+    botonOfertas.className = "boton-principal";
+    botonOfertas.textContent = "Ver ofertas en el mercado";
+    botonOfertas.addEventListener("click", () => acciones.navegar("mercado"));
+    alerta.append(tituloOfertas, textoOfertas, botonOfertas);
+    centro.append(alerta);
+  }
+
   // Decisión pendiente (eventos narrativos con consecuencias reales).
   if (season.decisionPendiente) {
     const decision = document.createElement("section");

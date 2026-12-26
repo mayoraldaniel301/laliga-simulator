@@ -168,6 +168,26 @@ function pintarFichaMercado(
   }
   contenedor.append(comparacion.tarjeta);
 
+  const clausula = objetivo.clausula ?? 0;
+  if (clausula > 0) {
+    const textoClausula = document.createElement("p");
+    textoClausula.className = "mercado-clausula";
+    textoClausula.textContent = `Cláusula de rescisión: ${millones(clausula)}`;
+    contenedor.append(textoClausula);
+    const botonClausula = document.createElement("button");
+    botonClausula.type = "button";
+    botonClausula.className = "boton-secundario boton-clausula";
+    botonClausula.textContent = `Pagar cláusula (${millones(clausula)})`;
+    botonClausula.setAttribute(
+      "aria-label",
+      `Pagar la cláusula de ${jugador.nombre}`,
+    );
+    botonClausula.addEventListener("click", () =>
+      acciones.pagarClausula(jugador.id),
+    );
+    contenedor.append(botonClausula);
+  }
+
   const botonFichar = document.createElement("button");
   botonFichar.type = "button";
   botonFichar.className = "boton-principal boton-grande";
@@ -234,6 +254,47 @@ export function pintarMercado(
     cabecera.cuerpo.append(texto);
   }
   contenedor.append(cabecera.tarjeta);
+
+  const ofertas = estado.season.ofertas ?? [];
+  if (ofertas.length > 0) {
+    const tarjetaOfertas = crearTarjeta("Ofertas recibidas");
+    tarjetaOfertas.tarjeta.classList.add("ofertas-recibidas");
+    for (const oferta of ofertas) {
+      const fila = document.createElement("div");
+      fila.className = "oferta-fila";
+      const texto = document.createElement("p");
+      texto.textContent =
+        `${oferta.equipoNombre} ofrece ${millones(oferta.precio)} por ${oferta.jugadorNombre}.`;
+      const accionesFila = document.createElement("div");
+      accionesFila.className = "oferta-acciones";
+      const aceptar = document.createElement("button");
+      aceptar.type = "button";
+      aceptar.className = "boton-principal boton-aceptar-oferta";
+      aceptar.textContent = "Aceptar oferta";
+      aceptar.setAttribute(
+        "aria-label",
+        `Aceptar la oferta por ${oferta.jugadorNombre}`,
+      );
+      aceptar.addEventListener("click", () =>
+        acciones.aceptarOferta(oferta.id),
+      );
+      const rechazar = document.createElement("button");
+      rechazar.type = "button";
+      rechazar.className = "boton-secundario boton-rechazar-oferta";
+      rechazar.textContent = "Rechazar";
+      rechazar.setAttribute(
+        "aria-label",
+        `Rechazar la oferta por ${oferta.jugadorNombre}`,
+      );
+      rechazar.addEventListener("click", () =>
+        acciones.rechazarOferta(oferta.id),
+      );
+      accionesFila.append(aceptar, rechazar);
+      fila.append(texto, accionesFila);
+      tarjetaOfertas.cuerpo.append(fila);
+    }
+    contenedor.append(tarjetaOfertas.tarjeta);
+  }
 
   if (estado.jugadorMercadoId) {
     pintarFichaMercado(contenedor, estado, acciones);
@@ -549,6 +610,12 @@ function crearItemMercado(
   const salario = document.createElement("small");
   salario.textContent = `${millones(jugador.salarioAnual)}/año`;
   precio.append(precioTexto, document.createElement("br"), salario);
+  if (item.clausula && item.clausula > 0) {
+    const clausula = document.createElement("small");
+    clausula.className = "mercado-clausula-item";
+    clausula.textContent = `Cláusula ${millones(item.clausula)}`;
+    precio.append(document.createElement("br"), clausula);
+  }
 
   const botonFichar = document.createElement("button");
   botonFichar.type = "button";

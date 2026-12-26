@@ -746,23 +746,49 @@ pub fn start_next_season(season: &Season) -> Season {
 
     let huecos = 20usize.saturating_sub(equipos_nuevos.len());
     let mut elegidos: Vec<(String, String, String, String)> = Vec::new();
-    for desplazamiento in 0..EQUIPOS_ASCENSO.len() {
-        if elegidos.len() >= huecos {
-            break;
+    // Primero los tres ascendidos de la Segunda División simulada.
+    let mut fuentes: Vec<(String, String, String, String)> = Vec::new();
+    if let Some(ref segunda) = season.segunda {
+        for (i, id) in segunda.ascendidos.iter().enumerate() {
+            let nombre = segunda
+                .ascendidos_nombres
+                .get(i)
+                .cloned()
+                .unwrap_or_else(|| id.clone());
+            let corto: String = nombre
+                .chars()
+                .filter(|c| c.is_alphanumeric())
+                .take(3)
+                .collect::<String>()
+                .to_uppercase();
+            let color = EQUIPOS_ASCENSO
+                .iter()
+                .find(|(eid, _, _, _)| eid == id)
+                .map(|(_, _, _, c)| c.to_string())
+                .unwrap_or_else(|| ["#c8102e", "#0b4ea2", "#046a38", "#6b21a8"][i % 4].to_string());
+            fuentes.push((id.clone(), nombre, corto, color));
         }
+    }
+    for desplazamiento in 0..EQUIPOS_ASCENSO.len() {
         let indice = (temporada_numero as usize + desplazamiento) % EQUIPOS_ASCENSO.len();
         let (id, nombre, corto, color) = EQUIPOS_ASCENSO[indice];
-        if equipos_nuevos.iter().any(|t| t.id == id)
-            || elegidos.iter().any(|e| e.0 == id)
-        {
-            continue;
-        }
-        elegidos.push((
+        fuentes.push((
             id.to_string(),
             nombre.to_string(),
             corto.to_string(),
             color.to_string(),
         ));
+    }
+    for (id, nombre, corto, color) in fuentes.iter() {
+        if elegidos.len() >= huecos || elegidos.len() >= 3 {
+            break;
+        }
+        if equipos_nuevos.iter().any(|t| t.id == *id)
+            || elegidos.iter().any(|e| e.0 == *id)
+        {
+            continue;
+        }
+        elegidos.push((id.clone(), nombre.clone(), corto.clone(), color.clone()));
     }
     while elegidos.len() < huecos {
         let indice = elegidos.len();

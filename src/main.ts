@@ -42,8 +42,12 @@ import {
 } from "./i18n";
 // Generado por `npm run build:wasm` (wasm-pack) en engine/pkg/.
 import {
+  accept_offer,
   buy_player,
+  buy_release_clause,
   get_standings,
+  refresh_window,
+  reject_offer,
   init_cantera,
   loan_player,
   promote_youth,
@@ -175,6 +179,21 @@ function conCantera(season: Season): Season {
   }
 }
 
+function conIdioma(season: Season): Season {
+  season.idioma = idiomaActual();
+  return season;
+}
+
+function refrescarVentana(season: Season): Season {
+  try {
+    return conIdioma(
+      JSON.parse(refresh_window(JSON.stringify(season))) as Season,
+    );
+  } catch {
+    return season;
+  }
+}
+
 function avisar(texto: string): void {
   estado.mensaje = texto;
   const region = document.querySelector<HTMLElement>("#anuncios");
@@ -226,7 +245,7 @@ async function ejecutarSimulacion(
   mostrarVista();
   try {
     const { season, ms } = await tarea();
-    estado.season = JSON.parse(season) as Season;
+    estado.season = refrescarVentana(JSON.parse(season) as Season);
     estado.ultimaSimulacionMs = Math.round(ms);
     guardarPartida(estado.equipoId, estado.season, idiomaActual());
   } catch (error) {
@@ -260,7 +279,8 @@ const acciones: AccionesVista = {
         estado.equipoId = equipoId;
         estado.season = JSON.parse(season) as Season;
         estado.season.equipoUsuarioId = equipoId;
-        estado.season = conCantera(estado.season);
+        estado.season = conCantera(conIdioma(estado.season));
+        estado.season = refrescarVentana(estado.season);
         estado.jugadorId = null;
         estado.jugadorMercadoId = null;
         estado.ventaPendienteId = null;
@@ -382,6 +402,66 @@ const acciones: AccionesVista = {
     }
     mostrarVista();
   },
+  pagarClausula: (jugadorId) => {
+    if (!estado.season) {
+      return;
+    }
+    const resultado = JSON.parse(
+      buy_release_clause(JSON.stringify(estado.season), jugadorId),
+    ) as TransferResult;
+    if (resultado.ok && resultado.season) {
+      estado.season = resultado.season;
+      guardarPartida(estado.equipoId, estado.season, idiomaActual());
+      estado.jugadorMercadoId = null;
+      avisar(
+        "Cláusula pagada: fichaje completado" +
+          (resultado.precio !== null
+            ? ` por ${resultado.precio.toLocaleString("es-ES")} M€.`
+            : "."),
+      );
+    } else {
+      avisar(resultado.error ?? "No se ha podido pagar la cláusula.");
+    }
+    mostrarVista();
+  },
+  aceptarOferta: (ofertaId) => {
+    if (!estado.season) {
+      return;
+    }
+    const oferta = estado.season.ofertas?.find((o) => o.id === ofertaId);
+    const resultado = JSON.parse(
+      accept_offer(JSON.stringify(estado.season), ofertaId),
+    ) as TransferResult;
+    if (resultado.ok && resultado.season) {
+      estado.season = resultado.season;
+      guardarPartida(estado.equipoId, estado.season, idiomaActual());
+      avisar(
+        `Has vendido a ${oferta?.jugadorNombre ?? "el jugador"}` +
+          (resultado.precio !== null
+            ? ` por ${resultado.precio.toLocaleString("es-ES")} M€.`
+            : "."),
+      );
+    } else {
+      avisar(resultado.error ?? "No se ha podido aceptar la oferta.");
+    }
+    mostrarVista();
+  },
+  rechazarOferta: (ofertaId) => {
+    if (!estado.season) {
+      return;
+    }
+    const resultado = JSON.parse(
+      reject_offer(JSON.stringify(estado.season), ofertaId),
+    ) as TransferResult;
+    if (resultado.ok && resultado.season) {
+      estado.season = resultado.season;
+      guardarPartida(estado.equipoId, estado.season, idiomaActual());
+      avisar("Oferta rechazada.");
+    } else {
+      avisar(resultado.error ?? "No se ha podido rechazar la oferta.");
+    }
+    mostrarVista();
+  },
   venderJugador: (jugadorId) => {
     if (!estado.season) {
       return;
@@ -427,8 +507,8 @@ const acciones: AccionesVista = {
     if (!estado.season.equipoUsuarioId) {
       estado.season.equipoUsuarioId = datos.equipoId;
     }
-    estado.season = conCantera(estado.season);
     cambiarIdioma(datos.idioma);
+    estado.season = refrescarVentana(conCantera(estado.season));
     estado.jugadorId = null;
     estado.jugadorMercadoId = null;
     estado.ventaPendienteId = null;
@@ -489,8 +569,8 @@ const acciones: AccionesVista = {
         const texto = await archivo.text();
         const datos = importarPartida(texto);
         estado.equipoId = datos.equipoId;
-        estado.season = conCantera(datos.season);
         cambiarIdioma(datos.idioma);
+        estado.season = refrescarVentana(conCantera(datos.season));
         estado.jugadorId = null;
         estado.jugadorMercadoId = null;
         estado.ventaPendienteId = null;
@@ -523,7 +603,7 @@ const acciones: AccionesVista = {
         siguienteTemporada(JSON.stringify(estado.season)),
       );
       if (estado.season) {
-        estado.season = conCantera(estado.season);
+        estado.season = refrescarVentana(conCantera(estado.season));
       }
       estado.jugadorId = null;
       estado.jugadorMercadoId = null;
@@ -648,6 +728,7 @@ const acciones: AccionesVista = {
   cambiarIdiomaApp: (idioma) => {
     cambiarIdioma(idioma);
     if (estado.season) {
+      estado.season.idioma = idiomaActual();
       guardarPartida(estado.equipoId, estado.season, idiomaActual());
     }
     mostrarVista();
@@ -667,7 +748,7 @@ const acciones: AccionesVista = {
         estado.equipoId = equipoId;
         estado.season = JSON.parse(season) as Season;
         estado.season.equipoUsuarioId = equipoId;
-        estado.season = conCantera(estado.season);
+        estado.season = refrescarVentana(conCantera(conIdioma(estado.season)));
         estado.retoDiario = { fecha: fechaHoy(), seed };
         estado.jugadorId = null;
         estado.jugadorMercadoId = null;

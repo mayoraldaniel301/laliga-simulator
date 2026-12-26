@@ -164,9 +164,64 @@ export interface Copa {
   rondas: RondaCopa[];
   campeonId: string;
   campeonNombre: string;
+  subcampeonId?: string;
   subcampeonNombre: string;
   premioUsuario: number;
   campeonUsuario: boolean;
+}
+
+export interface OfertaFichaje {
+  id: string;
+  jugadorId: string;
+  jugadorNombre: string;
+  equipoId: string;
+  equipoNombre: string;
+  precio: number;
+  jornada: number;
+}
+
+export interface JugadorPremio {
+  jugadorId: string;
+  nombre: string;
+  equipoId: string;
+  equipoNombre: string;
+  posicion: Position;
+  valoracion: number;
+  goles: number;
+  puntuacion: number;
+}
+
+export interface PremiosTemporada {
+  balonOro: JugadorPremio | null;
+  onceIdeal: JugadorPremio[];
+  maximoGoleador: JugadorPremio | null;
+  mejorPortero: JugadorPremio | null;
+  mejorJoven: JugadorPremio | null;
+}
+
+export interface Supercopa {
+  equipos: string[];
+  semifinales: Eliminatoria[];
+  final?: Eliminatoria | null;
+  campeonId: string;
+  campeonNombre: string;
+  campeonUsuario: boolean;
+  premioUsuario: number;
+}
+
+export interface SegundoEquipo {
+  id: string;
+  nombre: string;
+  puntos: number;
+  posicion: number;
+}
+
+export interface SegundaDivision {
+  campeonId: string;
+  campeonNombre: string;
+  ascendidos: string[];
+  ascendidosNombres: string[];
+  tabla: SegundoEquipo[];
 }
 
 export interface Continental {
@@ -201,6 +256,12 @@ export interface Season {
   cantera?: CanteraJugador[];
   cesiones?: Cesion[];
   ojeos?: InformeOjeo[];
+  idioma?: "es" | "en";
+  ofertas?: OfertaFichaje[];
+  ofertasClave?: number | null;
+  supercopa?: Supercopa | null;
+  segunda?: SegundaDivision | null;
+  premios?: PremiosTemporada | null;
 }
 
 export interface CanteraJugador {
@@ -298,6 +359,7 @@ export interface MarketPlayer {
   precio: number;
   puedeComprarlo: boolean;
   motivo: string | null;
+  clausula?: number;
 }
 
 export interface MarketFilters {

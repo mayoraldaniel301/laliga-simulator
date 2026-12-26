@@ -101,3 +101,23 @@ confirmada para Camp Nou (62.652), Metropolitano (70.692), San Mamés
 | Valoraciones, atributos, precios, salarios, cláusulas | Estimado | Reglas del juego |
 | Patrocinadores, camisetas y forma de escudo | Estimado | Colores tradicionales |
 | Jugadores de relleno generados | Ficticio | `"ficticio": true` |
+
+## Segunda División (Fase 4)
+
+- **Clubes de Segunda División 2026-27**: los 22 clubes de `SEGUNDA` en
+  `engine/src/temporada.rs` son **estimados** (nombres de clubes habituales
+  de la categoría; la composición exacta 2026-27 no se ha verificado con
+  fuente). Incluye a los tres descendidos de LaLiga de 2025-26 (Mallorca,
+  Girona y Oviedo). Los niveles de fuerza son **estimados**.
+- Cada temporada los tres ascendidos sustituyen a los tres descendidos de
+  LaLiga; el campeón y el subcampeón ascienden directos y el tercer
+  ascenso sale de un playoff entre 3.º y 6.º.
+- **Premios** (Balón de Oro, once ideal, máximo goleador, mejor portero y
+  mejor joven): **ficticios** dentro del juego, calculados con valoración,
+  goles y posición del equipo.
+- **Supercopa de España**: campeón de Liga, campeón de Copa, 2.º de Liga y
+  subcampeón de Copa; formato real de semifinales y final a partido único,
+  con resultados simulados.
+- **Ofertas de la IA, cláusulas de rescisión y taquilla/patrocinio**:
+  **estimados** según las reglas del juego (aforo real × 19 partidos ×
+  ocupación estimada × precio estimado).

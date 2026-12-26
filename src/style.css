@@ -2361,3 +2361,35 @@ main.vista:focus {
   width: 68px;
   height: 62px;
 }
+
+/* Fase 4: ofertas recibidas y cláusula de rescisión */
+.ofertas-recibidas .oferta-fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--borde, rgba(255, 255, 255, 0.12));
+}
+.ofertas-recibidas .oferta-fila:last-child {
+  border-bottom: 0;
+}
+.oferta-acciones {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.mercado-clausula-item,
+.mercado-clausula {
+  color: var(--texto-suave, #c9c9c9);
+  font-size: 0.85rem;
+}
+.fin-premios-lista,
+.fin-once-ideal,
+.fin-supercopa-lista {
+  margin: 0.5rem 0;
+  padding-left: 1.2rem;
+}
+
+.decision-ofertas { border: 1px solid var(--borde, rgba(255,255,255,0.14)); border-radius: 0.75rem; padding: 0.9rem 1rem; margin-bottom: 0.9rem; }

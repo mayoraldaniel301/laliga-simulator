@@ -335,6 +335,14 @@ function validarSaveData(valor: unknown): SaveData {
       ojeos: Array.isArray(seasonRaw.ojeos)
         ? (seasonRaw.ojeos as Season["ojeos"])
         : [],
+      idioma: seasonRaw.idioma === "en" ? "en" : valor.idioma === "en" ? "en" : "es",
+      ofertas: Array.isArray(seasonRaw.ofertas)
+        ? (seasonRaw.ofertas as Season["ofertas"])
+        : [],
+      ofertasClave: numero(seasonRaw.ofertasClave),
+      supercopa: (seasonRaw.supercopa as Season["supercopa"]) ?? null,
+      segunda: (seasonRaw.segunda as Season["segunda"]) ?? null,
+      premios: (seasonRaw.premios as Season["premios"]) ?? null,
     },
   };
 }

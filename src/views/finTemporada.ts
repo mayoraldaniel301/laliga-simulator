@@ -1,5 +1,5 @@
 import type { AccionesVista, AppState } from "../state";
-import type { SeasonSummary } from "../types";
+import type { JugadorPremio, SeasonSummary } from "../types";
 import { escudoEquipo } from "../ui/escudo";
 import { generarCronica } from "../ai";
 import {
@@ -169,6 +169,85 @@ export function pintarFinTemporada(
     : "Sin goles";
   goleador.append(textoGoleador);
   contenedor.append(goleador);
+
+  // Premios de la temporada.
+  const premios = estado.season.premios;
+  if (premios) {
+    const seccionPremios = document.createElement("section");
+    seccionPremios.className = "fin-premios";
+    const tituloPremios = document.createElement("h3");
+    tituloPremios.textContent = "Premios de la temporada";
+    seccionPremios.append(tituloPremios);
+    const datosPremios: Array<[string, JugadorPremio | null | undefined]> = [
+      ["Balón de Oro", premios.balonOro],
+      ["Máximo goleador", premios.maximoGoleador],
+      ["Mejor portero", premios.mejorPortero],
+      ["Mejor joven", premios.mejorJoven],
+    ];
+    const listaPremios = document.createElement("ul");
+    listaPremios.className = "fin-premios-lista";
+    for (const [etiqueta, premio] of datosPremios) {
+      if (!premio) continue;
+      const item = document.createElement("li");
+      item.textContent = `${etiqueta}: ${premio.nombre} (${premio.equipoNombre}) · ${premio.goles} goles · val. ${premio.valoracion}`;
+      listaPremios.append(item);
+    }
+    seccionPremios.append(listaPremios);
+    if (premios.onceIdeal.length > 0) {
+      const subtitulo = document.createElement("h4");
+      subtitulo.textContent = "Once ideal (4-3-3)";
+      const once = document.createElement("ul");
+      once.className = "fin-once-ideal";
+      for (const jugador of premios.onceIdeal) {
+        const item = document.createElement("li");
+        item.textContent = `${jugador.posicion} · ${jugador.nombre} (${jugador.equipoNombre})`;
+        once.append(item);
+      }
+      seccionPremios.append(subtitulo, once);
+    }
+    contenedor.append(seccionPremios);
+  }
+
+  // Supercopa de España.
+  const supercopa = estado.season.supercopa;
+  if (supercopa && supercopa.campeonNombre) {
+    const seccionSupercopa = document.createElement("section");
+    seccionSupercopa.className = "fin-supercopa";
+    const tituloSupercopa = document.createElement("h3");
+    tituloSupercopa.textContent = "Supercopa de España";
+    const textoSupercopa = document.createElement("p");
+    textoSupercopa.textContent = `Campeón: ${supercopa.campeonNombre}${
+      supercopa.campeonUsuario ? " (tu equipo)" : ""
+    }.`;
+    seccionSupercopa.append(tituloSupercopa, textoSupercopa);
+    const listaSupercopa = document.createElement("ul");
+    listaSupercopa.className = "fin-supercopa-lista";
+    for (const eliminatoria of [
+      ...supercopa.semifinales,
+      ...(supercopa.final ? [supercopa.final] : []),
+    ]) {
+      const item = document.createElement("li");
+      item.textContent = `${eliminatoria.localNombre} ${eliminatoria.golesLocal} - ${eliminatoria.golesVisitante} ${eliminatoria.visitanteNombre}${
+        eliminatoria.penaltis ? " (penaltis)" : ""
+      }`;
+      listaSupercopa.append(item);
+    }
+    seccionSupercopa.append(listaSupercopa);
+    contenedor.append(seccionSupercopa);
+  }
+
+  // Segunda División: campeón y ascensos.
+  const segunda = estado.season.segunda;
+  if (segunda) {
+    const seccionSegunda = document.createElement("section");
+    seccionSegunda.className = "fin-segunda";
+    const tituloSegunda = document.createElement("h3");
+    tituloSegunda.textContent = "Segunda División";
+    const textoSegunda = document.createElement("p");
+    textoSegunda.textContent = `Campeón: ${segunda.campeonNombre}. Ascienden: ${segunda.ascendidosNombres.join(", ")}.`;
+    seccionSegunda.append(tituloSegunda, textoSegunda);
+    contenedor.append(seccionSegunda);
+  }
 
   contenedor.append(
     filaZona(estado, "Champions League", resumen.champions),

@@ -31,17 +31,39 @@ se anota aquí de forma honesta; nada de lo listado rompe partidas guardadas.
   `docs/lighthouse-desktop.json`. Se corrigió el contraste de los números
   grandes y una etiqueta accesible de la lista de equipos.
 
+## Fase 4 (contenido)
+
+- **Supercopa de España**: campeón de Liga, campeón de Copa, 2.º y
+  subcampeón; semifinales y final a partido único en `engine/src/temporada.rs`.
+- **Segunda División**: 22 clubes (3 descendidos + 19 estimados), 42
+  jornadas, campeón y tres ascensos (2 directos + playoff 3.º a 6.º); los
+  ascendidos se usan en la siguiente temporada.
+- **Reglas europeas**: fase de liga de 6 partidos y eliminatorias a ida y
+  vuelta (octavos, cuartos, semifinal) más final única.
+- **Ventanas y cláusulas**: 4 ventanas (pretemporada, jornadas 18 y 19);
+  cláusula de rescisión en el mercado (`buy_release_clause`) y ofertas de
+  la IA por jugadores del usuario (`accept_offer`, `reject_offer`), con
+  aviso en el panel.
+- **Estadios, taquilla y patrocinador**: la taquilla usa aforo × 19 ×
+  ocupación × precio de entrada; el patrocinador da una prima del 15 %.
+- **Premios**: Balón de Oro, once ideal (4-3-3), máximo goleador, mejor
+  portero y mejor joven al cerrar la temporada.
+- **Narrativa del motor en inglés**: noticias, rumores, decisiones,
+  consecuencias y narración de partido salen en inglés si la partida está
+  en inglés (`season.idioma`).
+- Tests Rust: cláusula, ofertas, Supercopa, Segunda, premios, inglés y
+  aforo/patrocinador. Test E2E 17 de Fase 4.
+
 ## Limitaciones que siguen
 
 ### Motor y juego
 
-- **Narrativa generada por el motor en español**: noticias, rumores,
-  decisiones y narración minuto a minuto siguen en español aunque la
-  interfaz esté en inglés. Las pantallas y todos sus textos fijos sí están
-  traducidos.
-- **Competiciones**: la Copa del Rey es eliminatoria única y las europeas
-  tienen rondas únicas con rivales sintéticos; no hay fase de grupos ni
-  ida y vuelta.
+- **Competiciones**: la Copa del Rey es eliminatoria única; las europeas
+  tienen fase de liga de 6 partidos y eliminatorias a ida y vuelta con
+  rivales sintéticos (no hay sorteo real ni coeficientes UEFA).
+- **Segunda División**: el usuario no puede entrenar en Segunda; la
+  categoría se simula al cerrar la temporada y los clubes son estimados.
+  El playoff es 3.º-6.º y 4.º-5.º a partido único.
 - **Partido en directo**: la narración se calcula con el resultado y luego
   se revela; no se simula en tiempo real.
 - **Cesiones**: en caso de descenso del equipo del usuario los cedidos no

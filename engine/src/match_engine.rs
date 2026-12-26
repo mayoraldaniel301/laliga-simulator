@@ -314,6 +314,18 @@ pub fn simulate_match_with_morale(
     moral_local: i32,
     moral_visitante: i32,
 ) -> MatchResult {
+    simulate_match_with_context(home, away, seed, moral_local, moral_visitante, "es")
+}
+
+/// Simula un partido con moral e idioma de la narración ("es" o "en").
+pub fn simulate_match_with_context(
+    home: &Team,
+    away: &Team,
+    seed: u32,
+    moral_local: i32,
+    moral_visitante: i32,
+    idioma: &str,
+) -> MatchResult {
     simulate_match_completo(
         home,
         away,
@@ -322,6 +334,7 @@ pub fn simulate_match_with_morale(
         &away.estilo,
         moral_local,
         moral_visitante,
+        idioma,
     )
 }
 
@@ -334,7 +347,7 @@ pub fn simulate_match_styled(
     estilo_local: &str,
     estilo_visitante: &str,
 ) -> MatchResult {
-    simulate_match_completo(home, away, seed, estilo_local, estilo_visitante, 70, 70)
+    simulate_match_completo(home, away, seed, estilo_local, estilo_visitante, 70, 70, "es")
 }
 
 fn simulate_match_completo(
@@ -345,6 +358,7 @@ fn simulate_match_completo(
     estilo_visitante: &str,
     moral_local: i32,
     moral_visitante: i32,
+    idioma: &str,
 ) -> MatchResult {
     let fuerza_local = team_strength_con_moral(home, moral_local);
     let fuerza_visitante = team_strength_con_moral(away, moral_visitante);
@@ -395,6 +409,7 @@ fn simulate_match_completo(
         &fuerza_local,
         &fuerza_visitante,
         &mut rng,
+        idioma,
     );
 
     MatchResult {
@@ -443,6 +458,31 @@ const FRASES_PENALTI: [&str; 4] = [
     "falla el penalti: el balón se marcha al palo",
     "manda el penalti fuera por poco",
 ];
+const FRASES_OCASION_EN: [&str; 6] = [
+    "shoots on target, but the keeper saves",
+    "is through on goal and hits the post",
+    "tries his luck from distance and fires over",
+    "heads it goalwards and the keeper tips it away",
+    "dribbles into the box, but the defender gets there",
+    "shoots low and the ball goes just wide",
+];
+const FRASES_TARJETA_EN: [&str; 4] = [
+    "is booked for stopping a counter-attack",
+    "is shown a yellow card for a hard tackle in midfield",
+    "is booked for arguing with the referee",
+    "is booked for time-wasting",
+];
+const FRASES_ROJA_EN: [&str; 3] = [
+    "is sent off for a reckless challenge",
+    "gets a second yellow card and is sent off",
+    "is sent off for handling the ball to stop a counter",
+];
+const FRASES_PENALTI_EN: [&str; 4] = [
+    "blasts the penalty over the bar",
+    "shoots the penalty and the keeper guesses right",
+    "misses the penalty: the ball hits the post",
+    "sends the penalty just wide",
+];
 
 struct StatsPartido {
     tarjetas_local: u32,
@@ -477,7 +517,9 @@ fn generar_narracion(
     fuerza_local: &TeamStrength,
     fuerza_visitante: &TeamStrength,
     rng: &mut SimpleRng,
+    idioma: &str,
 ) -> (Vec<MatchEvent>, StatsPartido) {
+    let en = idioma == "en";
     let mut narracion: Vec<MatchEvent> = Vec::new();
     let posesion = (50.0
         + (fuerza_local.medio - fuerza_visitante.medio) * 0.7
@@ -513,7 +555,13 @@ fn generar_narracion(
             tipo: "gol".to_string(),
             equipo: gol.equipo.clone(),
             texto: if es_penalti {
-                format!("{} transforma un penalti.", gol.jugador)
+                if en {
+                    format!("{} scores from the penalty spot.", gol.jugador)
+                } else {
+                    format!("{} transforma un penalti.", gol.jugador)
+                }
+            } else if en {
+                format!("Goal for {}! The stadium erupts.", gol.jugador)
             } else {
                 format!("¡Gol de {}! El estadio se viene abajo.", gol.jugador)
             },
@@ -530,12 +578,20 @@ fn generar_narracion(
         for _ in 0..cantidad {
             let minuto = 1 + (rng.next_f64() * MINUTOS_PARTIDO) as u32;
             let jugador = elegir_goleador(once, rng);
-            let frase = FRASES_OCASION[(rng.next_f64() * FRASES_OCASION.len() as f64) as usize];
+            let frase = if en {
+                FRASES_OCASION_EN[(rng.next_f64() * FRASES_OCASION_EN.len() as f64) as usize]
+            } else {
+                FRASES_OCASION[(rng.next_f64() * FRASES_OCASION.len() as f64) as usize]
+            };
             narracion.push(MatchEvent {
                 minuto,
                 tipo: "ocasion".to_string(),
                 equipo: equipo.nombre.clone(),
-                texto: format!("Ocasión: {} {}. ", jugador.nombre, frase),
+                texto: if en {
+                    format!("Chance: {} {}. ", jugador.nombre, frase)
+                } else {
+                    format!("Ocasión: {} {}. ", jugador.nombre, frase)
+                },
                 jugador_id: jugador.id.clone(),
             });
         }
@@ -544,7 +600,11 @@ fn generar_narracion(
         for _ in 0..tarjetas {
             let minuto = 10 + (rng.next_f64() * 80.0) as u32;
             let jugador = &once[(rng.next_f64() * once.len() as f64) as usize % once.len()];
-            let frase = FRASES_TARJETA[(rng.next_f64() * FRASES_TARJETA.len() as f64) as usize];
+            let frase = if en {
+                FRASES_TARJETA_EN[(rng.next_f64() * FRASES_TARJETA_EN.len() as f64) as usize]
+            } else {
+                FRASES_TARJETA[(rng.next_f64() * FRASES_TARJETA.len() as f64) as usize]
+            };
             narracion.push(MatchEvent {
                 minuto,
                 tipo: "tarjeta".to_string(),
@@ -562,7 +622,11 @@ fn generar_narracion(
         if rng.next_f64() < 0.10 {
             let minuto = 25 + (rng.next_f64() * 65.0) as u32;
             let jugador = &once[(rng.next_f64() * once.len() as f64) as usize % once.len()];
-            let frase = FRASES_ROJA[(rng.next_f64() * FRASES_ROJA.len() as f64) as usize];
+            let frase = if en {
+                FRASES_ROJA_EN[(rng.next_f64() * FRASES_ROJA_EN.len() as f64) as usize]
+            } else {
+                FRASES_ROJA[(rng.next_f64() * FRASES_ROJA.len() as f64) as usize]
+            };
             narracion.push(MatchEvent {
                 minuto,
                 tipo: "roja".to_string(),
@@ -588,7 +652,11 @@ fn generar_narracion(
             minuto,
             tipo: "corner".to_string(),
             equipo: equipo.nombre.clone(),
-            texto: format!("Córner para {} ({} en el partido). ", equipo.nombre, corners),
+            texto: if en {
+                format!("Corner for {} ({} in the match). ", equipo.nombre, corners)
+            } else {
+                format!("Córner para {} ({} en el partido). ", equipo.nombre, corners)
+            },
             jugador_id: String::new(),
         });
     };
@@ -604,7 +672,11 @@ fn generar_narracion(
             (away, once_visitante)
         };
         let jugador = elegir_goleador(once, rng);
-        let frase = FRASES_PENALTI[(rng.next_f64() * FRASES_PENALTI.len() as f64) as usize];
+        let frase = if en {
+            FRASES_PENALTI_EN[(rng.next_f64() * FRASES_PENALTI_EN.len() as f64) as usize]
+        } else {
+            FRASES_PENALTI[(rng.next_f64() * FRASES_PENALTI.len() as f64) as usize]
+        };
         if es_local {
             stats.penaltis_local += 1;
         } else {
@@ -614,7 +686,11 @@ fn generar_narracion(
             minuto: 20 + (rng.next_f64() * 70.0) as u32,
             tipo: "penalti".to_string(),
             equipo: equipo.nombre.clone(),
-            texto: format!("Penalti para {}. {} {}. ", equipo.nombre, jugador.nombre, frase),
+            texto: if en {
+                format!("Penalty for {}. {} {}. ", equipo.nombre, jugador.nombre, frase)
+            } else {
+                format!("Penalti para {}. {} {}. ", equipo.nombre, jugador.nombre, frase)
+            },
             jugador_id: jugador.id.clone(),
         });
     }
@@ -638,7 +714,11 @@ fn generar_narracion(
                 minuto,
                 tipo: "cambio".to_string(),
                 equipo: equipo.nombre.clone(),
-                texto: format!("Cambio en {}: entra {} por {}. ", equipo.nombre, entra.nombre, sale.nombre),
+                texto: if en {
+                    format!("Substitution for {}: {} replaces {}. ", equipo.nombre, entra.nombre, sale.nombre)
+                } else {
+                    format!("Cambio en {}: entra {} por {}. ", equipo.nombre, entra.nombre, sale.nombre)
+                },
                 jugador_id: sale.id.clone(),
             });
         }

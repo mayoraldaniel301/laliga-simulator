@@ -54,6 +54,7 @@ pub struct Copa {
     pub rondas: Vec<RondaCopa>,
     pub campeon_id: String,
     pub campeon_nombre: String,
+    pub subcampeon_id: String,
     pub subcampeon_nombre: String,
     pub premio_usuario: f64,
     pub campeon_usuario: bool,
@@ -109,6 +110,11 @@ pub struct Decision {
 fn fuerza_total_equipo(equipo: &Team) -> f64 {
     let f = team_strength(equipo);
     f.ataque + f.medio + f.defensa
+}
+
+/// Fuerza total del equipo para resolver eliminatorias y penaltis.
+pub fn fuerza_para_sortear(equipo: &Team) -> f64 {
+    fuerza_total_equipo(equipo)
 }
 
 fn ganador_eliminatoria(
@@ -177,6 +183,7 @@ pub fn jugar_copa(season: &Season) -> Copa {
             rondas: Vec::new(),
             campeon_id: String::new(),
             campeon_nombre: String::new(),
+            subcampeon_id: String::new(),
             subcampeon_nombre: String::new(),
             premio_usuario: 0.0,
             campeon_usuario: false,
@@ -273,6 +280,7 @@ pub fn jugar_copa(season: &Season) -> Copa {
     Copa {
         rondas,
         campeon_nombre: nombre_de(&campeon_id),
+        subcampeon_id: subcampeon_id.clone(),
         subcampeon_nombre: nombre_de(&subcampeon_id),
         campeon_id,
         premio_usuario,
@@ -348,38 +356,91 @@ const RIVALES_EUROPEOS: [&str; 16] = [
     "Anderlecht Bruselas",
 ];
 
-/// Competición europea para el equipo del usuario según su puesto final.
+/// Competición europea: fase de liga de 6 partidos contra rivales
+/// sintéticos y eliminatorias a ida y vuelta (octavos, cuartos y
+/// semifinal) más la final a partido único.
 pub fn jugar_continental(season: &Season) -> Option<Continental> {
     let tabla = calculate_standings(season);
     let fila = tabla.iter().find(|f| f.equipo_id == season.equipo_usuario_id)?;
-    let (competicion, premio_campeon, premio_sub) = match fila.posicion {
-        1..=4 => ("Champions League", 60.0, 28.0),
-        5 => ("Europa League", 30.0, 14.0),
-        6 => ("Conference League", 18.0, 8.0),
+    let (competicion, premio_campeon, premio_sub, nivel_base) = match fila.posicion {
+        1..=4 => ("Champions League", 60.0, 28.0, 80u32),
+        5 => ("Europa League", 30.0, 14.0, 74u32),
+        6 => ("Conference League", 18.0, 8.0, 69u32),
         _ => return None,
     };
     let usuario = equipo_por_id(season, &season.equipo_usuario_id)?.clone();
-    let rondas_nombres = ["Octavos", "Cuartos", "Semifinal", "Final"];
-    let fuerzas_rival = [80u32, 83, 85, 86];
-    let mut rondas = Vec::new();
+    let mut rondas: Vec<String> = Vec::new();
     let mut eliminado_en = String::new();
     let mut premio = 0.0;
     let mut campeon = false;
 
-    for (i, nombre_ronda) in rondas_nombres.iter().enumerate() {
-        let semilla = season.semilla_base.wrapping_add(90_000 + i as u32 * 13);
-        let nombre_rival = RIVALES_EUROPEOS[(hash_u64(semilla, "rival") as usize) % RIVALES_EUROPEOS.len()];
-        let ajuste = (fraccion(semilla, "nivel") * 7.0) as u32;
-        let nivel_rival = (fuerzas_rival[i] + ajuste).min(92);
-        let rival = equipo_europeo(nombre_rival, nivel_rival);
+    // Fase de liga: 6 rivales distintos, 3 en casa y 3 fuera.
+    let mut puntos = 0u32;
+    let (mut victorias, mut empates, mut derrotas) = (0u32, 0u32, 0u32);
+    for i in 0..6u32 {
+        let semilla = season.semilla_base.wrapping_add(80_000 + i * 17);
+        let nombre_rival =
+            RIVALES_EUROPEOS[(hash_u64(semilla, "rival-liga") as usize) % RIVALES_EUROPEOS.len()];
+        let ajuste = (fraccion(semilla, "nivel-liga") * 6.0) as u32;
+        let rival = equipo_europeo(nombre_rival, nivel_base + ajuste - 2);
         let (local, visitante) = if i % 2 == 0 {
             (usuario.clone(), rival.clone())
         } else {
             (rival.clone(), usuario.clone())
         };
         let r = simulate_match_styled(&local, &visitante, semilla, &local.estilo, &visitante.estilo);
-        let goles_usuario = if local.id == usuario.id { r.goles_local } else { r.goles_visitante };
-        let goles_rival = if local.id == usuario.id { r.goles_visitante } else { r.goles_local };
+        let gf = if local.id == usuario.id { r.goles_local } else { r.goles_visitante };
+        let gc = if local.id == usuario.id { r.goles_visitante } else { r.goles_local };
+        if gf > gc {
+            victorias += 1;
+            puntos += 3;
+        } else if gf == gc {
+            empates += 1;
+            puntos += 1;
+        } else {
+            derrotas += 1;
+        }
+    }
+    rondas.push(format!(
+        "Fase de liga (6 partidos): {victorias}V {empates}E {derrotas}D · {puntos} puntos"
+    ));
+    if puntos < 7 {
+        eliminado_en = "Fase de liga".to_string();
+        return Some(Continental {
+            competicion: competicion.to_string(),
+            rondas,
+            campeon: false,
+            premio: redondear_1(premio_sub * 0.25),
+            eliminado_en,
+        });
+    }
+
+    // Eliminatorias a ida y vuelta (octavos, cuartos y semifinal).
+    let rondas_nombres = ["Octavos", "Cuartos", "Semifinal"];
+    let fuerzas_rival = [nivel_base + 2, nivel_base + 4, nivel_base + 6];
+    for (i, nombre_ronda) in rondas_nombres.iter().enumerate() {
+        let semilla = season.semilla_base.wrapping_add(90_000 + i as u32 * 13);
+        let nombre_rival =
+            RIVALES_EUROPEOS[(hash_u64(semilla, "rival") as usize) % RIVALES_EUROPEOS.len()];
+        let ajuste = (fraccion(semilla, "nivel") * 6.0) as u32;
+        let rival = equipo_europeo(nombre_rival, (fuerzas_rival[i] + ajuste).min(92));
+        // Ida: usuario en casa. Vuelta: rival en casa.
+        let ida = simulate_match_styled(
+            &usuario,
+            &rival,
+            semilla,
+            &usuario.estilo,
+            &rival.estilo,
+        );
+        let vuelta = simulate_match_styled(
+            &rival,
+            &usuario,
+            semilla + 7,
+            &rival.estilo,
+            &usuario.estilo,
+        );
+        let goles_usuario = ida.goles_local + vuelta.goles_visitante;
+        let goles_rival = ida.goles_visitante + vuelta.goles_local;
         let gana_usuario = if goles_usuario != goles_rival {
             goles_usuario > goles_rival
         } else {
@@ -388,24 +449,64 @@ pub fn jugar_continental(season: &Season) -> Option<Continental> {
             fraccion(semilla, "prorroga") < fuerza_usuario / (fuerza_usuario + fuerza_rival)
         };
         if gana_usuario {
-            rondas.push(format!("{}: {} {} - {} {} (pasa)", nombre_ronda, local.nombre, r.goles_local, r.goles_visitante, visitante.nombre));
-            if i == 3 {
-                campeon = true;
-                premio = premio_campeon;
-            }
+            rondas.push(format!(
+                "{} (ida {} {}-{} y vuelta {} {}-{}): global {}-{} (pasa)",
+                nombre_ronda, usuario.nombre, ida.goles_local, ida.goles_visitante,
+                rival.nombre, vuelta.goles_local, vuelta.goles_visitante,
+                goles_usuario, goles_rival
+            ));
         } else {
-            rondas.push(format!("{}: {} {} - {} {} (eliminado)", nombre_ronda, local.nombre, r.goles_local, r.goles_visitante, visitante.nombre));
+            rondas.push(format!(
+                "{} (ida {} {}-{} y vuelta {} {}-{}): global {}-{} (eliminado)",
+                nombre_ronda, usuario.nombre, ida.goles_local, ida.goles_visitante,
+                rival.nombre, vuelta.goles_local, vuelta.goles_visitante,
+                goles_usuario, goles_rival
+            ));
             eliminado_en = nombre_ronda.to_string();
-            if i == 3 {
-                premio = premio_sub;
-            } else if i == 2 {
-                premio = premio_sub * 0.6;
+            premio = if i == 0 {
+                premio_sub * 0.35
             } else if i == 1 {
-                premio = premio_sub * 0.35;
+                premio_sub * 0.6
             } else {
-                premio = premio_sub * 0.2;
-            }
+                premio_sub * 0.75
+            };
             break;
+        }
+    }
+    // Final a partido único si sigue vivo.
+    if eliminado_en.is_empty() {
+        let semilla = season.semilla_base.wrapping_add(95_000);
+        let nombre_rival =
+            RIVALES_EUROPEOS[(hash_u64(semilla, "rival-final") as usize) % RIVALES_EUROPEOS.len()];
+        let rival = equipo_europeo(nombre_rival, (nivel_base + 9).min(92));
+        let r = simulate_match_styled(
+            &usuario,
+            &rival,
+            semilla,
+            &usuario.estilo,
+            &rival.estilo,
+        );
+        let gana_usuario = if r.goles_local != r.goles_visitante {
+            r.goles_local > r.goles_visitante
+        } else {
+            let fuerza_usuario = fuerza_total_equipo(&usuario);
+            let fuerza_rival = fuerza_total_equipo(&rival);
+            fraccion(semilla, "prorroga-final") < fuerza_usuario / (fuerza_usuario + fuerza_rival)
+        };
+        if gana_usuario {
+            campeon = true;
+            premio = premio_campeon;
+            rondas.push(format!(
+                "Final: {} {}-{} {} (campeón)",
+                usuario.nombre, r.goles_local, r.goles_visitante, rival.nombre
+            ));
+        } else {
+            eliminado_en = "Final".to_string();
+            premio = premio_sub;
+            rondas.push(format!(
+                "Final: {} {}-{} {} (subcampeón)",
+                usuario.nombre, r.goles_local, r.goles_visitante, rival.nombre
+            ));
         }
     }
     Some(Continental {
@@ -447,11 +548,32 @@ pub fn objetivo_cumplido(posicion: u32, objetivo: &str) -> bool {
     }
 }
 
-/// Ingresos estimados de la temporada para el equipo del usuario.
+/// Precio medio de la entrada (€) según el nivel deportivo del club.
+pub fn precio_entrada(equipo: &Team) -> f64 {
+    (25.0 + (equipo.nivel_general as f64 - 70.0) * 0.9).clamp(20.0, 80.0)
+}
+
+/// Ocupación media del estadio (0 a 1) según el nivel del equipo.
+pub fn ocupacion_media(equipo: &Team) -> f64 {
+    (0.72 + (equipo.nivel_general as f64 - 70.0) * 0.006).clamp(0.65, 0.98)
+}
+
+/// Ingresos estimados de la temporada para el equipo del usuario:
+/// taquilla (19 partidos en casa según aforo, ocupación y precio de la
+/// entrada), patrocinio (con prima si el club tiene patrocinador), derechos
+/// de TV y salarios.
 pub fn ingresos_temporada(equipo: &Team) -> (f64, f64, f64, f64) {
     let nivel = equipo.nivel_general as f64;
-    let taquilla = redondear_1(12.0 + (nivel - 70.0).max(0.0) * 0.55);
-    let patrocinio = redondear_1(8.0 + (nivel - 70.0).max(0.0) * 0.45);
+    let taquilla = if equipo.aforo > 0 {
+        redondear_1(
+            equipo.aforo as f64 * 19.0 * ocupacion_media(equipo) * precio_entrada(equipo)
+                / 1_000_000.0,
+        )
+    } else {
+        redondear_1(12.0 + (nivel - 70.0).max(0.0) * 0.55)
+    };
+    let prima_patrocinador = if equipo.patrocinador.is_empty() { 1.0 } else { 1.15 };
+    let patrocinio = redondear_1((8.0 + (nivel - 70.0).max(0.0) * 0.45) * prima_patrocinador);
     let tv = redondear_1(30.0 + (nivel - 70.0).max(0.0) * 1.20);
     let salarios = redondear_1(equipo.jugadores.iter().map(|j| j.salario_anual).sum());
     (taquilla, patrocinio, tv, salarios)
@@ -477,6 +599,24 @@ const PLANTILLAS_RUMOR: [(&str, &str); 4] = [
     ("Subasta por un joven", "Dos clubes siguen de cerca la evolución de {jugador} y podrían presentar ofertas en verano."),
 ];
 
+const PLANTILLAS_NOTICIA_EN: [(&str, &str); 8] = [
+    ("Media praise for the team", "National outlets praise {equipo}'s form and single out {jugador} as a key part of the project."),
+    ("Transfer rumours", "Several European clubs have asked about {jugador}. The {equipo} board insists he will only leave for a big offer."),
+    ("The dressing room is united", "Sources close to {equipo} say the squad is fully committed to the coaching staff after the latest session."),
+    ("A scout in the stands", "Scouts from {equipo} spent the weekend watching several young prospects in the league."),
+    ("A warning from the board", "The board asks for calm on social media and backs the manager's daily work."),
+    ("Academy on the rise", "The {equipo} youth side is on a good run and several players are starting to train with the first team."),
+    ("Tense press conference", "The manager answered firmly when asked about {jugador}'s future: \"He is our player and he is happy here\"."),
+    ("A full house", "{equipo} fans sold out the next home match in less than two hours."),
+];
+
+const PLANTILLAS_RUMOR_EN: [(&str, &str); 4] = [
+    ("Interest in a striker", "A Premier League club has put {jugador} on its shortlist for the next window."),
+    ("Possible renewal", "The {equipo} sporting director is in talks over a new deal for {jugador} with a pay rise."),
+    ("A loan in sight", "A league club has asked to take {jugador} on loan until the end of the season."),
+    ("Bidding war for a youngster", "Two clubs are tracking {jugador} and could make offers in the summer."),
+];
+
 fn elegir_jugador_clave(season: &Season, semilla: u32, clave: &str) -> (String, String) {
     let equipo = equipo_por_id(season, &season.equipo_usuario_id);
     let Some(equipo) = equipo else {
@@ -499,7 +639,14 @@ fn noticia_existe(season: &Season, id: &str) -> bool {
 pub fn generar_noticia(season: &mut Season, jornada: u32) {
     let base = season.semilla_base ^ (jornada.wrapping_mul(7919));
     let es_rumor = fraccion(base, "rumor") < 0.4;
-    let total = if es_rumor { PLANTILLAS_RUMOR.len() } else { PLANTILLAS_NOTICIA.len() };
+    let en = season.idioma == "en";
+    let total = if es_rumor {
+        if en { PLANTILLAS_RUMOR_EN.len() } else { PLANTILLAS_RUMOR.len() }
+    } else if en {
+        PLANTILLAS_NOTICIA_EN.len()
+    } else {
+        PLANTILLAS_NOTICIA.len()
+    };
     for intento in 0..total {
         let idx = (hash_u64(base, &format!("noticia:{intento}")) as usize + intento) % total;
         let id = format!("{}-{}-{jornada}", if es_rumor { "rumor" } else { "noticia" }, idx);
@@ -507,7 +654,13 @@ pub fn generar_noticia(season: &mut Season, jornada: u32) {
         if noticia_existe(season, &clave_id) {
             continue;
         }
-        let (titulo, plantilla) = if es_rumor { PLANTILLAS_RUMOR[idx] } else { PLANTILLAS_NOTICIA[idx] };
+        let (titulo, plantilla) = if es_rumor {
+            if en { PLANTILLAS_RUMOR_EN[idx] } else { PLANTILLAS_RUMOR[idx] }
+        } else if en {
+            PLANTILLAS_NOTICIA_EN[idx]
+        } else {
+            PLANTILLAS_NOTICIA[idx]
+        };
         let (equipo, jugador) = elegir_jugador_clave(season, base, &id);
         let texto = plantilla
             .replace("{equipo}", &equipo)
@@ -628,6 +781,53 @@ fn decision_plantilla(indice: usize) -> Decision {
     }
 }
 
+/// Traduce al inglés una decisión generada (títulos, textos y opciones).
+fn traducir_decision(d: &mut Decision) {
+    let (titulo, texto) = match d.id.as_str() {
+        "rueda-prensa-entrenador" => (
+            "Heated press conference",
+            "A journalist asks whether the manager is fighting for his job after recent results. The board waits for your reaction.",
+        ),
+        "patrocinador" => (
+            "Sponsor offer",
+            "A local brand proposes a one-year deal with an upfront payment and promotional events at half-time.",
+        ),
+        "vestuario-charla" => (
+            "Tension in the dressing room",
+            "A veteran has complained about the minutes given to young players. The squad expects you to take a side.",
+        ),
+        "agente-representante" => (
+            "An agent calls",
+            "Your best player's agent asks for a pay rise and a renewal bonus to stop the rumours.",
+        ),
+        _ => (
+            "The board reviews the budget",
+            "The club's finances are tight. You can ask for extra effort or cut spending now.",
+        ),
+    };
+    d.titulo = titulo.to_string();
+    d.texto = texto.to_string();
+    for opcion in d.opciones.iter_mut() {
+        let (etiqueta, descripcion, efecto, efecto_fallo) = match opcion.id.as_str() {
+            "defender" => ("Back the manager", "Support him in public calmly.", "+8 trust, +4 morale", ""),
+            "exigir" => ("Demand results", "Put pressure on the coaching staff.", "55% success: +4 trust, +6 morale · fail: -8 morale", "-8 morale, -4 trust"),
+            "firmar" => ("Sign the deal", "Get 6 M€ now, but the events upset the dressing room.", "+6 M€, -3 morale", ""),
+            "rechazar" => ("Decline and focus on football", "Protect the team's routine.", "+3 morale, -2 trust", ""),
+            "jovenes" => ("Give minutes to youngsters", "Bet on the academy and the future.", "60% success: +6 morale, +4 trust · fail: -5 trust", "-3 morale, -5 trust"),
+            "veteranos" => ("Keep the veterans", "Reward experience and order.", "+3 morale, +1 trust", ""),
+            "pagar" => ("Pay the bonus (4 M€)", "Secure peace in the dressing room.", "-4 M€, +6 morale, +3 trust", ""),
+            "negociar" => ("Negotiate down", "Offer a smaller raise.", "50% success: -1 M€, +2 morale · fail: -6 morale", "-6 morale, -2 trust"),
+            "invertir" => ("Ask for more budget", "Look for extra income.", "50% success: +5 M€ · fail: -4 trust", "-2 morale, -4 trust"),
+            "ajustar" => ("Cut spending", "Austerity to protect the club.", "+4 trust, -2 morale", ""),
+            _ => (opcion.etiqueta.as_str(), opcion.descripcion.as_str(), opcion.efecto.as_str(), opcion.efecto_fallo.as_str()),
+        };
+        opcion.etiqueta = etiqueta.to_string();
+        opcion.descripcion = descripcion.to_string();
+        opcion.efecto = efecto.to_string();
+        opcion.efecto_fallo = efecto_fallo.to_string();
+    }
+}
+
 /// Una decisión nueva por temporada en las jornadas marcadas.
 pub fn quizas_generar_decision(season: &mut Season, jornada: u32) {
     if season.decision_pendiente.is_some() {
@@ -645,6 +845,9 @@ pub fn quizas_generar_decision(season: &mut Season, jornada: u32) {
     while season.eventos_usados.contains(&format!("decision:{}", decision.id)) && intentos < 5 {
         intentos += 1;
         decision = decision_plantilla(indice + intentos);
+    }
+    if season.idioma == "en" {
+        traducir_decision(&mut decision);
     }
     season.eventos_usados.push(format!("decision:{}", decision.id));
     season.decision_pendiente = Some(decision);
@@ -679,10 +882,11 @@ pub fn resolver_decision(season: &mut Season, opcion_id: &str) -> Option<String>
         equipo.presupuesto_fichajes = (equipo.presupuesto_fichajes + presupuesto).max(0.0);
     }
     season.decision_pendiente = None;
+    let en = season.idioma == "en";
     let resultado = format!(
         "{}: {}{}",
         decision.titulo,
-        if exito { "" } else { "Salió mal. " },
+        if exito { "" } else if en { "It went wrong. " } else { "Salió mal. " },
         consecuencia
     );
     season.noticias.insert(
@@ -690,7 +894,11 @@ pub fn resolver_decision(season: &mut Season, opcion_id: &str) -> Option<String>
         Noticia {
             id: format!("decision-resultado-{}", decision.id),
             jornada: season.jornada_actual.saturating_sub(1),
-            titulo: "Consecuencia de tu decisión".to_string(),
+            titulo: if season.idioma == "en" {
+                "Consequence of your decision".to_string()
+            } else {
+                "Consecuencia de tu decisión".to_string()
+            },
             texto: resultado.clone(),
         },
     );
@@ -734,6 +942,7 @@ pub fn aplicar_moral_a_forma(season: &mut Season) {
 // ===== Cierre de competiciones al final de la liga =====
 
 pub fn cerrar_competiciones(season: &mut Season) {
+    let en = season.idioma == "en";
     let copa = jugar_copa(season);
     if copa.premio_usuario > 0.0 {
         if let Some(equipo) = season
@@ -757,7 +966,13 @@ pub fn cerrar_competiciones(season: &mut Season) {
         }
     }
     let texto_copa = if copa.campeon_usuario {
-        format!("¡{} campeón de la Copa del Rey! Premio: {} M€.", copa.campeon_nombre, copa.premio_usuario)
+        if en {
+            format!("{} win the Copa del Rey! Prize: {} M€.", copa.campeon_nombre, copa.premio_usuario)
+        } else {
+            format!("¡{} campeón de la Copa del Rey! Premio: {} M€.", copa.campeon_nombre, copa.premio_usuario)
+        }
+    } else if en {
+        format!("{} win the Copa del Rey in the final against {}.", copa.campeon_nombre, copa.subcampeon_nombre)
     } else {
         format!("{} gana la Copa del Rey en la final contra {}.", copa.campeon_nombre, copa.subcampeon_nombre)
     };
@@ -766,13 +981,19 @@ pub fn cerrar_competiciones(season: &mut Season) {
         Noticia {
             id: "final-copa".to_string(),
             jornada: 38,
-            titulo: "Final de la Copa del Rey".to_string(),
+            titulo: if en { "Copa del Rey final".to_string() } else { "Final de la Copa del Rey".to_string() },
             texto: texto_copa,
         },
     );
     if let Some(ref c) = continental {
         let texto = if c.campeon {
-            format!("¡El equipo gana la {}! Premio: {} M€.", c.competicion, c.premio)
+            if en {
+                format!("The team win the {}! Prize: {} M€.", c.competicion, c.premio)
+            } else {
+                format!("¡El equipo gana la {}! Premio: {} M€.", c.competicion, c.premio)
+            }
+        } else if en {
+            format!("{}: knocked out in {}. Prize: {} M€.", c.competicion, c.eliminado_en, c.premio)
         } else {
             format!("{}: eliminado en {}. Premio: {} M€.", c.competicion, c.eliminado_en, c.premio)
         };
@@ -781,13 +1002,106 @@ pub fn cerrar_competiciones(season: &mut Season) {
             Noticia {
                 id: "continental".to_string(),
                 jornada: 38,
-                titulo: format!("{}", c.competicion),
+                titulo: c.competicion.clone(),
                 texto,
             },
         );
     }
+
+    // Supercopa de España: campeón de Liga, campeón de Copa, 2.º y subcampeón.
+    let tabla = calculate_standings(season);
+    let mut supercopa = crate::temporada::jugar_supercopa(
+        season,
+        &copa.campeon_id,
+        &copa.subcampeon_id,
+        &tabla,
+    );
+    if supercopa.premio_usuario > 0.0 {
+        if let Some(equipo) = season
+            .equipos
+            .iter_mut()
+            .find(|t| t.id == season.equipo_usuario_id)
+        {
+            equipo.presupuesto_fichajes += supercopa.premio_usuario;
+        }
+    }
+    if !supercopa.campeon_nombre.is_empty() {
+        let texto = if supercopa.campeon_usuario {
+            if en {
+                format!("{} win the Supercopa de España! Prize: {} M€.", supercopa.campeon_nombre, supercopa.premio_usuario)
+            } else {
+                format!("¡{} campeón de la Supercopa de España! Premio: {} M€.", supercopa.campeon_nombre, supercopa.premio_usuario)
+            }
+        } else if en {
+            format!("{} win the Supercopa de España.", supercopa.campeon_nombre)
+        } else {
+            format!("{} gana la Supercopa de España.", supercopa.campeon_nombre)
+        };
+        season.noticias.insert(
+            0,
+            Noticia {
+                id: "final-supercopa".to_string(),
+                jornada: 38,
+                titulo: if en { "Supercopa de España".to_string() } else { "Supercopa de España".to_string() },
+                texto,
+            },
+        );
+    }
+
+    // Segunda División simulada: campeón y tres ascensos.
+    let descendidos: Vec<(String, String)> = tabla
+        .iter()
+        .filter(|f| f.posicion >= 18)
+        .map(|f| (f.equipo_id.clone(), f.nombre.clone()))
+        .collect();
+    let segunda = crate::temporada::jugar_segunda(season, &descendidos);
+    let texto_segunda = if en {
+        format!(
+            "{} win Segunda División. Promoted to LaLiga: {}.",
+            segunda.campeon_nombre,
+            segunda.ascendidos_nombres.join(", ")
+        )
+    } else {
+        format!(
+            "{} campeón de Segunda División. Ascienden a LaLiga: {}.",
+            segunda.campeon_nombre,
+            segunda.ascendidos_nombres.join(", ")
+        )
+    };
+    season.noticias.insert(
+        0,
+        Noticia {
+            id: "final-segunda".to_string(),
+            jornada: 38,
+            titulo: if en { "Segunda División final table".to_string() } else { "Final de Segunda División".to_string() },
+            texto: texto_segunda,
+        },
+    );
+
+    // Premios de temporada: Balón de Oro, once ideal, goleador, portero y joven.
+    let premios = crate::temporada::calcular_premios(season);
+    if let Some(ref oro) = premios.balon_oro {
+        let texto = if en {
+            format!("{} ({}) wins the Ballon d'Or with {} goals.", oro.nombre, oro.equipo_nombre, oro.goles)
+        } else {
+            format!("{} ({}) gana el Balón de Oro con {} goles.", oro.nombre, oro.equipo_nombre, oro.goles)
+        };
+        season.noticias.insert(
+            0,
+            Noticia {
+                id: "balon-oro".to_string(),
+                jornada: 38,
+                titulo: if en { "Ballon d'Or".to_string() } else { "Balón de Oro".to_string() },
+                texto,
+            },
+        );
+    }
+
     season.copa = Some(copa);
     season.continental = continental;
+    season.supercopa = Some(supercopa);
+    season.segunda = Some(segunda);
+    season.premios = Some(premios);
 }
 
 #[cfg(test)]

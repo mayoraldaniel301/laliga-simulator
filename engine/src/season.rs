@@ -1,4 +1,4 @@
-use crate::match_engine::{simulate_match_with_morale, MatchEvent, MatchResult};
+use crate::match_engine::{simulate_match_with_context, MatchEvent, MatchResult};
 use crate::models::Team;
 use crate::realism;
 use serde::{Deserialize, Serialize};
@@ -86,6 +86,28 @@ pub struct Season {
     /// Informes de ojeadores con candidatos encontrados.
     #[serde(default)]
     pub ojeos: Vec<crate::academia::InformeOjeo>,
+    /// Idioma de la narrativa del motor: "es" o "en".
+    #[serde(default = "idioma_defecto")]
+    pub idioma: String,
+    /// Ofertas de la IA por jugadores del usuario en la ventana actual.
+    #[serde(default)]
+    pub ofertas: Vec<crate::temporada::OfertaFichaje>,
+    /// Ventana en la que se generaron las últimas ofertas.
+    #[serde(default)]
+    pub ofertas_clave: Option<u32>,
+    /// Resultado de la Supercopa de España.
+    #[serde(default)]
+    pub supercopa: Option<crate::temporada::Supercopa>,
+    /// Resultado de la Segunda División simulada.
+    #[serde(default)]
+    pub segunda: Option<crate::temporada::SegundaDivision>,
+    /// Premios de la temporada (Balón de Oro, once ideal...).
+    #[serde(default)]
+    pub premios: Option<crate::temporada::PremiosTemporada>,
+}
+
+fn idioma_defecto() -> String {
+    "es".to_string()
 }
 
 fn moral_inicial() -> i32 {
@@ -231,6 +253,12 @@ pub fn create_season(equipos: Vec<Team>, semilla_base: u32) -> Season {
         cantera: Vec::new(),
         cesiones: Vec::new(),
         ojeos: Vec::new(),
+        idioma: "es".to_string(),
+        ofertas: Vec::new(),
+        ofertas_clave: None,
+        supercopa: None,
+        segunda: None,
+        premios: None,
     }
 }
 
@@ -339,12 +367,13 @@ pub fn play_matchday(season: &mut Season) {
         } else {
             70
         };
-        let mut resultado = simulate_match_with_morale(
+        let mut resultado = simulate_match_with_context(
             &season.equipos[indice_local],
             &season.equipos[indice_visitante],
             seed,
             moral_local,
             moral_visitante,
+            &season.idioma,
         );
         let lesionados_local = realism::apply_match_updates(
             &mut season.equipos[indice_local],
@@ -375,7 +404,11 @@ pub fn play_matchday(season: &mut Season) {
                         minuto: 70,
                         tipo: "lesion".to_string(),
                         equipo: season.equipos[equipo_idx].nombre.clone(),
-                        texto: format!("{} cae lesionado y no puede seguir. ", j.nombre),
+                        texto: if season.idioma == "en" {
+                            format!("{} goes down injured and cannot continue. ", j.nombre)
+                        } else {
+                            format!("{} cae lesionado y no puede seguir. ", j.nombre)
+                        },
                         jugador_id: j.id.clone(),
                     });
                 }
@@ -412,6 +445,8 @@ pub fn play_matchday(season: &mut Season) {
     }
 
     season.jornada_actual += 1;
+    // Al abrirse la ventana de invierno se generan las ofertas de la IA.
+    crate::temporada::generar_ofertas(season);
 
     if jornada == JORNADA_PROGRESION_MEDIA || jornada == JORNADA_PROGRESION_FINAL {
         realism::aplicar_progresion(

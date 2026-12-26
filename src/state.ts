@@ -49,6 +49,9 @@ export interface AccionesVista {
   seleccionarJugador: (jugadorId: string | null) => void;
   seleccionarJugadorMercado: (jugadorId: string | null) => void;
   comprarJugador: (jugadorId: string) => void;
+  pagarClausula: (jugadorId: string) => void;
+  aceptarOferta: (ofertaId: string) => void;
+  rechazarOferta: (ofertaId: string) => void;
   venderJugador: (jugadorId: string) => void;
   confirmarVenta: (jugadorId: string | null) => void;
   continuarPartida: () => void;

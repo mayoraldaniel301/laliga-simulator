@@ -549,3 +549,104 @@ test("estética: escudos procedurales mejorados, camisetas local/visitante y esc
   expect(visitante).toContain("#111827");
   expect(visitante).toContain("#FEBE10");
 });
+
+test("Fase 4: ofertas recibidas, cláusula, premios, Supercopa y Segunda", async ({
+  page,
+}) => {
+  const errores: string[] = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errores.push(m.text());
+  });
+
+  await page.goto("/");
+  await page.waitForSelector(".equipo-row");
+  await page.locator('.equipo-row[data-equipo-id="rma"]').click();
+  await page.getByRole("button", { name: "Empezar temporada" }).click();
+  await expect(page.locator(".club-hero")).toBeVisible();
+
+  // Insertar una oferta de la IA en la partida guardada y recargar.
+  await page.evaluate(() => {
+    const clave = "laliga-simulator-save-v3";
+    const datos = JSON.parse(localStorage.getItem(clave) as string);
+    const usuario = datos.season.equipos.find(
+      (e: { id: string }) => e.id === "rma",
+    );
+    const minimos: Record<string, number> = { POR: 2, DEF: 6, MED: 6, DEL: 4 };
+    const candidato = usuario.jugadores.find((j: { id: string; posicion: string }) => {
+      const mismo = usuario.jugadores.filter(
+        (x: { posicion: string }) => x.posicion === j.posicion,
+      ).length;
+      return mismo > minimos[j.posicion];
+    });
+    datos.season.ofertas = [
+      {
+        id: "of-test",
+        jugadorId: candidato.id,
+        jugadorNombre: candidato.nombre,
+        equipoId: "bar",
+        equipoNombre: "FC Barcelona",
+        precio: 25,
+        jornada: datos.season.jornadaActual,
+      },
+    ];
+    datos.season.ofertasClave = 1;
+    localStorage.setItem(clave, JSON.stringify(datos));
+  });
+  await page.reload();
+  await page.waitForSelector(".equipo-row");
+  await page.getByRole("button", { name: "Continuar partida" }).click();
+  await expect(page.locator(".club-hero")).toBeVisible();
+
+  // Alerta en el panel y gestión de la oferta desde el mercado.
+  await expect(page.locator(".panel-ofertas")).toBeVisible();
+  await page.getByRole("button", { name: "Ver ofertas en el mercado" }).click();
+  await expect(page.locator(".ofertas-recibidas")).toBeVisible();
+  await expect(page.locator(".ofertas-recibidas")).toContainText("FC Barcelona");
+  const presupuestoAntes = await page.evaluate(() => {
+    const datos = JSON.parse(
+      localStorage.getItem("laliga-simulator-save-v3") as string,
+    );
+    return datos.season.equipos.find((e: { id: string }) => e.id === "rma")
+      .presupuestoFichajes;
+  });
+  await page.locator(".boton-aceptar-oferta").click();
+  await expect(page.locator(".mensaje")).toContainText("Has vendido");
+  const presupuestoDespues = await page.evaluate(() => {
+    const datos = JSON.parse(
+      localStorage.getItem("laliga-simulator-save-v3") as string,
+    );
+    return datos.season.equipos.find((e: { id: string }) => e.id === "rma")
+      .presupuestoFichajes;
+  });
+  expect(presupuestoDespues).toBeGreaterThan(presupuestoAntes);
+  await expect(page.locator(".ofertas-recibidas")).toHaveCount(0);
+
+  // Ficha de mercado con cláusula de rescisión y botón para pagarla.
+  await expect(page.locator(".mercado-item").first()).toBeVisible();
+  await page.locator(".mercado-jugador").first().click();
+  await expect(page.locator(".mercado-clausula")).toContainText(
+    "Cláusula de rescisión",
+  );
+  await expect(page.locator(".boton-clausula")).toBeVisible();
+  await page.getByRole("button", { name: "Volver al mercado" }).click();
+
+  // Fin de temporada: premios, once ideal, Supercopa y Segunda.
+  await page.locator('.nav-button[data-vista="panel"]').click();
+  await page
+    .getByRole("button", { name: "Simular temporada al instante" })
+    .click();
+  await expect(page.locator(".fin-posicion")).toBeVisible();
+  await expect(page.locator(".fin-premios")).toBeVisible();
+  await expect(page.locator(".fin-once-ideal li")).toHaveCount(11);
+  await expect(page.locator(".fin-premios-lista")).toContainText("Balón de Oro");
+  await expect(page.locator(".fin-supercopa")).toBeVisible();
+  await expect(page.locator(".fin-segunda")).toContainText("Ascienden:");
+
+  // La siguiente temporada arranca con los ascendidos de Segunda.
+  await page.getByRole("button", { name: "Empezar nueva temporada" }).click();
+  await expect(page.locator(".club-hero")).toBeVisible();
+  await expect(page.locator("#cabecera-jornada")).toContainText("Jornada 1");
+
+  expect(errores).toEqual([]);
+});
