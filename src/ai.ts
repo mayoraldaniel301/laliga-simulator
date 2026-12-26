@@ -5,6 +5,7 @@
 
 const CLAVE_API = "laliga-simulator-ia-api-key";
 const CLAVE_MODELO = "laliga-simulator-ia-modelo";
+import { idiomaActual } from "./i18n";
 
 export const MODELOS_IA = [
   { id: "gpt-4o-mini", etiqueta: "OpenAI · gpt-4o-mini" },
@@ -60,6 +61,21 @@ export interface DatosCronica {
 
 /** Crónica local (plantilla, sin red). */
 export function cronicaLocal(datos: DatosCronica): string {
+  if (idiomaActual() === "en") {
+    const europe =
+      datos.posicion <= 4
+        ? "The team reached the Champions League and the project looks exciting."
+        : datos.posicion <= 6
+          ? "The team earned a European place and the fans are celebrating."
+          : datos.posicion >= 18
+            ? "It was a very hard season and the club must rebuild from scratch."
+            : "It was a season of transition and the board wants a step forward.";
+    return (
+      `Season ${datos.temporada} for ${datos.equipo}: ${datos.posicion}.º place, ${datos.puntos} points. ` +
+      `${datos.campeon} won the league and ${datos.maximoGoleador} was the top scorer. ` +
+      `Copa del Rey: ${datos.copa || "not played"}. Europe: ${datos.continental || "no European competition"}. ${europe}`
+    );
+  }
   const puesto = `${datos.posicion}.º`;
   const parteEuropa =
     datos.posicion <= 4

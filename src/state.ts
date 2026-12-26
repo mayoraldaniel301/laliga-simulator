@@ -56,6 +56,7 @@ export interface AccionesVista {
   enviarOjeador: (posicion: string, edadMaxima: number, potencialMinimo: number) => void;
   ficharOjeado: (informeId: string, candidatoId: string) => void;
   renovarContrato: (jugadorId: string, salario: number, anos: number) => void;
+  cambiarIdiomaApp: (idioma: "es" | "en") => void;
 }
 
 export function crearEstadoInicial(equipoId: string): AppState {

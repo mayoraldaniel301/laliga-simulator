@@ -326,7 +326,7 @@ function pintarAjustes(contenedor: HTMLElement, acciones: AccionesVista): void {
   }
   selectIdioma.addEventListener("change", () => {
     cambiarIdioma(selectIdioma.value as "es" | "en");
-    acciones.navegar("mas");
+    acciones.cambiarIdiomaApp(selectIdioma.value as "es" | "en");
   });
   idiomaLabel.append(selectIdioma);
   tarjeta.cuerpo.append(idiomaLabel);

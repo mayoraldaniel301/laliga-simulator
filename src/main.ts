@@ -32,7 +32,13 @@ import { cancelarDirecto } from "./views/partido";
 import { pintarPlantilla } from "./views/plantilla";
 import { pintarTabla } from "./views/tabla";
 import { pintarMas, guardarResultadoReto, fechaHoy } from "./views/mas";
-import { idiomaActual, t } from "./i18n";
+import {
+  cambiarIdioma,
+  idiomaActual,
+  observarTraduccion,
+  t,
+  traducirDOM,
+} from "./i18n";
 // Generado por `npm run build:wasm` (wasm-pack) en engine/pkg/.
 import {
   buy_player,
@@ -148,6 +154,9 @@ function mostrarVista(): void {
       break;
   }
 
+  // Traducción al inglés de todo lo pintado (si el idioma es inglés).
+  traducirDOM(document.body);
+
   // En la pantalla de inicio no se roba el foco: el primer Tab debe llegar
   // al enlace «Saltar al contenido» (accesibilidad con teclado).
   if (estado.season) {
@@ -216,7 +225,7 @@ async function ejecutarSimulacion(
     const { season, ms } = await tarea();
     estado.season = JSON.parse(season) as Season;
     estado.ultimaSimulacionMs = Math.round(ms);
-    guardarPartida(estado.equipoId, estado.season);
+    guardarPartida(estado.equipoId, estado.season, idiomaActual());
   } catch (error) {
     avisar(
       error instanceof Error
@@ -255,7 +264,7 @@ const acciones: AccionesVista = {
         estado.paginaMercado = 0;
         estado.ultimaSimulacionMs = null;
         estado.vista = "panel";
-        guardarPartida(equipoId, estado.season);
+        guardarPartida(equipoId, estado.season, idiomaActual());
       } catch (error) {
         avisar(
           error instanceof Error
@@ -343,7 +352,7 @@ const acciones: AccionesVista = {
     ) as TransferResult;
     if (resultado.ok && resultado.season) {
       estado.season = resultado.season;
-      guardarPartida(estado.equipoId, estado.season);
+      guardarPartida(estado.equipoId, estado.season, idiomaActual());
       estado.jugadorMercadoId = null;
       avisar(
         `Fichaje completado` +
@@ -370,7 +379,7 @@ const acciones: AccionesVista = {
     estado.ventaPendienteId = null;
     if (resultado.ok && resultado.season) {
       estado.season = resultado.season;
-      guardarPartida(estado.equipoId, estado.season);
+      guardarPartida(estado.equipoId, estado.season, idiomaActual());
       if (estado.jugadorId === jugadorId) {
         estado.jugadorId = null;
       }
@@ -402,6 +411,7 @@ const acciones: AccionesVista = {
       estado.season.equipoUsuarioId = datos.equipoId;
     }
     estado.season = conCantera(estado.season);
+    cambiarIdioma(datos.idioma);
     estado.jugadorId = null;
     estado.jugadorMercadoId = null;
     estado.ventaPendienteId = null;
@@ -430,7 +440,7 @@ const acciones: AccionesVista = {
     if (!estado.season) {
       return;
     }
-    const guardada = guardarPartida(estado.equipoId, estado.season);
+    const guardada = guardarPartida(estado.equipoId, estado.season, idiomaActual());
     estado.mensaje = guardada
       ? "Partida guardada."
       : "No se pudo guardar: el almacenamiento no está disponible o está lleno.";
@@ -440,7 +450,11 @@ const acciones: AccionesVista = {
     if (!estado.season) {
       return;
     }
-    const texto = exportarPartidaTexto(estado.equipoId, estado.season);
+    const texto = exportarPartidaTexto(
+      estado.equipoId,
+      estado.season,
+      idiomaActual(),
+    );
     const blob = new Blob([texto], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const enlace = document.createElement("a");
@@ -458,12 +472,13 @@ const acciones: AccionesVista = {
         const datos = importarPartida(texto);
         estado.equipoId = datos.equipoId;
         estado.season = conCantera(datos.season);
+        cambiarIdioma(datos.idioma);
         estado.jugadorId = null;
         estado.jugadorMercadoId = null;
         estado.ventaPendienteId = null;
         estado.paginaMercado = 0;
         estado.mensaje = "Partida importada correctamente.";
-        guardarPartida(estado.equipoId, estado.season);
+        guardarPartida(estado.equipoId, estado.season, idiomaActual());
         estado.vista =
           estado.season.jornadaActual > TOTAL_JORNADAS
             ? "fin-temporada"
@@ -507,7 +522,7 @@ const acciones: AccionesVista = {
     estado.season = JSON.parse(
       set_tactics(JSON.stringify(estado.season), formacion, estilo),
     ) as Season;
-    guardarPartida(estado.equipoId, estado.season);
+    guardarPartida(estado.equipoId, estado.season, idiomaActual());
     avisar(`Táctica actualizada: ${formacion} · ${estilo}.`);
     mostrarVista();
   },
@@ -518,7 +533,7 @@ const acciones: AccionesVista = {
     estado.season = JSON.parse(
       resolve_decision(JSON.stringify(estado.season), opcionId),
     ) as Season;
-    guardarPartida(estado.equipoId, estado.season);
+    guardarPartida(estado.equipoId, estado.season, idiomaActual());
     avisar("Decisión tomada. Mira la consecuencia en Noticias.");
     mostrarVista();
   },
@@ -531,7 +546,7 @@ const acciones: AccionesVista = {
     ) as ResultadoAcademia;
     if (resultado.ok && resultado.season) {
       estado.season = resultado.season;
-      guardarPartida(estado.equipoId, estado.season);
+      guardarPartida(estado.equipoId, estado.season, idiomaActual());
       avisar("El canterano sube al primer equipo.");
     } else {
       avisar(resultado.error ?? "No se pudo subir al canterano.");
@@ -551,7 +566,7 @@ const acciones: AccionesVista = {
     ) as ResultadoAcademia;
     if (resultado.ok && resultado.season) {
       estado.season = resultado.season;
-      guardarPartida(estado.equipoId, estado.season);
+      guardarPartida(estado.equipoId, estado.season, idiomaActual());
       if (estado.jugadorId === jugadorId) {
         estado.jugadorId = null;
       }
@@ -570,7 +585,7 @@ const acciones: AccionesVista = {
     ) as ResultadoAcademia;
     if (resultado.ok && resultado.season) {
       estado.season = resultado.season;
-      guardarPartida(estado.equipoId, estado.season);
+      guardarPartida(estado.equipoId, estado.season, idiomaActual());
       const informe = estado.season.ojeos?.[0];
       avisar(
         `Informe recibido: ${informe?.candidatos.length ?? 0} candidatos · acierto ${informe?.aciertoPct ?? 0} %.`,
@@ -589,7 +604,7 @@ const acciones: AccionesVista = {
     ) as ResultadoAcademia;
     if (resultado.ok && resultado.season) {
       estado.season = resultado.season;
-      guardarPartida(estado.equipoId, estado.season);
+      guardarPartida(estado.equipoId, estado.season, idiomaActual());
       avisar(
         estado.season.noticias?.[0]?.texto ?? "Fichaje cerrado.",
       );
@@ -607,9 +622,16 @@ const acciones: AccionesVista = {
     ) as ResultadoRenovacion;
     if (resultado.ok && resultado.season) {
       estado.season = resultado.season;
-      guardarPartida(estado.equipoId, estado.season);
+      guardarPartida(estado.equipoId, estado.season, idiomaActual());
     }
     avisar(resultado.mensaje);
+    mostrarVista();
+  },
+  cambiarIdiomaApp: (idioma) => {
+    cambiarIdioma(idioma);
+    if (estado.season) {
+      guardarPartida(estado.equipoId, estado.season, idiomaActual());
+    }
     mostrarVista();
   },
   empezarRetoDiario: (equipoId, seed) => {
@@ -638,7 +660,7 @@ const acciones: AccionesVista = {
         avisar(
           `Reto diario iniciado con la semilla ${seed}. Simula la temporada para entrar en el ranking.`,
         );
-        guardarPartida(equipoId, estado.season);
+        guardarPartida(equipoId, estado.season, idiomaActual());
       } finally {
         estado.ocupado = false;
         mostrarVista();
@@ -683,4 +705,6 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
   }
 }
 
+observarTraduccion();
+document.documentElement.lang = idiomaActual();
 mostrarVista();

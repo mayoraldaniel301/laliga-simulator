@@ -1,9 +1,36 @@
 // Sistema de traducciones: español por defecto e inglés.
-// El idioma se guarda solo en el navegador (localStorage).
+// El idioma se guarda en localStorage y dentro de la partida guardada.
+// Todas las pantallas se traducen en el DOM con un diccionario exacto y
+// reglas para los textos con números (jornadas, salarios, etc.).
 export type Idioma = "es" | "en";
 
 const CLAVE_IDIOMA = "laliga-simulator-idioma";
 
+function idiomaInicial(): Idioma {
+  try {
+    return window.localStorage.getItem(CLAVE_IDIOMA) === "en" ? "en" : "es";
+  } catch {
+    return "es";
+  }
+}
+
+let idiomaActivo: Idioma = idiomaInicial();
+
+export function idiomaActual(): Idioma {
+  return idiomaActivo;
+}
+
+export function cambiarIdioma(idioma: Idioma): void {
+  idiomaActivo = idioma;
+  try {
+    window.localStorage.setItem(CLAVE_IDIOMA, idioma);
+  } catch {
+    // Sin almacenamiento: el idioma queda solo para esta sesión.
+  }
+  document.documentElement.lang = idioma;
+}
+
+/** Claves usadas por la navegación y la vista Más. */
 const TEXTOS: Record<string, { es: string; en: string }> = {
   "nav.panel": { es: "Panel", en: "Home" },
   "nav.plantilla": { es: "Plantilla", en: "Squad" },
@@ -13,10 +40,6 @@ const TEXTOS: Record<string, { es: string; en: string }> = {
   "nav.historial": { es: "Historial", en: "History" },
   "nav.mas": { es: "Más", en: "More" },
   "accion.simular": { es: "Simular jornada", en: "Play matchday" },
-  "inicio.titulo": { es: "Elige tu equipo", en: "Choose your team" },
-  "inicio.empezar": { es: "Empezar temporada", en: "Start season" },
-  "inicio.continuar": { es: "Continuar partida", en: "Continue game" },
-  "inicio.nueva": { es: "Nueva partida", en: "New game" },
   "mas.titulo": { es: "Más", en: "More" },
   "mas.competiciones": { es: "Competiciones", en: "Competitions" },
   "mas.palmares": { es: "Palmarés y logros", en: "Honours and achievements" },
@@ -26,31 +49,442 @@ const TEXTOS: Record<string, { es: string; en: string }> = {
   "mas.noticias": { es: "Noticias y rumores", en: "News and rumours" },
 };
 
-export function idiomaActual(): Idioma {
-  try {
-    const guardado = window.localStorage.getItem(CLAVE_IDIOMA);
-    return guardado === "en" ? "en" : "es";
-  } catch {
-    return "es";
-  }
-}
+/** Diccionario exacto español → inglés de todos los textos de pantalla. */
+const ES_EN: Record<string, string> = {
+  // index.html y navegación
+  "Saltar al contenido": "Skip to content",
+  Principal: "Main",
+  "Historial de temporadas": "Season history",
+  "Simular jornada": "Play matchday",
+  "Cargando motor WASM…": "Loading WASM engine…",
+  "Temporada 2026/27": "2026/27 season",
+  Inicio: "Home",
+  "Inicio › Panel": "Home › Home",
+  "Inicio › Plantilla": "Home › Squad",
+  "Inicio › Mercado": "Home › Market",
+  "Inicio › Tabla": "Home › Table",
+  "Inicio › Calendario": "Home › Fixtures",
+  "Inicio › Historial": "Home › History",
+  "Inicio › Fin de temporada": "Home › End of season",
+  "Inicio › Panel › Partido": "Home › Home › Match",
+  "Inicio › Más": "Home › More",
+  "Temporada terminada": "Season finished",
+  // Inicio
+  "Elige tu equipo": "Choose your team",
+  "Paso 1 · Elige tu club": "Step 1 · Choose your club",
+  "Serás el presidente y el entrenador. Elige un club para empezar.":
+    "You are the chairman and the manager. Choose a club to start.",
+  "Tienes una partida guardada": "You have a saved game",
+  "Continuar partida": "Continue game",
+  "Nueva partida": "New game",
+  "Sí, borrar la guardada y empezar de cero":
+    "Yes, delete the save and start over",
+  Cancelar: "Cancel",
+  Nivel: "Level",
+  Semilla: "Seed",
+  "Empezar temporada": "Start season",
+  // Cabecera
+  "Nivel general": "Overall level",
+  Presupuesto: "Budget",
+  "Masa salarial": "Wage bill",
+  "Tope salarial": "Wage cap",
+  Jugadores: "Players",
+  Puntos: "Points",
+  // Panel
+  "Directiva y finanzas": "Board and finances",
+  "Próximo partido": "Next match",
+  "En casa": "Home",
+  "Fuera de casa": "Away",
+  "Últimos resultados": "Latest results",
+  "Todavía no has jugado ningún partido.": "You have not played any match yet.",
+  "Simulando…": "Simulating…",
+  "Simular temporada al instante": "Simulate season instantly",
+  "Simulando en segundo plano…": "Simulating in the background…",
+  "Parte médico": "Medical report",
+  "Sin lesionados. Plantilla disponible al completo.":
+    "No injuries. Full squad available.",
+  jornada: "matchday",
+  jornadas: "matchdays",
+  "Noticias y rumores": "News and rumours",
+  "Sin noticias por ahora. Juega jornadas para ver titulares.":
+    "No news yet. Play matchdays to see headlines.",
+  "Ver resumen de temporada": "View season summary",
+  Partida: "Game",
+  "Guardar ahora": "Save now",
+  Exportar: "Export",
+  "Importar partida": "Import game",
+  "Importar partida desde un archivo JSON": "Import game from a JSON file",
+  "¿Seguro? Sí, empezar de cero": "Are you sure? Yes, start over",
+  Clasificación: "Table",
+  // Partido
+  "Resultado de la jornada": "Matchday result",
+  "Sin goles": "No goals",
+  "Lesiones nuevas en tu equipo": "New injuries in your team",
+  "Resto de resultados": "Other results",
+  "Descargar ficha (PNG)": "Download card (PNG)",
+  "Ver panel": "View home",
+  "Partido en directo · minuto a minuto": "Live match · minute by minute",
+  "Velocidad:": "Speed:",
+  "Narración del partido": "Match commentary",
+  "Saltar al final": "Skip to the end",
+  // Fin de temporada
+  "Fin de temporada": "End of season",
+  "Tu posición": "Your position",
+  "Goles a favor": "Goals for",
+  "Goles en contra": "Goals against",
+  Diferencia: "Goal difference",
+  "Presupuesto final": "Final budget",
+  Premio: "Prize money",
+  Objetivo: "Target",
+  "Objetivo cumplido": "Target met",
+  Sí: "Yes",
+  No: "No",
+  "Confianza directiva": "Board confidence",
+  Taquilla: "Gate receipts",
+  Patrocinio: "Sponsorship",
+  "Derechos de TV": "TV rights",
+  Salarios: "Wages",
+  "Crónica de la temporada": "Season report",
+  "Generar crónica": "Generate report",
+  "Redactando…": "Writing…",
+  "Crónica generada con IA": "Report generated with AI",
+  "Crónica local (añade tu clave IA en Más → Ajustes)":
+    "Local report (add your AI key in More → Settings)",
+  "Máximo goleador": "Top scorer",
+  "Empezar nueva temporada": "Start new season",
+  "Descargar resumen (PNG)": "Download summary (PNG)",
+  "Ver historial": "View history",
+  // Plantilla
+  "Volver a la plantilla": "Back to squad",
+  Táctica: "Tactics",
+  Formación: "Formation",
+  "Ataque por bandas": "Wing attack",
+  "Dos puntas": "Two strikers",
+  "Dominio del medio": "Midfield control",
+  "Doble pivote": "Double pivot",
+  "Estilo de juego": "Playing style",
+  Equilibrado: "Balanced",
+  "Presión alta": "High pressing",
+  Posesión: "Possession",
+  Contraataque: "Counter-attack",
+  "Sin cambios tácticos": "No tactical changes",
+  "Más goles a favor y en contra": "More goals for and against",
+  "Menos ocasiones del rival": "Fewer chances for the rival",
+  "Mejor fuera de casa": "Better away from home",
+  "Campo con los once titulares": "Pitch with the starting eleven",
+  Banquillo: "Bench",
+  Suplente: "Substitute",
+  Titular: "Starter",
+  Cantera: "Academy",
+  "No quedan canteranos por subir esta temporada.":
+    "No academy players left to promote this season.",
+  "Subir al primer equipo": "Promote to first team",
+  Cedidos: "Loaned out",
+  "vuelve al final de temporada": "returns at the end of the season",
+  Ojeadores: "Scouts",
+  Posición: "Position",
+  Delantero: "Forward",
+  Medio: "Midfielder",
+  Defensa: "Defender",
+  Portero: "Goalkeeper",
+  "Edad máxima": "Maximum age",
+  "Potencial mínimo": "Minimum potential",
+  "Enviar ojeador (2 M€)": "Send scout (€2M)",
+  "Sin informes. Un ojeador cuesta 2 M€ y tiene un porcentaje de acierto: si falla, el jugador llega peor de lo anunciado.":
+    "No reports. A scout costs €2M and has an accuracy rate: if he is wrong, the player arrives worse than advertised.",
+  Jugador: "Player",
+  Edad: "Age",
+  Val: "Ovr",
+  Forma: "Form",
+  "Cansanc.": "Fatigue",
+  Valor: "Value",
+  Porteros: "Goalkeepers",
+  Defensas: "Defenders",
+  Medios: "Midfielders",
+  Delanteros: "Forwards",
+  "Quiere salir": "Wants to leave",
+  Capitán: "Captain",
+  Vender: "Sell",
+  "Sí, vender": "Yes, sell",
+  "Renovar contrato": "Renew contract",
+  "Salario anual (M€)": "Annual wage (€M)",
+  "Duración (años)": "Length (years)",
+  "Ofrecer renovación": "Offer renewal",
+  Estado: "Condition",
+  Cansancio: "Fatigue",
+  "Ceder hasta final de temporada": "Loan out until the end of the season",
+  Ritmo: "Pace",
+  Tiro: "Shooting",
+  Pase: "Passing",
+  Regate: "Dribbling",
+  Físico: "Physical",
+  Valoración: "Rating",
+  // Mercado
+  "Volver al mercado": "Back to market",
+  "Ese jugador ya no está en el mercado.": "That player is no longer on the market.",
+  "Comparación con tu equipo": "Comparison with your team",
+  "No tienes ningún jugador en esa posición.": "You have no player in that position.",
+  Mercado: "Market",
+  "Tu situación": "Your situation",
+  "Ventana de fichajes abierta": "Transfer window open",
+  "Ventana de fichajes cerrada": "Transfer window closed",
+  "Buscar por nombre…": "Search by name…",
+  "Buscar por nombre": "Search by name",
+  "Filtrar por posición": "Filter by position",
+  Todas: "All",
+  "Valoración mín.": "Min. rating",
+  "Valoración máx.": "Max. rating",
+  "Edad máx.": "Max. age",
+  "Precio máx. (M€)": "Max. price (€M)",
+  Buscar: "Search",
+  Anterior: "Previous",
+  Siguiente: "Next",
+  "Ningún jugador cumple esos filtros.": "No player matches those filters.",
+  Fichar: "Sign",
+  año: "year",
+  años: "years",
+  // Tabla
+  "Tras 0 jornadas": "After 0 matchdays",
+  Champions: "Champions",
+  "Europa League": "Europa League",
+  "Conference League": "Conference League",
+  Descenso: "Relegation",
+  Equipo: "Team",
+  "Partidos jugados": "Matches played",
+  "Partidos ganados": "Matches won",
+  "Partidos empatados": "Matches drawn",
+  "Partidos perdidos": "Matches lost",
+  "Diferencia de goles": "Goal difference",
+  Pts: "Pts",
+  // Calendario
+  Calendario: "Fixtures",
+  Actual: "Current",
+  // Historial
+  Historial: "History",
+  "Todavía no has terminado ninguna temporada. Tu historial aparecerá aquí.":
+    "You have not finished a season yet. Your history will appear here.",
+  // Más
+  "La Copa del Rey y las competiciones europeas se juegan al terminar la liga (jornada 38).":
+    "The Copa del Rey and European competitions are played after the league ends (matchday 38).",
+  "Premio europeo:": "European prize:",
+  "Sala de trofeos": "Trophy room",
+  "Aún no has ganado títulos. La primera copa está por llegar.":
+    "You have not won any titles yet. The first trophy is on its way.",
+  Logros: "Achievements",
+  "Récords históricos": "All-time records",
+  "Jugador A": "Player A",
+  "Jugador B": "Player B",
+  Atributo: "Attribute",
+  "Equipo para el reto diario": "Team for the daily challenge",
+  "Empezar reto diario": "Start daily challenge",
+  "Ranking local": "Local ranking",
+  "Aún no hay resultados del reto de hoy.": "No results for today's challenge yet.",
+  Idioma: "Language",
+  "Asistente IA (opcional)": "AI assistant (optional)",
+  "Sin clave se usan crónicas locales con plantillas. Si pegas tu propia clave de API, se guarda solo en este navegador y se usa para generar crónicas. Nunca se incluye en el código ni se envía a nuestros servidores.":
+    "Without a key, local template reports are used. If you paste your own API key, it is stored only in this browser and used to generate reports. It is never included in the code or sent to our servers.",
+  "Clave de API (solo en tu navegador)": "API key (browser only)",
+  Modelo: "Model",
+  "Guardar ajustes de IA": "Save AI settings",
+  "Clave borrada. Se usarán las crónicas locales.":
+    "Key deleted. Local reports will be used.",
+  "Clave guardada solo en este navegador.": "Key saved in this browser only.",
+  "Sin noticias todavía.": "No news yet.",
+  // Logros
+  "Campeón de LaLiga": "LaLiga champion",
+  "Clasificado para la Champions": "Qualified for the Champions League",
+  "Temporada de 90 o más puntos": "90 points or more in a season",
+  "Tres temporadas al frente del club": "Three seasons at the club",
+  "Campeón de la Copa del Rey": "Copa del Rey winner",
+  "Campeón de Europa": "European champion",
+  // Objetivos del motor (texto corto)
+  "Ganar LaLiga": "Win LaLiga",
+  "Clasificarse para la Champions": "Qualify for the Champions League",
+  "Entrar en Europa": "Reach Europe",
+  "Terminar en la mitad alta": "Finish in the top half",
+  "Evitar el descenso": "Avoid relegation",
+  "Ronda previa": "Preliminary round",
+  "Octavos de final": "Round of 16",
+  "Cuartos de final": "Quarter-finals",
+  Semifinal: "Semi-final",
+  Final: "Final",
+};
 
-export function cambiarIdioma(idioma: Idioma): void {
-  try {
-    window.localStorage.setItem(CLAVE_IDIOMA, idioma);
-  } catch {
-    // Sin almacenamiento: el idioma queda solo para esta sesión.
+/** Reglas para textos con números o nombres insertados. */
+const REGLAS: Array<[RegExp, string]> = [
+  [/^Nivel (\d+)$/, "Level $1"],
+  [/^Jornada (\d+) de 38$/, "Matchday $1 of 38"],
+  [/^Jornada (\d+)$/, "Matchday $1"],
+  [/^Elegir (.+)$/, "Choose $1"],
+  [/^Plantilla de (.+)$/, "Squad of $1"],
+  [/^Temporada (\d+)$/, "Season $1"],
+  [/^Campeón de (.+)$/, "$1 champion"],
+  [/^Ver la ficha de (.+)$/, "View $1's profile"],
+  [/^Fichar a (.+)$/, "Sign $1"],
+  [/^Fichar por (.+)$/, "Sign for $1"],
+  [/^Fichar \((.+)\)$/, "Sign ($1)"],
+  [/^Subir a (.+) al primer equipo$/, "Promote $1 to the first team"],
+  [/^Once titular · (.+)$/, "Starting eleven · $1"],
+  [/^Lesionado (\d+)$/, "Injured $1"],
+  [/^(\d+) jornada$/, "$1 matchday"],
+  [/^(\d+) jornadas$/, "$1 matchdays"],
+  [/^(\d+) año$/, "$1 year"],
+  [/^(\d+) años$/, "$1 years"],
+  [/^(\d+) [aA]ños$/, "$1 years"],
+  [/^(\d+) año\(s\)$/, "$1 year(s)"],
+  [/^(\d+)\.º$/, "$1"],
+  [/^(\d+) años$/, "$1 years"],
+  [/^(\d+) años ·?/, "$1 years ·"],
+  [/^(\d+) años$/, "$1 years"],
+  [/^Valoración mín\.$/, "Min. rating"],
+  [/^(\d+) años$/, "$1 years"],
+  [/^Página (\d+) de (\d+) · (\d+) jugadores$/, "Page $1 of $2 · $3 players"],
+  [/^Tras (\d+) jornadas$/, "After $1 matchdays"],
+  [/^(\d+)\.º · (\d+) pts · (.+)$/, "$1 · $2 pts · $3"],
+  [/^T(\d+)$/, "S$1"],
+  [/^Última simulación: (\d+) ms\.$/, "Last simulation: $1 ms."],
+  [/^Simular jornada (\d+)$/, "Play matchday $1"],
+  [/^Jornada (\d+) · En casa$/, "Matchday $1 · Home"],
+  [/^Jornada (\d+) · Fuera de casa$/, "Matchday $1 · Away"],
+  [/^Efecto: (.+)$/, "Effect: $1"],
+  [/^ · (\d+) % de éxito$/, " · $1% success"],
+  [/^(\d+) % de éxito$/, "$1% success"],
+  [/^Temporada (\d+) · Objetivo: (.+) \(cumplido\)$/, "Season $1 · Target: $2 (met)"],
+  [/^Temporada (\d+) · Objetivo: (.+) \(en juego\)$/, "Season $1 · Target: $2 (in progress)"],
+  [/^Objetivo: (.+) · Confianza de la directiva: (\d+)\/100 · Moral: (\d+)\/100$/, "Target: $1 · Board confidence: $2/100 · Morale: $3/100"],
+  [/^Confianza: (\d+)\/100 · Moral: (\d+)\/100$/, "Confidence: $1/100 · Morale: $2/100"],
+  [/^Ingresos estimados: taquilla (.+) · patrocinio (.+) · TV (.+) · salarios (.+)$/, "Estimated income: gate $1 · sponsorship $2 · TV $3 · wages $4"],
+  [/^Muy cansados: (.+)$/, "Very tired: $1"],
+  [/^Quieren salir por la baja moral: (.+)$/, "Want to leave due to low morale: $1"],
+  [/^Lesionado: le quedan (\d+) jornada$/, "Injured: $1 matchday left"],
+  [/^Lesionado: le quedan (\d+) jornadas$/, "Injured: $1 matchdays left"],
+  [/^Valor de mercado: (.+) · Salario: (.+)\/año · Contrato: (\d+) años$/, "Market value: $1 · Wage: $2/year · Contract: $3 years"],
+  [/^Contrato: (\d+) años$/, "Contract: $1 years"],
+  [/^Contrato: (\d+) año$/, "Contract: $1 year"],
+  [/^Precio: (.+) · Salario: (.+)\/año · Contrato: (\d+) años$/, "Price: $1 · Wage: $2/year · Contract: $3 years"],
+  [/^(.+)\/año$/, "$1/season"],
+  [/^(.+) · (\d+) años$/, "$1 · $2 years"],
+  [/^(.+) · (POR|DEF|MED|DEL) · (\d+) años · Valoración (\d+)$/, "$1 · $2 · $3 years · Rating $4"],
+  [/^(.+) · (POR|DEF|MED|DEL) · (\d+) años · Val (\d+) · Potencial (\d+)$/, "$1 · $2 · $3 years · Ovr $4 · Potential $5"],
+  [/^(.+) · (POR|DEF|MED|DEL) · (\d+) años · Val (\d+) · Potencial (\d+) · (.+)$/, "$1 · $2 · $3 years · Ovr $4 · Potential $5 · $6"],
+  [/^(.+) \(([^)]+), (\d+) años\) → (.+) · vuelve al final de temporada · (.+)$/, "$1 ($2, $3 years) → $4 · returns at the end of the season · $5"],
+  [/^Último informe: (POR|DEF|MED|DEL) · hasta (\d+) años · Acierto del ojeador: (\d+) %\.$/, "Latest report: $1 · up to $2 years · Scout accuracy: $3%."],
+  [/^Presupuesto: (.+) · Masa salarial: (.+) \/ tope (.+) · Plantilla: (\d+) jugadores$/, "Budget: $1 · Wage bill: $2 / cap $3 · Squad: $4 players"],
+  [/^Valoración: (\d+) vs (\d+) \(([+-]?\d+)\)$/, "Rating: $1 vs $2 ($3)"],
+  [/^(.+): (\d+) vs (\d+) \(([+-]?\d+)\)$/, "$1: $2 vs $3 ($4)"],
+  [/^Comparación con (.+)$/, "Comparison with $1"],
+  [/^¿Seguro que quieres vender a (.+)\?$/, "Are you sure you want to sell $1?"],
+  [/^Reto de hoy \((.+)\): todos juegan con la semilla fija (\d+)\. Elige tu equipo y compárate con otros jugadores en este navegador\.$/, "Today's challenge ($1): everyone plays with fixed seed $2. Pick your team and compare with other players in this browser."],
+  [/^(\d+)\. (.+) · (\d+)\.º · (\d+) pts$/, "$1. $2 · $3 · $4 pts"],
+  [/^Temporadas completadas: (\d+) · Mejor posición: (\d+)\.º · Máximo de puntos: (\d+)\.$/, "Seasons completed: $1 · Best position: $2 · Most points: $3."],
+  [/^(\d+)\.º · (\d+) pts · (\d+)-(\d+)$/, "$1 · $2 pts · $3-$4"],
+  [/^Campeón: (.+) · Máx\. goleador: (.+) \((\d+)\)$/, "Champion: $1 · Top scorer: $2 ($3)"],
+  [/^Evolución de tu posición: (.+)$/, "Your position over time: $1"],
+  [/^(.+) contra (.+), jornada (\d+)$/, "$1 vs $2, matchday $3"],
+  [/^(\d+): (.+)$/, "$1: $2"],
+  [/^Final de temporada$/, "End of season"],
+  [/^Temporada (\d+)$/, "Season $1"],
+];
+
+/** Traduce un texto exacto o por regla; si no hay traducción lo deja igual. */
+export function tr(texto: string, idioma: Idioma = idiomaActivo): string {
+  if (idioma !== "en") {
+    return texto;
   }
-  document.documentElement.lang = idioma;
+  const directo = ES_EN[texto];
+  if (directo !== undefined) {
+    return directo;
+  }
+  for (const [patron, reemplazo] of REGLAS) {
+    if (patron.test(texto)) {
+      return texto.replace(patron, reemplazo);
+    }
+  }
+  return texto;
 }
 
 /** Devuelve el texto traducido; `clave` es la clave del diccionario. */
 export function t(clave: string, textoEspanol?: string): string {
   const entrada = TEXTOS[clave];
-  if (!entrada) {
-    return textoEspanol ?? clave;
+  if (entrada) {
+    return idiomaActivo === "en" ? entrada.en : entrada.es;
   }
-  return idiomaActual() === "en" ? entrada.en : entrada.es;
+  return tr(textoEspanol ?? clave);
+}
+
+const ATRIBUTOS_TRADUCIR = ["aria-label", "title", "placeholder", "alt"];
+
+function traducirNodoTexto(nodo: Text): void {
+  const valor = nodo.nodeValue;
+  if (!valor) return;
+  const recortado = valor.trim();
+  if (recortado === "") return;
+  const traducido = tr(recortado);
+  if (traducido !== recortado) {
+    nodo.nodeValue = valor.replace(recortado, traducido);
+  }
+}
+
+/** Traduce todos los textos y atributos visibles dentro de un nodo. */
+export function traducirDOM(raiz: Node): void {
+  if (idiomaActivo !== "en") {
+    return;
+  }
+  const recorrer = (nodo: Node): void => {
+    if (nodo.nodeType === Node.TEXT_NODE) {
+      traducirNodoTexto(nodo as Text);
+      return;
+    }
+    if (nodo.nodeType !== Node.ELEMENT_NODE) {
+      return;
+    }
+    const elemento = nodo as Element;
+    const etiqueta = elemento.tagName;
+    if (etiqueta === "SCRIPT" || etiqueta === "STYLE") {
+      return;
+    }
+    for (const atributo of ATRIBUTOS_TRADUCIR) {
+      const valor = elemento.getAttribute(atributo);
+      if (valor) {
+        const traducido = tr(valor);
+        if (traducido !== valor) {
+          elemento.setAttribute(atributo, traducido);
+        }
+      }
+    }
+    for (const hijo of Array.from(elemento.childNodes)) {
+      recorrer(hijo);
+    }
+  };
+  recorrer(raiz);
+}
+
+let observador: MutationObserver | null = null;
+
+/** Observa cambios del DOM para traducir textos nuevos (directo, avisos…). */
+export function observarTraduccion(): void {
+  if (observador || typeof MutationObserver === "undefined") {
+    return;
+  }
+  observador = new MutationObserver((cambios) => {
+    if (idiomaActivo !== "en") {
+      return;
+    }
+    for (const cambio of cambios) {
+      if (cambio.type === "characterData" && cambio.target.nodeType === Node.TEXT_NODE) {
+        traducirNodoTexto(cambio.target as Text);
+      } else {
+        for (const nodo of Array.from(cambio.addedNodes)) {
+          traducirDOM(nodo);
+        }
+      }
+    }
+  });
+  observador.observe(document.body, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+  });
 }
 
 export const IDIOMAS: Array<{ id: Idioma; etiqueta: string }> = [

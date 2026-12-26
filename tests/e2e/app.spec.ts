@@ -261,18 +261,22 @@ test("una partida antigua (versión 1) sigue cargando tras migrar", async ({
 }) => {
   await empezarPartida(page);
   await page.evaluate(() => {
-    const nueva = localStorage.getItem("laliga-simulator-save-v2");
+    const nueva = localStorage.getItem("laliga-simulator-save-v3");
     if (!nueva) throw new Error("sin guardado");
     const datos = JSON.parse(nueva);
     datos.version = 1;
+    delete datos.idioma;
     delete datos.season.moral;
     delete datos.season.noticias;
     delete datos.season.tacticas;
+    delete datos.season.cantera;
+    delete datos.season.cesiones;
+    delete datos.season.ojeos;
     for (const equipo of datos.season.equipos) {
       delete equipo.formacion;
       delete equipo.estilo;
     }
-    localStorage.removeItem("laliga-simulator-save-v2");
+    localStorage.removeItem("laliga-simulator-save-v3");
     localStorage.setItem("laliga-simulator-save-v1", JSON.stringify(datos));
   });
   await page.reload();
@@ -361,4 +365,80 @@ test("renovaciones: oferta alta aceptada y oferta baja rechazada", async ({
   await page.locator('.nav-button[data-vista="plantilla"]').click();
   await page.locator(".plantilla-nombre").first().click();
   await expect(page.locator(".jugador-extra")).toContainText("Contrato: 4 años");
+});
+
+test("inglés: todas las pantallas traducidas y el idioma se guarda en la partida", async ({
+  page,
+}) => {
+  await empezarPartida(page);
+  await page.locator('.nav-button[data-vista="mas"]').click();
+  await page.locator("#ajuste-idioma").selectOption("en");
+
+  // Navegación y títulos de todas las pantallas en inglés.
+  const nav = await page.locator(".nav-button span").allInnerTexts();
+  expect(nav).toEqual(["Home", "Squad", "Market", "Table", "Fixtures", "History", "More"]);
+  await expect(page.getByRole("heading", { name: "More", exact: true })).toBeVisible();
+  await expect(page.locator(".club-hero")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Competitions" })).toBeVisible();
+  await expect(page.getByText("Competitions", { exact: true })).toBeVisible();
+
+  await page.locator('.nav-button[data-vista="panel"]').click();
+  await expect(page.getByRole("heading", { name: "Board and finances" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Simulate season instantly/ })).toBeVisible();
+  await expect(page.getByText("Next match", { exact: true })).toBeVisible();
+
+  await page.locator('.nav-button[data-vista="plantilla"]').click();
+  await expect(page.getByRole("heading", { name: /Squad of/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tactics" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Academy" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Scouts" })).toBeVisible();
+
+  await page.locator('.nav-button[data-vista="mercado"]').click();
+  await expect(page.getByRole("heading", { name: "Market" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Previous" })).toBeVisible();
+  await expect(page.getByText("Transfer window open", { exact: true })).toBeVisible();
+
+  await page.locator('.nav-button[data-vista="tabla"]').click();
+  await expect(page.getByRole("heading", { name: "Table" })).toBeVisible();
+  await expect(page.locator("th").first()).toHaveText("#");
+
+  await page.locator('.nav-button[data-vista="calendario"]').click();
+  await expect(page.getByRole("heading", { name: "Fixtures" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Matchday 1\b/ })).toBeVisible();
+
+  await page.locator('.nav-button[data-vista="historial"]').click();
+  await expect(page.getByRole("heading", { name: "History" })).toBeVisible();
+  await expect(page.getByText(/You have not finished a season yet/)).toBeVisible();
+
+  // Simular jornada en inglés: mensajes dinámicos y directo traducidos.
+  await page.locator('.nav-button[data-vista="panel"]').click();
+  await page.locator("#simular-cabecera").click();
+  await expect(page.getByRole("heading", { name: "Matchday result" })).toBeVisible();
+  await expect(page.getByText("Live match · minute by minute")).toBeVisible();
+  await page.getByRole("button", { name: "Skip to the end" }).click();
+  await expect(page.getByRole("button", { name: "View home" })).toBeVisible();
+  await page.getByRole("button", { name: "View home" }).click();
+  await expect(page.getByRole("heading", { name: "Last simulation", exact: false })).toHaveCount(0);
+  await expect(page.locator(".subtitulo")).toHaveCount(0);
+
+  // El idioma queda guardado en la partida (versión 3).
+  const guardado = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("laliga-simulator-save-v3") ?? "{}"),
+  );
+  expect(guardado.version).toBe(3);
+  expect(guardado.idioma).toBe("en");
+
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Continue game" })).toBeVisible();
+  await page.getByRole("button", { name: "Continue game" }).click();
+  await expect(page.locator('.nav-button[data-vista="plantilla"] span')).toHaveText("Squad");
+
+  // Volver a español también se guarda.
+  await page.locator('.nav-button[data-vista="mas"]').click();
+  await page.locator("#ajuste-idioma").selectOption("es");
+  await expect(page.locator('.nav-button[data-vista="panel"] span')).toHaveText("Panel");
+  const guardadoEs = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("laliga-simulator-save-v3") ?? "{}"),
+  );
+  expect(guardadoEs.idioma).toBe("es");
 });

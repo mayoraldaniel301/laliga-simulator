@@ -7,18 +7,20 @@ import type {
   Season,
   Team,
 } from "./types";
+import type { Idioma } from "./i18n";
 
 
-export const SAVE_VERSION = 2;
-const CLAVE_GUARDADO = "laliga-simulator-save-v2";
-/// Clave de la versión 1: se lee para migrar partidas antiguas.
-const CLAVE_LEGACY = "laliga-simulator-save-v1";
+export const SAVE_VERSION = 3;
+const CLAVE_GUARDADO = "laliga-simulator-save-v3";
+/// Claves anteriores: se leen para migrar partidas antiguas.
+const CLAVES_LEGACY = ["laliga-simulator-save-v2", "laliga-simulator-save-v1"];
 const POSICIONES: Position[] = ["POR", "DEF", "MED", "DEL"];
 
 export interface SaveData {
   version: number;
   equipoId: string;
   season: Season;
+  idioma: Idioma;
 }
 
 function localStorageSeguro(): Storage | null {
@@ -234,9 +236,13 @@ function validarSaveData(valor: unknown): SaveData {
   if (!esRegistro(valor)) {
     throw errorValidacion("el archivo no contiene una partida.");
   }
-  // Migración: las partidas de la versión 1 se aceptan y se completan con
-  // los campos nuevos (tácticas, moral, noticias, competiciones...).
-  if (valor.version !== 1 && valor.version !== SAVE_VERSION) {
+  // Migración: las partidas de versiones anteriores se aceptan y se
+  // completan con los campos nuevos (tácticas, moral, noticias, cantera...).
+  if (
+    typeof valor.version !== "number" ||
+    valor.version < 1 ||
+    valor.version > SAVE_VERSION
+  ) {
     throw new Error(
       `Versión de partida no compatible: se esperaba la ${SAVE_VERSION} y el archivo es la ${String(valor.version ?? "desconocida")}.`,
     );
@@ -283,6 +289,7 @@ function validarSaveData(valor: unknown): SaveData {
   return {
     version: SAVE_VERSION,
     equipoId,
+    idioma: valor.idioma === "en" ? "en" : "es",
     season: {
       equipos: seasonRaw.equipos.map((e, i) => validarEquipo(e, i)),
       calendario,
@@ -332,13 +339,17 @@ function validarSaveData(valor: unknown): SaveData {
   };
 }
 
-export function guardarPartida(equipoId: string, season: Season): boolean {
+export function guardarPartida(
+  equipoId: string,
+  season: Season,
+  idioma: Idioma = "es",
+): boolean {
   const almacenamiento = localStorageSeguro();
   if (!almacenamiento) {
     return false;
   }
   try {
-    const datos: SaveData = { version: SAVE_VERSION, equipoId, season };
+    const datos: SaveData = { version: SAVE_VERSION, equipoId, season, idioma };
     almacenamiento.setItem(CLAVE_GUARDADO, JSON.stringify(datos));
     return true;
   } catch {
@@ -352,9 +363,13 @@ export function cargarPartida(): SaveData | null {
     return null;
   }
   try {
-    const textoGuardado =
-      almacenamiento.getItem(CLAVE_GUARDADO) ??
-      almacenamiento.getItem(CLAVE_LEGACY);
+    let textoGuardado: string | null = null;
+    for (const clave of [CLAVE_GUARDADO, ...CLAVES_LEGACY]) {
+      textoGuardado = almacenamiento.getItem(clave);
+      if (textoGuardado) {
+        break;
+      }
+    }
     if (!textoGuardado) {
       return null;
     }
@@ -371,14 +386,20 @@ export function hayPartidaGuardada(): boolean {
 export function borrarPartida(): void {
   try {
     localStorageSeguro()?.removeItem(CLAVE_GUARDADO);
-    localStorageSeguro()?.removeItem(CLAVE_LEGACY);
+    for (const clave of CLAVES_LEGACY) {
+      localStorageSeguro()?.removeItem(clave);
+    }
   } catch {
     // Sin almacenamiento disponible no hay nada que borrar.
   }
 }
 
-export function exportarPartida(equipoId: string, season: Season): string {
-  const datos: SaveData = { version: SAVE_VERSION, equipoId, season };
+export function exportarPartida(
+  equipoId: string,
+  season: Season,
+  idioma: Idioma = "es",
+): string {
+  const datos: SaveData = { version: SAVE_VERSION, equipoId, season, idioma };
   return JSON.stringify(datos, null, 2);
 }
 
