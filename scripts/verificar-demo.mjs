@@ -1,0 +1,43 @@
+// Comprueba la demo publicada: flujo real, worker WASM y capturas finales.
+import { chromium } from "@playwright/test";
+const URL = process.argv[2] ?? "https://mayoraldaniel301.github.io/laliga-simulator/";
+const b = await chromium.launch();
+const errores = [];
+for (const ancho of [390, 1440]) {
+  const p = await b.newPage({ viewport: { width: ancho, height: 900 } });
+  p.on("pageerror", (e) => errores.push(`[${ancho}] ${e.message}`));
+  p.on("console", (m) => { if (m.type() === "error") errores.push(`[${ancho}] ${m.text()}`); });
+  p.on("requestfailed", (r) => errores.push(`[${ancho}] fallo ${r.url()}`));
+  await p.goto(URL, { waitUntil: "networkidle" });
+  await p.waitForSelector(".equipo-row");
+  await p.locator(".equipo-row").nth(6).click();
+  const t0 = Date.now();
+  await p.getByRole("button", { name: "Empezar temporada" }).click();
+  await p.locator(".club-hero").waitFor({ timeout: 15000 });
+  console.log(`[${ancho}] crear temporada en worker: ${Date.now() - t0} ms`);
+  await p.waitForTimeout(500);
+  await p.screenshot({ path: `docs/auditoria/prod-${ancho}-panel.png`, fullPage: true });
+  await p.locator("#simular-cabecera").click();
+  await p.locator(".vs-split").waitFor();
+  await p.getByRole("button", { name: "Saltar al final" }).click();
+  await p.waitForTimeout(400);
+  await p.screenshot({ path: `docs/auditoria/prod-${ancho}-partido.png`, fullPage: true });
+  await p.getByRole("button", { name: "Ver panel" }).click();
+  const t1 = Date.now();
+  await p.getByRole("button", { name: "Simular temporada al instante" }).click();
+  await p.locator(".fin-posicion").waitFor({ timeout: 25000 });
+  console.log(`[${ancho}] simular temporada en worker: ${Date.now() - t1} ms`);
+  await p.waitForTimeout(500);
+  await p.screenshot({ path: `docs/auditoria/prod-${ancho}-fin.png`, fullPage: true });
+  await p.locator('.nav-button[data-vista="mas"]').click();
+  await p.locator(".tarjeta").first().waitFor();
+  await p.waitForTimeout(500);
+  await p.screenshot({ path: `docs/auditoria/prod-${ancho}-mas.png`, fullPage: true });
+  const comp = await p.locator(".tarjeta", { hasText: "Copa del Rey" }).first().innerText().catch(() => "");
+  console.log(`[${ancho}] competiciones visibles: ${comp.length > 0}`);
+  const overflow = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+  if (overflow) errores.push(`[${ancho}] desbordamiento horizontal en Más`);
+  await p.close();
+}
+await b.close();
+console.log(errores.length ? "ERRORES:\n" + errores.join("\n") : "Demo verificada sin errores.");

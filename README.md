@@ -9,6 +9,31 @@ Demo: https://mayoraldaniel301.github.io/laliga-simulator/
 
 ## Funcionalidades
 
+- **Tácticas**: formaciones 4-3-3, 4-4-2, 3-5-2 y 4-2-3-1 (cambian la
+  alineación titular) y estilos equilibrado, presión, posesión y
+  contraataque (modifican los goles esperados). Todo con efecto medido y
+  tests en Rust.
+- **Partido en directo**: narración minuto a minuto con goles, ocasiones,
+  tarjetas, penaltis fallados, cambios y lesiones; velocidad 1x/2x/4x y
+  botón para saltar al final.
+- **Competiciones**: Copa del Rey en eliminatorias (ronda previa, octavos,
+  cuartos, semifinal y final) y Champions, Europa League o Conference para
+  los seis primeros, con premios. Los rivales europeos son clubes
+  sintéticos.
+- **Directiva y finanzas**: ingresos estimados de taquilla, patrocinio,
+  derechos de TV y salarios; objetivo de temporada y confianza de la
+  directiva, que cambia al cerrar la temporada.
+- **Narrativa**: decisiones con porcentaje de éxito y consecuencias reales
+  en moral, confianza y presupuesto; noticias y rumores sin repetir
+  plantilla en la temporada; capitán y jugadores descontentos que piden
+  salir. La moral modula la forma del equipo.
+- **Asistente IA opcional**: crónicas con plantillas locales por defecto;
+  si pegas tu propia clave de API en Más → Ajustes (se guarda solo en tu
+  navegador), se usa un modelo de lenguaje. Sin claves en el repositorio.
+- **Producto**: logros, sala de trofeos, récords históricos, comparador
+  de jugadores, reto diario con semilla fija y ranking local, guardado
+  v2 con migración de partidas v1, español por defecto e inglés en la
+  navegación y la sección Más, escudos SVG procedurales.
 - **Simulación en un Web Worker**: una temporada completa se calcula fuera del
   hilo principal (unos 100 ms en un portátil normal; el panel muestra el
   tiempo de la última simulación) con botón para simularla al instante.
