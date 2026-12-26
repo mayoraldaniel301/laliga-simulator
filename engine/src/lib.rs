@@ -1,3 +1,4 @@
+pub mod academia;
 pub mod game;
 pub mod market;
 pub mod match_engine;
@@ -174,6 +175,33 @@ pub fn resolve_decision(state_json: &str, opcion_id: &str) -> String {
         serde_json::from_str(state_json).expect("state_json no es una temporada válida");
     game::resolver_decision(&mut season, opcion_id);
     serde_json::to_string(&season).expect("no se pudo serializar la temporada")
+}
+
+/// Genera la cantera del equipo del usuario si está vacía.
+#[wasm_bindgen]
+pub fn init_cantera(state_json: &str) -> String {
+    let mut season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    academia::asegurar_cantera(&mut season);
+    serde_json::to_string(&season).expect("no se pudo serializar la temporada")
+}
+
+/// Sube un canterano al primer equipo.
+#[wasm_bindgen]
+pub fn promote_youth(state_json: &str, youth_id: &str) -> String {
+    let mut season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let resultado = academia::promote_youth(&mut season, youth_id);
+    serde_json::to_string(&resultado).expect("no se pudo serializar el resultado")
+}
+
+/// Cede a un jugador a otro equipo hasta el final de la temporada.
+#[wasm_bindgen]
+pub fn loan_player(state_json: &str, player_id: &str) -> String {
+    let mut season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let resultado = academia::loan_player(&mut season, player_id);
+    serde_json::to_string(&resultado).expect("no se pudo serializar el resultado")
 }
 
 /// Parsea el JSON de equipos y devuelve cuántos equipos se han cargado.

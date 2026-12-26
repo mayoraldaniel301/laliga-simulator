@@ -51,6 +51,8 @@ export interface AccionesVista {
   cambiarTactica: (formacion: string, estilo: string) => void;
   resolverDecision: (opcionId: string) => void;
   empezarRetoDiario: (equipoId: string, seed: number) => void;
+  subirCanterano: (youthId: string) => void;
+  cederJugador: (jugadorId: string) => void;
 }
 
 export function crearEstadoInicial(equipoId: string): AppState {

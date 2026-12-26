@@ -2,7 +2,7 @@ import "./style.css";
 import { loadTeams } from "./data";
 import type { AccionesVista, AppState, Vista } from "./state";
 import { crearEstadoInicial } from "./state";
-import type { Season, TransferResult } from "./types";
+import type { ResultadoAcademia, Season, TransferResult } from "./types";
 import {
   borrarPartida,
   cargarPartida,
@@ -32,6 +32,9 @@ import { idiomaActual, t } from "./i18n";
 import {
   buy_player,
   get_standings,
+  init_cantera,
+  loan_player,
+  promote_youth,
   resolve_decision,
   sell_player,
   set_tactics,
@@ -144,6 +147,14 @@ function mostrarVista(): void {
   }
 }
 
+function conCantera(season: Season): Season {
+  try {
+    return JSON.parse(init_cantera(JSON.stringify(season))) as Season;
+  } catch {
+    return season;
+  }
+}
+
 function avisar(texto: string): void {
   estado.mensaje = texto;
   const region = document.querySelector<HTMLElement>("#anuncios");
@@ -229,6 +240,7 @@ const acciones: AccionesVista = {
         estado.equipoId = equipoId;
         estado.season = JSON.parse(season) as Season;
         estado.season.equipoUsuarioId = equipoId;
+        estado.season = conCantera(estado.season);
         estado.jugadorId = null;
         estado.jugadorMercadoId = null;
         estado.ventaPendienteId = null;
@@ -381,6 +393,7 @@ const acciones: AccionesVista = {
     if (!estado.season.equipoUsuarioId) {
       estado.season.equipoUsuarioId = datos.equipoId;
     }
+    estado.season = conCantera(estado.season);
     estado.jugadorId = null;
     estado.jugadorMercadoId = null;
     estado.ventaPendienteId = null;
@@ -436,7 +449,7 @@ const acciones: AccionesVista = {
         const texto = await archivo.text();
         const datos = importarPartida(texto);
         estado.equipoId = datos.equipoId;
-        estado.season = datos.season;
+        estado.season = conCantera(datos.season);
         estado.jugadorId = null;
         estado.jugadorMercadoId = null;
         estado.ventaPendienteId = null;
@@ -468,6 +481,9 @@ const acciones: AccionesVista = {
       await ejecutarSimulacion(async () =>
         siguienteTemporada(JSON.stringify(estado.season)),
       );
+      if (estado.season) {
+        estado.season = conCantera(estado.season);
+      }
       estado.jugadorId = null;
       estado.jugadorMercadoId = null;
       estado.ventaPendienteId = null;
@@ -498,6 +514,45 @@ const acciones: AccionesVista = {
     avisar("Decisión tomada. Mira la consecuencia en Noticias.");
     mostrarVista();
   },
+  subirCanterano: (youthId) => {
+    if (!estado.season) {
+      return;
+    }
+    const resultado = JSON.parse(
+      promote_youth(JSON.stringify(estado.season), youthId),
+    ) as ResultadoAcademia;
+    if (resultado.ok && resultado.season) {
+      estado.season = resultado.season;
+      guardarPartida(estado.equipoId, estado.season);
+      avisar("El canterano sube al primer equipo.");
+    } else {
+      avisar(resultado.error ?? "No se pudo subir al canterano.");
+    }
+    mostrarVista();
+  },
+  cederJugador: (jugadorId) => {
+    if (!estado.season) {
+      return;
+    }
+    const nombre =
+      estado.season.equipos
+        .find((e) => e.id === estado.equipoId)
+        ?.jugadores.find((j) => j.id === jugadorId)?.nombre ?? "ese jugador";
+    const resultado = JSON.parse(
+      loan_player(JSON.stringify(estado.season), jugadorId),
+    ) as ResultadoAcademia;
+    if (resultado.ok && resultado.season) {
+      estado.season = resultado.season;
+      guardarPartida(estado.equipoId, estado.season);
+      if (estado.jugadorId === jugadorId) {
+        estado.jugadorId = null;
+      }
+      avisar(`${nombre} se marcha cedido hasta final de temporada.`);
+    } else {
+      avisar(resultado.error ?? "No se pudo ceder al jugador.");
+    }
+    mostrarVista();
+  },
   empezarRetoDiario: (equipoId, seed) => {
     if (estado.ocupado) {
       return;
@@ -513,6 +568,7 @@ const acciones: AccionesVista = {
         estado.equipoId = equipoId;
         estado.season = JSON.parse(season) as Season;
         estado.season.equipoUsuarioId = equipoId;
+        estado.season = conCantera(estado.season);
         estado.retoDiario = { fecha: fechaHoy(), seed };
         estado.jugadorId = null;
         estado.jugadorMercadoId = null;

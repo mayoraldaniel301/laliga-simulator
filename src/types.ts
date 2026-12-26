@@ -176,6 +176,43 @@ export interface Season {
   temporadaNumero?: number;
   logros?: string[];
   palmares?: string[];
+  cantera?: CanteraJugador[];
+  cesiones?: Cesion[];
+  ojeos?: InformeOjeo[];
+}
+
+export interface CanteraJugador {
+  jugador: Player;
+  potencial: number;
+}
+
+export interface Cesion {
+  jugador: Player;
+  equipoDestinoId: string;
+  equipoDestinoNombre: string;
+  jornadaInicio: number;
+  tarifa: number;
+}
+
+export interface CandidatoOjeo {
+  jugador: Player;
+  potencial: number;
+  coste: number;
+}
+
+export interface InformeOjeo {
+  id: string;
+  posicion: Position;
+  edadMaxima: number;
+  coste: number;
+  aciertoPct: number;
+  candidatos: CandidatoOjeo[];
+}
+
+export interface ResultadoAcademia {
+  ok: boolean;
+  error: string | null;
+  season: Season | null;
 }
 
 export interface TopScorer {

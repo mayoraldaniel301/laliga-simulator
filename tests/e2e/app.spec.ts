@@ -281,3 +281,30 @@ test("una partida antigua (versión 1) sigue cargando tras migrar", async ({
   await page.locator('.nav-button[data-vista="plantilla"]').click();
   await expect(page.locator(".campo-wrap h3")).toContainText("4-3-3");
 });
+
+test("cantera: subir un canterano y ceder un jugador", async ({ page }) => {
+  await empezarPartida(page);
+  await page.locator('.nav-button[data-vista="plantilla"]').click();
+  await expect(page.getByRole("heading", { name: "Cantera" })).toBeVisible();
+  const canteranosAntes = await page.locator(".cantera-row").count();
+  expect(canteranosAntes).toBeGreaterThan(0);
+  await page
+    .getByRole("button", { name: /Subir a .* al primer equipo/ })
+    .first()
+    .click();
+  await expect(page.locator(".mensaje")).toContainText("canterano");
+  await expect(page.locator(".cantera-row")).toHaveCount(canteranosAntes - 1);
+
+  // Abrir la ficha del último jugador y cederlo.
+  await page.locator(".plantilla-nombre").last().click();
+  await page.getByRole("button", { name: "Ceder hasta final de temporada" }).click();
+  await expect(page.locator(".mensaje")).toContainText("cedido");
+  await expect(page.getByRole("heading", { name: "Cedidos" })).toBeVisible();
+
+  // La cesión y la cantera sobreviven a recargar la página.
+  await page.reload();
+  await page.getByRole("button", { name: "Continuar partida" }).click();
+  await page.locator('.nav-button[data-vista="plantilla"]').click();
+  await expect(page.getByRole("heading", { name: "Cedidos" })).toBeVisible();
+  await expect(page.locator(".cantera-row")).toHaveCount(canteranosAntes - 1);
+});

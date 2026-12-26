@@ -77,6 +77,15 @@ pub struct Season {
     /// Títulos ganados (palmarés).
     #[serde(default)]
     pub palmares: Vec<String>,
+    /// Jóvenes promesas de la cantera del equipo del usuario.
+    #[serde(default)]
+    pub cantera: Vec<crate::academia::CanteraJugador>,
+    /// Jugadores cedidos hasta el final de la temporada.
+    #[serde(default)]
+    pub cesiones: Vec<crate::academia::Cesion>,
+    /// Informes de ojeadores con candidatos encontrados.
+    #[serde(default)]
+    pub ojeos: Vec<crate::academia::InformeOjeo>,
 }
 
 fn moral_inicial() -> i32 {
@@ -219,6 +228,9 @@ pub fn create_season(equipos: Vec<Team>, semilla_base: u32) -> Season {
         temporada_numero: temporada_inicial(),
         logros: Vec::new(),
         palmares: Vec::new(),
+        cantera: Vec::new(),
+        cesiones: Vec::new(),
+        ojeos: Vec::new(),
     }
 }
 

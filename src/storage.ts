@@ -319,6 +319,15 @@ function validarSaveData(valor: unknown): SaveData {
       palmares: Array.isArray(seasonRaw.palmares)
         ? (seasonRaw.palmares as string[])
         : [],
+      cantera: Array.isArray(seasonRaw.cantera)
+        ? (seasonRaw.cantera as Season["cantera"])
+        : [],
+      cesiones: Array.isArray(seasonRaw.cesiones)
+        ? (seasonRaw.cesiones as Season["cesiones"])
+        : [],
+      ojeos: Array.isArray(seasonRaw.ojeos)
+        ? (seasonRaw.ojeos as Season["ojeos"])
+        : [],
     },
   };
 }

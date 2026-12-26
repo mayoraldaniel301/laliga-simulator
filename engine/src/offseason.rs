@@ -565,6 +565,11 @@ fn formacion_4_3_3_conteo(posicion: Position) -> usize {
     }
 }
 
+/// Recalcula el nivel general del equipo (media de su mejor once).
+pub fn recalcular_nivel_publico(equipo: &mut Team) {
+    recalcular_nivel(equipo);
+}
+
 fn recalcular_nivel(equipo: &mut Team) {
     let mut valoraciones: Vec<u32> = equipo
         .jugadores
@@ -659,6 +664,14 @@ pub fn start_next_season(season: &Season) -> Season {
 
         let mut equipo = equipo_actual.clone();
         equipo.presupuesto_fichajes += premio_por_posicion(posicion);
+        // Los cedidos vuelven al equipo del usuario al terminar la temporada.
+        if es_usuario {
+            for cesion in &season.cesiones {
+                if !equipo.jugadores.iter().any(|j| j.id == cesion.jugador.id) {
+                    equipo.jugadores.push(cesion.jugador.clone());
+                }
+            }
+        }
 
         let mut retenidos: Vec<Player> = Vec::new();
         for mut jugador in equipo.jugadores.drain(..) {
@@ -787,8 +800,19 @@ pub fn start_next_season(season: &Season) -> Season {
         presupuesto_final: resumen.presupuesto_siguiente,
     };
 
+    let nivel_usuario = equipos_nuevos
+        .iter()
+        .find(|t| t.id == season.equipo_usuario_id)
+        .map(|t| t.nivel_general)
+        .unwrap_or(70);
     let mut nueva = create_season(equipos_nuevos, semilla_siguiente);
     nueva.equipo_usuario_id = season.equipo_usuario_id.clone();
+    nueva.cantera = crate::academia::generar_cantera(
+        &nueva.equipo_usuario_id,
+        nivel_usuario,
+        semilla_siguiente,
+        season.temporada_numero + 1,
+    );
     nueva.historial = season.historial.clone();
     nueva.historial.push(entrada);
     nueva.temporada_numero = season.temporada_numero + 1;

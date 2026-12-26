@@ -126,6 +126,18 @@ function pintarFicha(
     `Contrato: ${jugador.anosContratoRestantes} años`;
   ficha.cuerpo.append(extra);
 
+  // Cesión hasta el final de la temporada.
+  if (jugador.lesionJornadasRestantes === 0) {
+    const botonCeder = document.createElement("button");
+    botonCeder.type = "button";
+    botonCeder.className = "boton-secundario";
+    botonCeder.textContent = "Ceder hasta final de temporada";
+    botonCeder.addEventListener("click", () =>
+      acciones.cederJugador(jugador.id),
+    );
+    ficha.cuerpo.append(botonCeder);
+  }
+
   contenedor.append(ficha.tarjeta);
 }
 
@@ -246,6 +258,54 @@ export function pintarPlantilla(
   }
   banquillo.cuerpo.append(rejillaBanquillo);
   contenedor.append(banquillo.tarjeta);
+
+  // Cantera: jóvenes promesas que se pueden subir al primer equipo.
+  const cantera = crearTarjeta("Cantera");
+  const canteranos = estado.season?.cantera ?? [];
+  if (canteranos.length === 0) {
+    const vacio = document.createElement("p");
+    vacio.className = "estado-vacio";
+    vacio.textContent = "No quedan canteranos por subir esta temporada.";
+    cantera.cuerpo.append(vacio);
+  } else {
+    const lista = document.createElement("ul");
+    lista.className = "lista-cantera";
+    for (const c of canteranos) {
+      const item = document.createElement("li");
+      item.className = "cantera-row";
+      const datos = document.createElement("span");
+      datos.textContent =
+        `${c.jugador.nombre} · ${c.jugador.posicion} · ${c.jugador.edad} años · ` +
+        `Val ${c.jugador.valoracionGeneral} · Potencial ${c.potencial}`;
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = "boton-secundario";
+      boton.textContent = "Subir al primer equipo";
+      boton.setAttribute("aria-label", `Subir a ${c.jugador.nombre} al primer equipo`);
+      boton.addEventListener("click", () => acciones.subirCanterano(c.jugador.id));
+      item.append(datos, boton);
+      lista.append(item);
+    }
+    cantera.cuerpo.append(lista);
+  }
+  contenedor.append(cantera.tarjeta);
+
+  // Cedidos hasta final de temporada.
+  const cesiones = estado.season?.cesiones ?? [];
+  if (cesiones.length > 0) {
+    const tarjetaCesiones = crearTarjeta("Cedidos");
+    const lista = document.createElement("ul");
+    lista.className = "lista-noticias";
+    for (const c of cesiones) {
+      const item = document.createElement("li");
+      item.textContent =
+        `${c.jugador.nombre} (${c.jugador.posicion}, ${c.jugador.edad} años) → ` +
+        `${c.equipoDestinoNombre} · vuelve al final de temporada · ${millones(c.tarifa)}`;
+      lista.append(item);
+    }
+    tarjetaCesiones.cuerpo.append(lista);
+    contenedor.append(tarjetaCesiones.tarjeta);
+  }
 
   const tablaWrap = document.createElement("div");
   tablaWrap.className = "plantilla-tabla";
