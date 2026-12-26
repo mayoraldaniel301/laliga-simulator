@@ -24,6 +24,7 @@ import {
   siguienteTemporada,
 } from "./engineClient";
 import { pintarCalendario } from "./views/calendario";
+import { pintarCarrera } from "./views/carrera";
 import { pintarFinTemporada } from "./views/finTemporada";
 import { pintarHistorial } from "./views/historial";
 import { pintarInicio } from "./views/inicio";
@@ -139,6 +140,9 @@ function mostrarVista(): void {
       break;
     case "partido":
       pintarPartido(contenedorVista, estado, acciones);
+      break;
+    case "carrera":
+      pintarCarrera(contenedorVista, estado, acciones);
       break;
     case "mas":
       pintarMas(contenedorVista, estado, acciones);
@@ -776,6 +780,32 @@ const acciones: AccionesVista = {
       estado.season.idioma = idiomaActual();
       guardarPartida(estado.equipoId, estado.season, idiomaActual());
     }
+    mostrarVista();
+  },
+  responderPrensa: (opcionId) => {
+    if (!estado.season) {
+      return;
+    }
+    estado.season = JSON.parse(
+      motorListo().responder_prensa(JSON.stringify(estado.season), opcionId),
+    ) as Season;
+    guardarPartida(estado.equipoId, estado.season, idiomaActual());
+    avisar("Respuesta dada. Mira la consecuencia en las noticias y en la confianza.");
+    mostrarVista();
+  },
+  aceptarOfertaClub: (equipoId) => {
+    if (!estado.season) {
+      return;
+    }
+    estado.season = JSON.parse(
+      motorListo().aceptar_oferta_club(JSON.stringify(estado.season), equipoId),
+    ) as Season;
+    estado.equipoId = estado.season.equipoUsuarioId;
+    estado.jugadorId = null;
+    estado.jugadorMercadoId = null;
+    estado.ventaPendienteId = null;
+    guardarPartida(estado.equipoId, estado.season, idiomaActual());
+    avisar("Has aceptado la oferta: ya entrenas a tu nuevo club.");
     mostrarVista();
   },
   empezarRetoDiario: (equipoId, seed) => {

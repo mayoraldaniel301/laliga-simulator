@@ -74,10 +74,31 @@ se anota aquí de forma honesta; nada de lo listado rompe partidas guardadas.
 - **WASM diferido**: el motor se carga al empezar o continuar la partida; el inicio pinta antes.
 - Lighthouse móvil 99/100/100/100 y escritorio 100/100/100/100.
 
+## Bloque A (carrera y directiva) — hecho
+
+- **Objetivos de la directiva**: puesto en la liga, balance económico (presupuesto al cerrar) y minutos estimados de jugadores sub-21; barras de progreso y medidor de confianza en la pantalla Carrera (`src/views/carrera.ts`, `engine/src/carrera.rs`).
+- **Confianza, despido y ofertas de otros clubes**: la confianza sube o baja por resultados y conflictos; con 8 o menos la directiva destituye y llegan hasta 3 ofertas de clubes; al aceptar una, el usuario pasa a entrenar ese club.
+- **Vestuario**: capitán y segundo, burbujas por grupo (porteros, defensas, medios, delanteros) con color de moral, conflictos por renovación, minutos o carga y su efecto en la moral (se aplica al cerrar la temporada; se muestra antes).
+- **Rueda de prensa**: tipo chat con 3 respuestas y consecuencia visible (moral, confianza y afición); se convoca tras cada jornada y se guarda en noticias.
+- **Historial y salón de la fama**: línea de tiempo del club, vitrina de trofeos, leyendas y camisetas retiradas (la del máximo goleador veterano con 32 años o más y 12 goles o más al cerrar la temporada).
+- **Guardado v5** (clave `laliga-simulator-save-v5`): lee y migra v4, v3, v2 y v1; los campos nuevos tienen valores por defecto.
+- Tests: 79 Rust (6 nuevos de carrera) y 20 E2E (1 nuevo de Bloque A). Capturas `docs/auditoria/bloque-a-*` a 390 y 1440 px en tema oscuro y claro.
+
+## Bloques B a F — pendientes
+
+No se han implementado en esta continuación. Quedan pendientes, con los mismos requisitos (tests Rust y E2E, textos es/en, capturas y deploy):
+
+- **Bloque B**: informe del rival, pizarra avanzada, cambios en directo y repetición 2D.
+- **Bloque C**: lesiones por tipo, entrenamiento individual y cuerpo técnico.
+- **Bloque D**: mercado con agentes/recompra/trueques, inversión en estadio y ciudad deportiva, selección nacional y otras ligas.
+- **Bloque E**: retos con semilla compartible, multijugador asíncrono, logros/cromos/álbum, exportar con código corto y QR, catalán/portugués/francés y modo mods.
+- **Bloque F**: auditoría visual, microinteracciones, cortinilla, personalización, atajos/búsqueda global, accesibilidad avanzada, ilustraciones, modo retransmisión y auditoría axe.
+
 ## Limitaciones que siguen
 
 ### Motor y juego
 
+- **Carrera (Bloque A)**: los minutos de cantera son una estimación del juego (jugadores sub-21 disponibles × 9 minutos por jornada); la confianza cambia por resultado y conflictos, no por cada decisión táctica; el despido no termina la partida: si no se acepta otra oferta, se sigue con el mismo club hasta final de temporada.
 - **Competiciones**: la Copa del Rey es eliminatoria única; las europeas
   tienen fase de liga de 6 partidos y eliminatorias a ida y vuelta con
   rivales sintéticos (no hay sorteo real ni coeficientes UEFA).
@@ -106,8 +127,9 @@ se anota aquí de forma honesta; nada de lo listado rompe partidas guardadas.
 - **Asistente IA**: las crónicas usan plantillas locales o el modelo con la
   clave del usuario; no genera noticias ni decisiones.
 - **Reto diario**: el ranking es local del navegador, sin servidor.
-- **Accesibilidad**: Lighthouse da 96 en Accesibilidad (por encima de 90);
-  no se ha auditado con lector de pantalla real.
+- **Accesibilidad**: Lighthouse da 100 en Accesibilidad; no se ha auditado con lector de pantalla real. El tema claro se revisa a mano.
 - **Navegadores**: probado en Chromium con Playwright; sin prueba en Firefox,
   Safari ni dispositivos físicos.
-- **Tema claro**: la interfaz es solo oscura.
+- **Tema claro**: disponible en todas las pantallas actuales; las capturas de móvil en tema claro se limitan al Bloque A.
+- **Arrastre del campo táctico**: solo con ratón; no hay arrastre táctil.
+- **Capturas PNG**: las fichas PNG se generan con colores fijos del tema oscuro.

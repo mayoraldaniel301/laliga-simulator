@@ -121,3 +121,20 @@ confirmada para Camp Nou (62.652), Metropolitano (70.692), San Mamés
 - **Ofertas de la IA, cláusulas de rescisión y taquilla/patrocinio**:
   **estimados** según las reglas del juego (aforo real × 19 partidos ×
   ocupación estimada × precio estimado).
+
+## Bloque A: carrera y directiva (datos del juego)
+
+No hay datos reales nuevos en este bloque: todo son reglas del juego
+marcadas como **estimadas** o **ficticias**.
+
+| Dato | Tipo | Origen |
+| --- | --- | --- |
+| Objetivo de puesto de la directiva | Estimado | Regla del juego según el nivel del equipo |
+| Objetivo de balance (90 % del presupuesto inicial) | Estimado | Regla del juego |
+| Objetivo de minutos de cantera (180 + 90 por sub-21, máximo 4) | Estimado | Regla del juego |
+| Minutos de cantera por jornada (sub-21 disponibles × 9, máximo 180) | Estimado | Regla del juego |
+| Confianza de la directiva, afición y moral | Ficticio | Resultados, conflictos y respuestas de prensa |
+| Despido y ofertas de otros clubes | Ficticio | Regla del juego (confianza ≤ 8) |
+| Capitanes, grupos y conflictos del vestuario | Ficticio | Calculado con la plantilla del juego |
+| Preguntas y respuestas de la rueda de prensa | Ficticio | Plantillas propias del juego (es/en) |
+| Leyendas, camisetas retiradas y línea de tiempo | Ficticio | Historial simulado del usuario (32+ años y 12+ goles para retirar la camiseta) |

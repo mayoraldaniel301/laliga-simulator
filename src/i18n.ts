@@ -330,6 +330,65 @@ const ES_EN: Record<string, string> = {
   "Cuartos de final": "Quarter-finals",
   Semifinal: "Semi-final",
   Final: "Final",
+  // Bloque A: carrera y directiva
+  "Carrera y directiva": "Career and board",
+  "Abrir carrera y directiva": "Open career and board",
+  "Objetivos de la directiva, confianza, vestuario, rueda de prensa y salón de la fama.":
+    "Board objectives, confidence, dressing room, press conference and hall of fame.",
+  "Inicio › Carrera y directiva": "Home › Career and board",
+  "Objetivos de la directiva": "Board objectives",
+  Vestuario: "Dressing room",
+  "Rueda de prensa y redes": "Press conference and social media",
+  "Historial y salón de la fama": "History and hall of fame",
+  Objetivos: "Objectives",
+  "Rueda de prensa": "Press conference",
+  "Salón de la fama": "Hall of fame",
+  "Secciones de carrera": "Career sections",
+  "Puesto en la liga": "League position",
+  "Balance económico": "Financial balance",
+  "Minutos a la cantera": "Academy minutes",
+  "Confianza de la directiva": "Board confidence",
+  Moral: "Morale",
+  Afición: "Fans",
+  "Objetivos cumplidos": "Objectives met",
+  "Objetivo de la directiva cumplido: los tres frentes están en verde.":
+    "Board objective met: all three fronts are green.",
+  "La directiva vigila el puesto, el balance y los minutos de la cantera.":
+    "The board is watching the position, the balance and the academy minutes.",
+  "La directiva te ha destituido": "The board has dismissed you",
+  "Ofertas de otros clubes": "Offers from other clubs",
+  "Toca un grupo para ver sus jugadores.": "Tap a group to see its players.",
+  Conflictos: "Conflicts",
+  "Sin conflictos: el vestuario está tranquilo.":
+    "No conflicts: the dressing room is calm.",
+  "Gravedad alta": "High severity",
+  "Gravedad media": "Medium severity",
+  "No hay rueda de prensa pendiente. Se convoca después de cada jornada.":
+    "No press conference pending. It is called after each matchday.",
+  "Sin asignar": "Unassigned",
+  "Respuesta dada. Mira la consecuencia en las noticias y en la confianza.":
+    "Answer given. Check the consequence in the news and in the confidence.",
+  "Has aceptado la oferta: ya entrenas a tu nuevo club.":
+    "You accepted the offer: you now manage your new club.",
+  "Vitrina de trofeos": "Trophy cabinet",
+  "Aún no hay títulos en la vitrina.": "No titles in the cabinet yet.",
+  "Camisetas retiradas": "Retired shirts",
+  "Ninguna camiseta retirada. Se retira la del máximo goleador veterano (32 años o más, 12 goles o más) al cerrar la temporada.":
+    "No retired shirts. The shirt of the veteran top scorer (32 or older, 12 goals or more) is retired at the end of the season.",
+  "Línea de tiempo del club": "Club timeline",
+  "Todavía no has terminado ninguna temporada. La línea de tiempo empezará con la primera.":
+    "You have not finished a season yet. The timeline will start with the first one.",
+  Leyendas: "Legends",
+  "Las leyendas llegan con temporadas memorables.":
+    "Legends come from memorable seasons.",
+  "Sin máximo goleador registrado.": "No top scorer recorded.",
+  "Rueda de prensa pendiente": "Press conference pending",
+  "Tienes ofertas de otros clubes. Revísalas en Carrera y directiva.":
+    "You have offers from other clubs. Check them in Career and board.",
+  "Ver ofertas de clubes": "View club offers",
+  "Atender rueda de prensa": "Attend press conference",
+  "No se pudo cargar la carrera. Vuelve al panel e inténtalo de nuevo.":
+    "The career could not be loaded. Go back to the home screen and try again.",
 };
 
 /** Reglas para textos con números o nombres insertados. */
@@ -407,6 +466,18 @@ const REGLAS: Array<[RegExp, string]> = [
   [/^(\d+): (.+)$/, "$1: $2"],
   [/^Final de temporada$/, "End of season"],
   [/^Temporada (\d+)$/, "Season $1"],
+  [/^Temporada (\d+) · Meta (\d+)\.º · Confianza (\d+)\/100$/, "Season $1 · Target $2 · Confidence $3/100"],
+  [/^(\d+)\.º de 20 · meta (\d+)\.º$/, "$1 of 20 · target $2"],
+  [/^([\d.,]+ M€) de ([\d.,]+ M€)$/, "$1 of $2"],
+  [/^(\d+) de (\d+) min$/, "$1 of $2 min"],
+  [/^Capitán: (.+) · Segundo: (.+) · Efecto de los conflictos en la moral: ([+-]?\d+)$/, "Captain: $1 · Vice-captain: $2 · Effect of conflicts on morale: $3"],
+  [/^Moral (\d+)$/, "Morale $1"],
+  [/^Líder: (.+)$/, "Leader: $1"],
+  [/^(\d+)\.º · (\d+) pts · Campeón: (.+)$/, "$1 · $2 pts · Champion: $3"],
+  [/^Máximo goleador: (.+) \((\d+)\)$/, "Top scorer: $1 ($2)"],
+  [/^Sala de prensa · jornada (\d+)$/, "Press room · matchday $1"],
+  [/^Aceptar oferta de (.+)$/, "Accept offer from $1"],
+  [/^(.+) te ofrece su banquillo para la próxima temporada\. Nivel (\d+)\.$/, "$1 offer you their bench for next season. Level $2."],
 ];
 
 /** Traduce un texto exacto o por regla; si no hay traducción lo deja igual. */

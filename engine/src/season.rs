@@ -104,6 +104,34 @@ pub struct Season {
     /// Premios de la temporada (Balón de Oro, once ideal...).
     #[serde(default)]
     pub premios: Option<crate::temporada::PremiosTemporada>,
+    /// Objetivos de la directiva para esta temporada (Bloque A).
+    #[serde(default)]
+    pub objetivos: Option<crate::carrera::ObjetivosTemporada>,
+    /// Minutos estimados de jugadores sub-21 en la temporada.
+    #[serde(default)]
+    pub minutos_cantera: u32,
+    /// Afición (0-100).
+    #[serde(default = "aficion_inicial")]
+    pub aficion: i32,
+    /// Rueda de prensa pendiente de responder.
+    #[serde(default)]
+    pub prensa: Option<crate::carrera::RuedaPrensa>,
+    /// Ruedas de prensa ya respondidas.
+    #[serde(default)]
+    pub prensa_usadas: Vec<String>,
+    /// Despido de la directiva, si ha ocurrido.
+    #[serde(default)]
+    pub despido: Option<crate::carrera::Despido>,
+    /// Ofertas de otros clubes tras un despido.
+    #[serde(default)]
+    pub ofertas_club: Vec<crate::carrera::OfertaClub>,
+    /// Camisetas retiradas por el club.
+    #[serde(default)]
+    pub camisetas_retiradas: Vec<crate::carrera::CamisetaRetirada>,
+}
+
+fn aficion_inicial() -> i32 {
+    65
 }
 
 fn idioma_defecto() -> String {
@@ -259,6 +287,14 @@ pub fn create_season(equipos: Vec<Team>, semilla_base: u32) -> Season {
         supercopa: None,
         segunda: None,
         premios: None,
+        objetivos: None,
+        minutos_cantera: 0,
+        aficion: aficion_inicial(),
+        prensa: None,
+        prensa_usadas: Vec::new(),
+        despido: None,
+        ofertas_club: Vec::new(),
+        camisetas_retiradas: Vec::new(),
     }
 }
 
@@ -477,6 +513,7 @@ pub fn play_matchday(season: &mut Season) {
     crate::game::generar_noticia(season, jornada);
     crate::game::actualizar_descontentos(season);
     crate::game::aplicar_moral_a_forma(season);
+    crate::carrera::actualizar_tras_jornada(season, jornada);
     if jornada == JORNADA_PROGRESION_FINAL {
         crate::game::cerrar_competiciones(season);
     }

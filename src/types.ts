@@ -262,6 +262,132 @@ export interface Season {
   supercopa?: Supercopa | null;
   segunda?: SegundaDivision | null;
   premios?: PremiosTemporada | null;
+  objetivos?: ObjetivosTemporada | null;
+  minutosCantera?: number;
+  aficion?: number;
+  prensa?: RuedaPrensa | null;
+  prensaUsadas?: string[];
+  despido?: Despido | null;
+  ofertasClub?: OfertaClub[];
+  camisetasRetiradas?: CamisetaRetirada[];
+}
+
+export interface ObjetivosTemporada {
+  posicion: number;
+  presupuestoMeta: number;
+  minutosCanteraMeta: number;
+}
+
+export interface ProgresoObjetivos {
+  posicionActual: number;
+  posicionObjetivo: number;
+  posicionPct: number;
+  presupuestoActual: number;
+  presupuestoMeta: number;
+  presupuestoPct: number;
+  minutosCantera: number;
+  minutosCanteraMeta: number;
+  minutosCanteraPct: number;
+  cumplidos: number;
+  objetivoCumplido: boolean;
+}
+
+export interface Despido {
+  temporada: number;
+  jornada: number;
+  motivo: string;
+}
+
+export interface OfertaClub {
+  id: string;
+  equipoId: string;
+  equipoNombre: string;
+  nivel: number;
+  mensaje: string;
+}
+
+export interface GrupoVestuario {
+  nombre: string;
+  lider: string;
+  tamano: number;
+  moral: number;
+  jugadores: string[];
+}
+
+export interface ConflictoVestuario {
+  tipoConflicto: string;
+  jugador: string;
+  descripcion: string;
+  gravedad: number;
+}
+
+export interface Vestuario {
+  capitan: string;
+  segundo: string;
+  moral: number;
+  grupos: GrupoVestuario[];
+  conflictos: ConflictoVestuario[];
+  efectoMoral: number;
+}
+
+export interface OpcionPrensa {
+  id: string;
+  etiqueta: string;
+  consecuencia: string;
+  moral: number;
+  confianza: number;
+  aficion: number;
+}
+
+export interface RuedaPrensa {
+  id: string;
+  jornada: number;
+  pregunta: string;
+  opciones: OpcionPrensa[];
+}
+
+export interface Leyenda {
+  nombre: string;
+  temporada: number;
+  logro: string;
+  valor: number;
+}
+
+export interface CamisetaRetirada {
+  dorsal: number;
+  nombre: string;
+  temporada: number;
+}
+
+export interface HitoTemporada {
+  temporada: number;
+  posicion: number;
+  puntos: number;
+  campeon: string;
+  maximoGoleador: string;
+  goles: number;
+}
+
+export interface SalonFama {
+  leyendas: Leyenda[];
+  camisetas: CamisetaRetirada[];
+  lineaTiempo: HitoTemporada[];
+  palmares: string[];
+  logros: string[];
+}
+
+export interface CarreraVista {
+  objetivos: ObjetivosTemporada;
+  progreso: ProgresoObjetivos;
+  confianza: number;
+  moral: number;
+  aficion: number;
+  destituido: boolean;
+  despido: Despido | null;
+  ofertasClub: OfertaClub[];
+  vestuario: Vestuario;
+  prensa: RuedaPrensa | null;
+  salon: SalonFama;
 }
 
 export interface CanteraJugador {

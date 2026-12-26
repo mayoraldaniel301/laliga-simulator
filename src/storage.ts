@@ -10,10 +10,11 @@ import type {
 import type { Idioma } from "./i18n";
 
 
-export const SAVE_VERSION = 4;
-const CLAVE_GUARDADO = "laliga-simulator-save-v4";
+export const SAVE_VERSION = 5;
+const CLAVE_GUARDADO = "laliga-simulator-save-v5";
 /// Claves anteriores: se leen para migrar partidas antiguas.
 const CLAVES_LEGACY = [
+  "laliga-simulator-save-v4",
   "laliga-simulator-save-v3",
   "laliga-simulator-save-v2",
   "laliga-simulator-save-v1",
@@ -374,6 +375,23 @@ function validarSaveData(valor: unknown): SaveData {
       supercopa: (seasonRaw.supercopa as Season["supercopa"]) ?? null,
       segunda: (seasonRaw.segunda as Season["segunda"]) ?? null,
       premios: (seasonRaw.premios as Season["premios"]) ?? null,
+      // Bloque A (guardado v5): carrera y directiva. Con valores por
+      // defecto si la partida viene de v1-v4.
+      objetivos:
+        (seasonRaw.objetivos as Season["objetivos"]) ?? null,
+      minutosCantera: numero(seasonRaw.minutosCantera) ?? 0,
+      aficion: numero(seasonRaw.aficion) ?? 65,
+      prensa: (seasonRaw.prensa as Season["prensa"]) ?? null,
+      prensaUsadas: Array.isArray(seasonRaw.prensaUsadas)
+        ? (seasonRaw.prensaUsadas as string[])
+        : [],
+      despido: (seasonRaw.despido as Season["despido"]) ?? null,
+      ofertasClub: Array.isArray(seasonRaw.ofertasClub)
+        ? (seasonRaw.ofertasClub as Season["ofertasClub"])
+        : [],
+      camisetasRetiradas: Array.isArray(seasonRaw.camisetasRetiradas)
+        ? (seasonRaw.camisetasRetiradas as Season["camisetasRetiradas"])
+        : [],
     },
   };
 }

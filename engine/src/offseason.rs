@@ -890,7 +890,15 @@ pub fn start_next_season(season: &Season) -> Season {
     }
     // Confianza de la directiva según el objetivo de la temporada.
     let cambio_confianza = if resumen.objetivo_cumplido { 15 } else { -15 };
-    nueva.confianza_directiva = (season.confianza_directiva + cambio_confianza).clamp(0, 100);
+    if season.despido.is_some() {
+        // Club nuevo tras el despido: la directiva da un margen de confianza.
+        nueva.confianza_directiva = 50;
+    } else {
+        nueva.confianza_directiva = (season.confianza_directiva + cambio_confianza).clamp(0, 100);
+    }
+    nueva.camisetas_retiradas = season.camisetas_retiradas.clone();
+    nueva.aficion = (season.aficion + if resumen.objetivo_cumplido { 5 } else { -5 }).clamp(0, 100);
+    nueva.objetivos = Some(crate::carrera::generar_objetivos(&nueva));
     // Logros sencillos y acumulativos.
     let anadir_logro = |logros: &mut Vec<String>, id: &str| {
         if !logros.iter().any(|l| l == id) {

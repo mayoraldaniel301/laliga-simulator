@@ -421,6 +421,17 @@ export function pintarMas(
   }
 
   if (estado.season) {
+    const tarjetaCarrera = crearTarjeta("Carrera y directiva");
+    const textoCarrera = document.createElement("p");
+    textoCarrera.textContent =
+      "Objetivos de la directiva, confianza, vestuario, rueda de prensa y salón de la fama.";
+    const botonCarrera = document.createElement("button");
+    botonCarrera.type = "button";
+    botonCarrera.className = "boton-principal";
+    botonCarrera.textContent = "Abrir carrera y directiva";
+    botonCarrera.addEventListener("click", () => acciones.navegar("carrera"));
+    tarjetaCarrera.cuerpo.append(textoCarrera, botonCarrera);
+    contenedor.append(tarjetaCarrera.tarjeta);
     pintarCompeticiones(contenedor, estado);
     pintarPalmares(contenedor, estado);
     pintarComparador(contenedor, estado);

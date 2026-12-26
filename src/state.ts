@@ -10,6 +10,7 @@ export type Vista =
   | "historial"
   | "fin-temporada"
   | "partido"
+  | "carrera"
   | "mas";
 
 /** Único objeto de estado de la aplicación. */
@@ -69,6 +70,8 @@ export interface AccionesVista {
   ficharOjeado: (informeId: string, candidatoId: string) => void;
   renovarContrato: (jugadorId: string, salario: number, anos: number) => void;
   cambiarIdiomaApp: (idioma: "es" | "en") => void;
+  responderPrensa: (opcionId: string) => void;
+  aceptarOfertaClub: (equipoId: string) => void;
 }
 
 export function crearEstadoInicial(equipoId: string): AppState {

@@ -153,6 +153,38 @@ export function pintarPanel(
     centro.append(alerta);
   }
 
+  // Avisos de carrera: despido o rueda de prensa pendiente.
+  if (season.despido || season.ofertasClub && season.ofertasClub.length > 0) {
+    const alerta = document.createElement("section");
+    alerta.className = "decision-ofertas panel-carrera panel-despido";
+    const tituloAlerta = document.createElement("h3");
+    tituloAlerta.textContent = "La directiva te ha destituido";
+    const textoAlerta = document.createElement("p");
+    textoAlerta.textContent =
+      "Tienes ofertas de otros clubes. Revísalas en Carrera y directiva.";
+    const botonAlerta = document.createElement("button");
+    botonAlerta.type = "button";
+    botonAlerta.className = "boton-principal";
+    botonAlerta.textContent = "Ver ofertas de clubes";
+    botonAlerta.addEventListener("click", () => acciones.navegar("carrera"));
+    alerta.append(tituloAlerta, textoAlerta, botonAlerta);
+    centro.append(alerta);
+  } else if (season.prensa) {
+    const alerta = document.createElement("section");
+    alerta.className = "decision-ofertas panel-carrera panel-prensa";
+    const tituloAlerta = document.createElement("h3");
+    tituloAlerta.textContent = "Rueda de prensa pendiente";
+    const textoAlerta = document.createElement("p");
+    textoAlerta.textContent = season.prensa.pregunta;
+    const botonAlerta = document.createElement("button");
+    botonAlerta.type = "button";
+    botonAlerta.className = "boton-principal";
+    botonAlerta.textContent = "Atender rueda de prensa";
+    botonAlerta.addEventListener("click", () => acciones.navegar("carrera"));
+    alerta.append(tituloAlerta, textoAlerta, botonAlerta);
+    centro.append(alerta);
+  }
+
   // Decisión pendiente (eventos narrativos con consecuencias reales).
   if (season.decisionPendiente) {
     const decision = document.createElement("section");

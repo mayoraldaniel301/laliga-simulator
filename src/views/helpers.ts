@@ -104,6 +104,7 @@ const MIGAS: Record<AppState["vista"], string> = {
   historial: "Inicio › Historial",
   "fin-temporada": "Inicio › Fin de temporada",
   partido: "Inicio › Panel › Partido",
+  carrera: "Inicio › Carrera y directiva",
   mas: "Inicio › Más",
 };
 

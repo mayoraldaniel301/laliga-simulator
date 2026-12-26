@@ -1,4 +1,5 @@
 pub mod academia;
+pub mod carrera;
 pub mod game;
 pub mod market;
 pub mod match_engine;
@@ -221,7 +222,37 @@ pub fn refresh_window(state_json: &str) -> String {
     let mut season: season::Season =
         serde_json::from_str(state_json).expect("state_json no es una temporada válida");
     market::aplicar_fichajes_ia(&mut season);
+    crate::carrera::asegurar_objetivos(&mut season);
     serde_json::to_string(&season).expect("no se pudo serializar la temporada")
+}
+
+/// Devuelve el estado completo de Carrera (objetivos, confianza, vestuario,
+/// prensa y salón de la fama) en JSON.
+#[wasm_bindgen]
+pub fn get_carrera(state_json: &str) -> String {
+    let mut season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    crate::carrera::asegurar_objetivos(&mut season);
+    let vista = crate::carrera::vista_carrera(&season);
+    serde_json::to_string(&vista).expect("no se pudo serializar la carrera")
+}
+
+/// Responde a la rueda de prensa pendiente y devuelve la temporada en JSON.
+#[wasm_bindgen]
+pub fn responder_prensa(state_json: &str, opcion_id: &str) -> String {
+    let mut season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let nueva = crate::carrera::responder_prensa(&mut season, opcion_id);
+    serde_json::to_string(&nueva).expect("no se pudo serializar la temporada")
+}
+
+/// Acepta la oferta de otro club y devuelve la temporada en JSON.
+#[wasm_bindgen]
+pub fn aceptar_oferta_club(state_json: &str, equipo_id: &str) -> String {
+    let mut season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let nueva = crate::carrera::aceptar_oferta_club(&mut season, equipo_id);
+    serde_json::to_string(&nueva).expect("no se pudo serializar la temporada")
 }
 
 /// Paga la cláusula de rescisión de un jugador y lo ficha.
