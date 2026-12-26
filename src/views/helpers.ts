@@ -129,7 +129,7 @@ export function actualizarCabecera(
     const terminada =
       !estado.season || estado.season.jornadaActual > TOTAL_JORNADAS;
     botonSimular.hidden = !estado.season;
-    botonSimular.disabled = terminada;
+    botonSimular.disabled = terminada || estado.ocupado;
     if (acciones) {
       botonSimular.onclick = () => acciones.simularJornada();
     }

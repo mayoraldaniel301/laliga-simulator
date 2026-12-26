@@ -9,6 +9,10 @@
       content="Simula la temporada de tu equipo: 38 jornadas, fichajes, lesiones y progresión."
     />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Simulador de LaLiga" />
     <meta
@@ -27,6 +31,7 @@
     <title>Simulador de LaLiga</title>
   </head>
   <body>
+    <a class="saltar" href="#vista">Saltar al contenido</a>
     <header class="app-header">
       <div class="cabecera-inner">
         <div class="cabecera-marca">
@@ -83,9 +88,10 @@
         </div>
       </div>
     </header>
+    <div id="anuncios" class="sr-only" role="status" aria-live="polite"></div>
     <div class="vista-shell">
       <p id="migas" class="migas">Inicio</p>
-      <main id="vista" class="vista">
+      <main id="vista" class="vista" tabindex="-1">
         <div class="pantalla-carga" role="status">
           <p class="carga-logo">LALIGA SIM</p>
           <p>Cargando motor WASM…</p>

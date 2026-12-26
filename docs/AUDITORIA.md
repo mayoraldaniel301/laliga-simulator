@@ -1,0 +1,113 @@
+# Auditoría — Simulador de LaLiga (Etapa 0)
+
+Fecha: 26/12/2026. Auditado sobre el commit `1eb7c5c` y la demo publicada.
+Capturas: `docs/auditoria/` (390, 768 y 1440 px de cada pantalla). El script
+`scripts/auditoria.mjs` recorre el flujo completo (elegir equipo, empezar,
+plantilla, ficha, mercado, tabla, calendario, historial, simular una jornada,
+terminar la temporada y empezar la siguiente).
+
+## Resumen
+
+| Área | Estado inicial | Prioridad |
+| --- | --- | --- |
+| Visual y responsive | Base sólida (negro, lima, tipografía gruesa), pero roto a 768 px y en el mercado móvil | Alta |
+| Bugs funcionales | Flujo completo OK; búsqueda solo al perder foco; sin medir el tiempo de simulación | Media |
+| Rendimiento | Toda la simulación corre en el hilo principal (WASM síncrono) | Alta |
+| Accesibilidad | Faltan enlace de salto, foco coherente, contraste en botones desactivados y nombres de equipo visibles en la mini-tabla | Alta |
+| PWA / offline | No hay manifest, service worker ni iconos | Alta |
+| Tests E2E | No existen | Alta |
+| Profundidad de juego | Sin tácticas, finanzas, directiva, competiciones europeas ni eventos narrativos | Alta |
+| Realismo | Motor Poisson sólido; tácticas y moral no influyen | Media |
+| Datos | `teams.json` válido (20 equipos, 440 jugadores) | OK |
+
+## Fallos detectados
+
+### Diseño y responsive
+
+1. **Desbordamiento horizontal a 768 px (todas las pantallas con partida).**
+   La cabecera coloca en una fila el escudo, el título, 6 enlaces de
+   navegación y el botón «Simular jornada»: la fila mide ~1048 px con
+   768 px de ventana. El cuerpo gana scroll horizontal. Medido con el script
+   de auditoría (`scrollWidth` 1048 frente a 768).
+2. **La barra de navegación inferior aparece encima del contenido en las
+   capturas de página completa.** `.nav` es fija abajo; `body` ya reserva
+   92 px, así que al hacer scroll real no tapa el final, pero en las
+   capturas `fullPage` sale superpuesta a media página. Conviene revisar
+   que el relleno inferior sea suficiente en pantallas con notch.
+3. **Mercado roto a 390 px.** Cada fila (`mini-carta`, nombre, precio y
+   botón) entra en una rejilla de 4 columnas demasiado estrecha: el nombre
+   parte en 3-4 líneas, el precio se corta y los botones desactivados casi
+   no se leen.
+4. **Mini-tabla sin nombres en móvil.** A 390 px se oculta el nombre del
+   club y solo quedan escudo y puntos.
+5. **Marcador del partido con poco contraste.** El marcador «1 - 0» usa
+   color oscuro sobre el degradado de los clubes y los nombres largos se
+   recortan con puntos suspensivos.
+6. **Tarjeta del club muy vacía en escritorio.** El bloque de color ocupa
+   toda la altura de la columna con un hueco grande sin información.
+7. **Botones desactivados ilegibles** (`Fichar`, `Simular jornada`): fondo
+   lima apagado con texto oscuro de bajo contraste.
+
+### Bugs funcionales
+
+1. **Búsqueda del mercado solo al perder foco.** El campo `type=search`
+   escucha `change` (al hacer clic fuera o pulsar Enter), no `input`.
+   Escribir no filtra hasta salir del campo.
+2. **Simular temporada bloquea la pestaña.** `play_to_end_wasm` existe en el
+   motor pero la interfaz no lo usa; simular 38 jornadas a mano tardó
+   ~13 s en el navegador (incluyendo clics).
+3. **Sin medir el tiempo de simulación.** No se muestra cuánto tarda una
+   jornada o una temporada.
+4. **`historial` solo admite los campos antiguos** y el validador descarta
+   cualquier campo nuevo: hay que versionar y migrar.
+5. **Si la partida guardada es de otra versión, se pierde** (error de
+   versión sin migración).
+
+### Rendimiento
+
+1. Motor WASM síncrono en el hilo principal: una temporada completa congela
+   la interfaz.
+2. `list_market` se recalcula en cada render y aplica los fichajes de IA
+   sobre una copia; funciona, pero conviene no repetirlo sin cambios.
+
+### Accesibilidad (AA)
+
+1. Falta enlace «Saltar al contenido».
+2. `h2` con foco programático pero sin `aria-live` para resultados de
+   simulación; los mensajes aparecen sin anuncio en algunas vistas.
+3. Contraste insuficiente en botones desactivados y en textos secundarios
+   sobre colores de equipo claros.
+4. La mini-tabla móvil oculta información relevante (nombre del equipo).
+5. Foco inicial al cambiar de vista correcto, pero el foco no se mueve al
+   mensaje de error cuando una compra falla.
+
+### Realismo y profundidad
+
+1. Alineación fija 4-3-3: no hay formaciones ni estilos tácticos.
+2. Resultado del partido sin narración minuto a minuto (solo goleadores).
+3. Sin finanzas desglosadas ni confianza/objetivos de la directiva.
+4. Sin Copa del Rey, Champions, Europa League ni Conference.
+5. Sin eventos, decisiones, moral, noticias ni rumores.
+6. Sin cantera, cesiones, ojeadores ni negociación de renovaciones.
+7. Sin logros, palmarés, comparador de jugadores, reto diario ni fichas
+   compartibles más allá del resultado y el resumen.
+8. Solo español; sin selector de idioma.
+9. Escudos basados en un círculo con siglas, sin SVG procedural.
+10. Sin PWA instalable ni modo offline.
+
+## Plan priorizado
+
+1. **Etapa 1**: corregir los 7 fallos visuales; búsqueda en vivo; Web Worker
+   para simular (jornada y temporada) con medición; PWA (manifest, service
+   worker, iconos); accesibilidad AA y enlace de salto; tests E2E con
+   Playwright en CI; guardado con migración de versiones.
+2. **Etapa 2**: tácticas (4 formaciones y 3 estilos) con efecto medido en el
+   motor y tests; narración del partido minuto a minuto con velocidad y
+   saltar; finanzas y directiva; Copa del Rey y competiciones europeas;
+   cantera/cesiones/renovaciones.
+3. **Etapa 3**: decisiones con consecuencias, noticias y rumores sin
+   repetición, moral y química, capitán y descontentos, asistente opcional
+   con clave local del usuario.
+4. **Etapa 4**: logros y palmarés, récords y comparador, reto diario con
+   ranking local, fichas PNG (temporada, fichaje, campeón), español/inglés,
+   escudos y camisetas SVG procedurales, datos de jugadores actualizables.

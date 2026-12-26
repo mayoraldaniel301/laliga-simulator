@@ -22,12 +22,17 @@ export interface AppState {
   filtrosMercado: MarketFilters;
   paginaMercado: number;
   mensaje: string | null;
+  /** Verdadero mientras el Web Worker simula. */
+  ocupado: boolean;
+  /** Duración en milisegundos de la última simulación. */
+  ultimaSimulacionMs: number | null;
 }
 
 export interface AccionesVista {
   elegirEquipo: (equipoId: string) => void;
   empezarTemporada: (equipoId: string, seed: number) => void;
   simularJornada: () => void;
+  simularTemporada: () => void;
   navegar: (vista: Vista) => void;
   seleccionarJugador: (jugadorId: string | null) => void;
   seleccionarJugadorMercado: (jugadorId: string | null) => void;
@@ -60,5 +65,7 @@ export function crearEstadoInicial(equipoId: string): AppState {
     },
     paginaMercado: 0,
     mensaje: null,
+    ocupado: false,
+    ultimaSimulacionMs: null,
   };
 }

@@ -10,6 +10,12 @@ import {
   guardarPartida,
   importarPartida,
 } from "./storage";
+import {
+  crearTemporada,
+  simularJornada as simularJornadaMotor,
+  simularTemporada as simularTemporadaMotor,
+  siguienteTemporada,
+} from "./engineClient";
 import { pintarCalendario } from "./views/calendario";
 import { pintarFinTemporada } from "./views/finTemporada";
 import { pintarHistorial } from "./views/historial";
@@ -20,13 +26,7 @@ import { pintarPartido } from "./views/partido";
 import { pintarPlantilla } from "./views/plantilla";
 import { pintarTabla } from "./views/tabla";
 // Generado por `npm run build:wasm` (wasm-pack) en engine/pkg/.
-import {
-  buy_player,
-  create_season,
-  play_matchday_wasm,
-  sell_player,
-  start_next_season,
-} from "../engine/pkg/engine.js";
+import { buy_player, sell_player } from "../engine/pkg/engine.js";
 
 const COLOR_ACENTO_POR_DEFECTO = "#3b82f6";
 const TOTAL_JORNADAS = 38;
@@ -56,6 +56,7 @@ function colorAcento(): string {
 
 function mostrarVista(): void {
   document.documentElement.style.setProperty("--acento", colorAcento());
+  document.body.classList.toggle("ocupado", estado.ocupado);
 
   navegacion.hidden = estado.season === null;
   const destinoNav: Vista =
@@ -103,7 +104,47 @@ function mostrarVista(): void {
       break;
   }
 
-  contenedorVista.querySelector<HTMLElement>("h2")?.focus();
+  // En la pantalla de inicio no se roba el foco: el primer Tab debe llegar
+  // al enlace «Saltar al contenido» (accesibilidad con teclado).
+  if (estado.season) {
+    contenedorVista.querySelector<HTMLElement>("h2")?.focus();
+  }
+}
+
+function avisar(texto: string): void {
+  estado.mensaje = texto;
+  const region = document.querySelector<HTMLElement>("#anuncios");
+  if (region) {
+    region.textContent = "";
+    window.setTimeout(() => {
+      region.textContent = texto;
+    }, 30);
+  }
+}
+
+async function ejecutarSimulacion(
+  tarea: () => Promise<{ season: string; ms: number }>,
+): Promise<void> {
+  if (estado.ocupado) {
+    return;
+  }
+  estado.ocupado = true;
+  estado.mensaje = null;
+  mostrarVista();
+  try {
+    const { season, ms } = await tarea();
+    estado.season = JSON.parse(season) as Season;
+    estado.ultimaSimulacionMs = Math.round(ms);
+    guardarPartida(estado.equipoId, estado.season);
+  } catch (error) {
+    avisar(
+      error instanceof Error
+        ? `No se pudo simular: ${error.message}`
+        : "No se pudo simular la temporada.",
+    );
+  } finally {
+    estado.ocupado = false;
+  }
 }
 
 const acciones: AccionesVista = {
@@ -111,31 +152,83 @@ const acciones: AccionesVista = {
     estado.equipoId = equipoId;
   },
   empezarTemporada: (equipoId, seed) => {
-    estado.equipoId = equipoId;
-    estado.season = JSON.parse(
-      create_season(JSON.stringify(equipos), seed),
-    ) as Season;
-    estado.season.equipoUsuarioId = equipoId;
-    estado.jugadorId = null;
-    estado.jugadorMercadoId = null;
-    estado.ventaPendienteId = null;
-    estado.paginaMercado = 0;
-    estado.mensaje = null;
-    estado.vista = "panel";
-    guardarPartida(equipoId, estado.season);
-    mostrarVista();
-  },
-  simularJornada: () => {
-    if (!estado.season || estado.season.jornadaActual > TOTAL_JORNADAS) {
+    if (estado.ocupado) {
       return;
     }
-    estado.season = JSON.parse(
-      play_matchday_wasm(JSON.stringify(estado.season)),
-    ) as Season;
-    guardarPartida(estado.equipoId, estado.season);
-    estado.vista =
-      estado.season.jornadaActual > TOTAL_JORNADAS ? "fin-temporada" : "partido";
-    mostrarVista();
+    void (async () => {
+      estado.ocupado = true;
+      estado.mensaje = null;
+      mostrarVista();
+      try {
+        const { season } = await crearTemporada(
+          JSON.stringify(equipos),
+          seed,
+        );
+        estado.equipoId = equipoId;
+        estado.season = JSON.parse(season) as Season;
+        estado.season.equipoUsuarioId = equipoId;
+        estado.jugadorId = null;
+        estado.jugadorMercadoId = null;
+        estado.ventaPendienteId = null;
+        estado.paginaMercado = 0;
+        estado.ultimaSimulacionMs = null;
+        estado.vista = "panel";
+        guardarPartida(equipoId, estado.season);
+      } catch (error) {
+        avisar(
+          error instanceof Error
+            ? `No se pudo crear la temporada: ${error.message}`
+            : "No se pudo crear la temporada.",
+        );
+      } finally {
+        estado.ocupado = false;
+        mostrarVista();
+      }
+    })();
+  },
+  simularJornada: () => {
+    if (
+      !estado.season ||
+      estado.ocupado ||
+      estado.season.jornadaActual > TOTAL_JORNADAS
+    ) {
+      return;
+    }
+    void (async () => {
+      await ejecutarSimulacion(async () => {
+        const datos = JSON.stringify(estado.season);
+        return simularJornadaMotor(datos);
+      });
+      if (estado.season) {
+        estado.vista =
+          estado.season.jornadaActual > TOTAL_JORNADAS
+            ? "fin-temporada"
+            : "partido";
+      }
+      mostrarVista();
+    })();
+  },
+  simularTemporada: () => {
+    if (
+      !estado.season ||
+      estado.ocupado ||
+      estado.season.jornadaActual > TOTAL_JORNADAS
+    ) {
+      return;
+    }
+    void (async () => {
+      await ejecutarSimulacion(async () => {
+        const datos = JSON.stringify(estado.season);
+        return simularTemporadaMotor(datos);
+      });
+      if (estado.season) {
+        estado.vista = "fin-temporada";
+        avisar(
+          `Temporada simulada en ${estado.ultimaSimulacionMs ?? 0} ms.`,
+        );
+      }
+      mostrarVista();
+    })();
   },
   navegar: (vista) => {
     estado.vista = vista;
@@ -168,12 +261,14 @@ const acciones: AccionesVista = {
       estado.season = resultado.season;
       guardarPartida(estado.equipoId, estado.season);
       estado.jugadorMercadoId = null;
-      estado.mensaje =
+      avisar(
         `Fichaje completado` +
-        (resultado.precio !== null ? ` por ${resultado.precio.toLocaleString("es-ES")} M€.` : ".");
+          (resultado.precio !== null
+            ? ` por ${resultado.precio.toLocaleString("es-ES")} M€.`
+            : "."),
+      );
     } else {
-      estado.mensaje =
-        resultado.error ?? "No se ha podido fichar a ese jugador.";
+      avisar(resultado.error ?? "No se ha podido fichar a ese jugador.");
     }
     mostrarVista();
   },
@@ -195,12 +290,14 @@ const acciones: AccionesVista = {
       if (estado.jugadorId === jugadorId) {
         estado.jugadorId = null;
       }
-      estado.mensaje =
+      avisar(
         `Has vendido a ${nombre}` +
-        (resultado.precio !== null ? ` por ${resultado.precio.toLocaleString("es-ES")} M€.` : ".");
+          (resultado.precio !== null
+            ? ` por ${resultado.precio.toLocaleString("es-ES")} M€.`
+            : "."),
+      );
     } else {
-      estado.mensaje =
-        resultado.error ?? "No se ha podido vender a ese jugador.";
+      avisar(resultado.error ?? "No se ha podido vender a ese jugador.");
     }
     mostrarVista();
   },
@@ -211,7 +308,7 @@ const acciones: AccionesVista = {
   continuarPartida: () => {
     const datos = cargarPartida();
     if (!datos) {
-      estado.mensaje = "No hay ninguna partida guardada.";
+      avisar("No hay ninguna partida guardada.");
       mostrarVista();
       return;
     }
@@ -241,6 +338,7 @@ const acciones: AccionesVista = {
     estado.filtrosMercado = inicial.filtrosMercado;
     estado.paginaMercado = 0;
     estado.mensaje = null;
+    estado.ultimaSimulacionMs = null;
     mostrarVista();
   },
   guardarAhora: () => {
@@ -295,20 +393,24 @@ const acciones: AccionesVista = {
     })();
   },
   empezarSiguienteTemporada: () => {
-    if (!estado.season || estado.season.jornadaActual <= TOTAL_JORNADAS) {
+    if (
+      !estado.season ||
+      estado.ocupado ||
+      estado.season.jornadaActual <= TOTAL_JORNADAS
+    ) {
       return;
     }
-    estado.season = JSON.parse(
-      start_next_season(JSON.stringify(estado.season)),
-    ) as Season;
-    estado.jugadorId = null;
-    estado.jugadorMercadoId = null;
-    estado.ventaPendienteId = null;
-    estado.paginaMercado = 0;
-    estado.mensaje = null;
-    estado.vista = "panel";
-    guardarPartida(estado.equipoId, estado.season);
-    mostrarVista();
+    void (async () => {
+      await ejecutarSimulacion(async () =>
+        siguienteTemporada(JSON.stringify(estado.season)),
+      );
+      estado.jugadorId = null;
+      estado.jugadorMercadoId = null;
+      estado.ventaPendienteId = null;
+      estado.paginaMercado = 0;
+      estado.vista = "panel";
+      mostrarVista();
+    })();
   },
 };
 
@@ -319,6 +421,33 @@ for (const boton of botonesNav) {
       acciones.navegar(vista);
     }
   });
+}
+
+// Enlace de salto: lleva el foco al contenido principal.
+document.querySelector<HTMLAnchorElement>(".saltar")?.addEventListener(
+  "click",
+  (evento) => {
+    evento.preventDefault();
+    contenedorVista.focus();
+    contenedorVista.scrollIntoView({ block: "start" });
+  },
+);
+
+// Registro del service worker para la PWA (solo en producción).
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  const base = import.meta.env.BASE_URL;
+  const registrar = () => {
+    navigator.serviceWorker
+      .register(`${base}sw.js`, { scope: base })
+      .catch((error: unknown) => {
+        console.warn("No se pudo registrar el service worker:", error);
+      });
+  };
+  if (document.readyState === "complete") {
+    registrar();
+  } else {
+    window.addEventListener("load", registrar, { once: true });
+  }
 }
 
 mostrarVista();

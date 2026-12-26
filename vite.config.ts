@@ -7,4 +7,8 @@ export default defineConfig({
   // Con `--target bundler` no hace falta top-level await: el WASM se
   // importa directamente desde TypeScript.
   plugins: [wasm()],
+  // El Web Worker usa WASM con top-level await: necesita módulos ES.
+  worker: {
+    format: "es",
+  },
 });

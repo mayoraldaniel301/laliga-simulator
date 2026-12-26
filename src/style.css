@@ -1972,3 +1972,317 @@ tbody tr.zona-descenso td:first-child {
     scroll-behavior: auto !important;
   }
 }
+
+/* ===== Etapa 1: correcciones de auditoría ===== */
+
+/* Enlace de salto para teclado y lectores de pantalla */
+.saltar {
+  position: absolute;
+  left: 8px;
+  top: -60px;
+  z-index: 100;
+  background: var(--lima);
+  color: #050505;
+  font-weight: 900;
+  padding: 10px 16px;
+  border-radius: 8px;
+  text-decoration: none;
+}
+.saltar:focus {
+  top: 8px;
+}
+
+main.vista:focus {
+  outline: none;
+}
+
+/* Cabecera: entre 760 y 1099 px la navegación baja a una segunda fila
+   para que la fila no supere el ancho de la ventana (auditoría, fallo 1). */
+@media (min-width: 760px) and (max-width: 1099px) {
+  .cabecera-inner {
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    padding-bottom: 0;
+  }
+  .nav {
+    order: 3;
+    flex: 0 0 100%;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .nav::-webkit-scrollbar {
+    display: none;
+  }
+  .nav-button {
+    padding: 10px 10px;
+    white-space: nowrap;
+  }
+  .boton-cabecera {
+    order: 2;
+  }
+}
+
+/* Mini-tabla: mostrar el nombre del equipo también en móvil */
+@media (max-width: 759px) {
+  .mini-row .mini-nombre {
+    display: block;
+    font-size: 0.86rem;
+  }
+  .mini-row .mini-dg {
+    display: none;
+  }
+  .mini-row {
+    gap: 8px;
+  }
+}
+
+/* Mercado en móvil: tarjeta en dos columnas y botón a todo el ancho */
+@media (max-width: 639px) {
+  .mercado-item {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 12px;
+    padding: 14px 2px;
+  }
+  .mercado-item .mercado-precio {
+    grid-column: 2;
+    text-align: left;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .mercado-item .boton-fichar {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+  .mercado-item .motivo-error {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .carta-mini {
+    width: 48px;
+    height: 58px;
+  }
+  .filtros-mercado {
+    gap: 10px;
+  }
+  .paginacion {
+    flex-wrap: wrap;
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+/* Marcador del partido legible sobre cualquier color de equipo */
+.vs-marcador strong {
+  color: var(--lima);
+}
+.vs-marcador span {
+  color: #fff;
+}
+.vs-lado {
+  color: #fff;
+}
+.vs-lado > span:last-child {
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  font-family: var(--fuente);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* Botones desactivados legibles (contraste AA) */
+.boton-principal:disabled,
+.boton-ficha:disabled,
+.boton-fichar:disabled,
+.boton-lima:disabled {
+  background: #1a1a1a;
+  color: #b8b8b8;
+  border: 1px solid #3f3f3f;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+/* Indicador de simulación en curso */
+.estado-simulacion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0;
+  color: var(--lima);
+  font-weight: 800;
+}
+.estado-simulacion::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--lima);
+  border-top-color: transparent;
+  animation: girar 0.8s linear infinite;
+}
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.boton-secundario:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Tarjeta del club en escritorio: contenido repartido, sin hueco vacío */
+@media (min-width: 1100px) {
+  .club-hero {
+    justify-content: flex-start;
+  }
+  .club-hero .club-kv {
+    margin-top: 24px;
+  }
+}
+
+/* Tarjetas de táctica, directiva y decisiones */
+.rejilla-opciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+.opcion {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  background: #000;
+  color: #fff;
+  border: 1px solid var(--borde-claro);
+  border-radius: var(--radio-m);
+  padding: 12px;
+  min-height: 48px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 800;
+}
+.opcion strong {
+  font-family: var(--fuente-titulos);
+  font-size: 1.05rem;
+}
+.opcion small {
+  color: var(--texto-suave);
+  font-weight: 600;
+}
+.opcion.activa {
+  border-color: var(--lima);
+  box-shadow: inset 0 0 0 1px var(--lima);
+  background: #0e1405;
+}
+.opcion:hover {
+  border-color: var(--lima);
+}
+
+.lista-noticias {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.lista-noticias li {
+  padding: 9px 0;
+  border-top: 1px solid var(--borde);
+  font-weight: 600;
+}
+.lista-noticias li strong {
+  display: block;
+  font-family: var(--fuente-titulos);
+  font-weight: 900;
+}
+
+.decision {
+  border: 1px solid var(--lima);
+  border-left: 5px solid var(--lima);
+  padding: 14px;
+  margin: 12px 0;
+  background: #0b0f05;
+}
+.decision h3 {
+  color: var(--lima);
+  font-size: 1rem;
+}
+.decision p {
+  margin: 6px 0 10px;
+}
+.decision .opcion {
+  width: 100%;
+  margin-top: 6px;
+}
+.decision .opcion span {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* Narración en directo */
+.narracion {
+  list-style: none;
+  margin: 10px 0;
+  padding: 0;
+  max-height: 340px;
+  overflow: auto;
+}
+.narracion li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--borde);
+  animation: aparecer 0.25s ease both;
+}
+.narracion li strong {
+  font-family: var(--fuente-titulos);
+  color: var(--lima);
+}
+.narracion li.gol {
+  background: #0e1405;
+}
+.narracion li.tarjeta strong {
+  color: var(--amarillo, #facc15);
+}
+.narracion li.roja strong {
+  color: var(--rojo);
+}
+.controles-directo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 10px 0;
+}
+.controles-directo .chip {
+  min-height: 40px;
+}
+
+/* Selector de idioma y ajustes de IA */
+.selector-idioma {
+  min-height: 40px;
+  background: #000;
+  color: #fff;
+  border: 1px solid var(--borde-claro);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font: inherit;
+  font-weight: 800;
+}
+
+/* Solo lectores de pantalla */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

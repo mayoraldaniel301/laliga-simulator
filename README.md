@@ -9,6 +9,12 @@ Demo: https://mayoraldaniel301.github.io/laliga-simulator/
 
 ## Funcionalidades
 
+- **Simulación en un Web Worker**: una temporada completa se calcula fuera del
+  hilo principal (unos 100 ms en un portátil normal; el panel muestra el
+  tiempo de la última simulación) con botón para simularla al instante.
+- **PWA instalable y modo offline**: manifest, service worker con caché del
+  shell y de los recursos y iconos 192/512. Se puede instalar desde el
+  navegador y abrir sin conexión tras la primera visita.
 - **Motor de partidos con Poisson**: los goles esperados salen de la fuerza
   de cada equipo (ataque, medio y defensa desde su mejor once), con ventaja
   de local y una media de ~2,6 goles por partido. Todo es determinista por
@@ -47,6 +53,16 @@ El proyecto se divide en dos capas que se comunican con JSON:
 Los datos de equipos y jugadores viven en `src/data/teams.json` (validadas
 con `npm run validate:data`) y, una vez empezada la partida, en el estado de
 la temporada que viaja entre TypeScript y Rust.
+
+## Dependencias
+
+- **Producción**: ninguna. Rust/WASM y TypeScript puro; los estilos son CSS.
+- **Desarrollo**: Vite (compilación, justificación: ya estaba en el proyecto),
+  TypeScript, tsx (validar datos), vite-plugin-wasm (cargar el WASM) y
+  `@playwright/test` (nuevo, solo desarrollo: tests end-to-end del flujo
+  completo, PWA, offline y desbordamiento en 3 anchos). No se añade ninguna
+  librería de interfaz ni de gráficos: las fichas PNG se dibujan con canvas.
+- **Rust**: `wasm-bindgen`, `serde` y `serde_json` (ya estaban).
 
 ## Requisitos
 
@@ -90,6 +106,11 @@ En local la app se sirve desde `/`; para GitHub Pages se usa la variable
 | `npm run build:wasm`    | Compila el motor Rust a WASM con wasm-pack.          |
 | `npm run build`         | Compila el WASM, comprueba tipos (`tsc`) y genera `dist/`. |
 | `npm run validate:data` | Valida equipos y jugadores de `teams.json`.          |
+| `npm run preview`       | Sirve `dist/` para probar la compilación.            |
+| `npm run test:e2e`      | Tests end-to-end con Playwright (requiere `dist/`).  |
+| `npm run icons`         | Regenera los iconos PNG de la PWA.                   |
+| `node scripts/auditoria.mjs` | Capturas de auditoría a 390, 768 y 1440 px.     |
+| `node scripts/medir.mjs` | Mide la simulación de una temporada en el worker.  |
 
 ## Tests
 
@@ -103,6 +124,13 @@ npm run build
 En GitHub, cada push a `main` ejecuta los mismos comandos y publica la web
 en GitHub Pages (`.github/workflows/deploy.yml`), y cada pull request los
 ejecuta en CI (`.github/workflows/ci.yml`).
+
+## Proyecto no oficial
+
+Este es un **proyecto no oficial** hecho por aficionados y para practicar.
+No está afiliado, patrocinado ni respaldado por LaLiga, la RFEF, la UEFA ni
+ningún club. No se usan marcas, escudos, camisetas ni imágenes oficiales:
+los escudos son SVG generados por código.
 
 ## Aviso sobre los datos
 

@@ -387,8 +387,9 @@ export function pintarMercado(
     pintarLista();
   }
 
+  // La búsqueda por texto filtra mientras se escribe; los números al confirmar.
+  entradaTexto.addEventListener("input", alCambiarFiltros);
   for (const entrada of [
-    entradaTexto,
     entradaValorMin,
     entradaValorMax,
     entradaEdadMax,

@@ -216,10 +216,33 @@ export function pintarPanel(
   const boton = document.createElement("button");
   boton.type = "button";
   boton.className = "boton-principal boton-grande";
-  boton.textContent = "Simular jornada";
-  boton.disabled = terminada;
+  boton.textContent = estado.ocupado
+    ? "Simulando…"
+    : `Simular jornada ${Math.min(season.jornadaActual, TOTAL_JORNADAS)}`;
+  boton.disabled = terminada || estado.ocupado;
   boton.addEventListener("click", () => acciones.simularJornada());
   centro.append(boton);
+
+  const botonTemporada = document.createElement("button");
+  botonTemporada.type = "button";
+  botonTemporada.className = "boton-secundario boton-grande";
+  botonTemporada.textContent = "Simular temporada al instante";
+  botonTemporada.disabled = terminada || estado.ocupado;
+  botonTemporada.addEventListener("click", () => acciones.simularTemporada());
+  centro.append(botonTemporada);
+
+  if (estado.ocupado) {
+    const cargando = document.createElement("p");
+    cargando.className = "estado-simulacion";
+    cargando.setAttribute("role", "status");
+    cargando.textContent = "Simulando en segundo plano…";
+    centro.append(cargando);
+  } else if (estado.ultimaSimulacionMs !== null) {
+    const tiempo = document.createElement("p");
+    tiempo.className = "versus-detalle";
+    tiempo.textContent = `Última simulación: ${estado.ultimaSimulacionMs} ms.`;
+    centro.append(tiempo);
+  }
 
   const seccionMedico = document.createElement("section");
   seccionMedico.className = "seccion-panel";
