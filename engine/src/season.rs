@@ -41,6 +41,54 @@ pub struct Season {
     /// Historial de temporadas terminadas del usuario.
     #[serde(default)]
     pub historial: Vec<crate::offseason::HistoryEntry>,
+    /// Moral del vestuario (0-100).
+    #[serde(default = "moral_inicial")]
+    pub moral: i32,
+    /// Confianza de la directiva (0-100).
+    #[serde(default = "confianza_inicial")]
+    pub confianza_directiva: i32,
+    /// Decisión pendiente de resolver por el usuario.
+    #[serde(default)]
+    pub decision_pendiente: Option<crate::game::Decision>,
+    /// Noticias y rumores de la temporada.
+    #[serde(default)]
+    pub noticias: Vec<crate::game::Noticia>,
+    /// Claves ya usadas para no repetir plantillas narrativas.
+    #[serde(default)]
+    pub eventos_usados: Vec<String>,
+    /// Capitán del equipo del usuario.
+    #[serde(default)]
+    pub capitan: String,
+    /// Copa del Rey (se juega al terminar la liga).
+    #[serde(default)]
+    pub copa: Option<crate::game::Copa>,
+    /// Competición europea del usuario, si se clasificó.
+    #[serde(default)]
+    pub continental: Option<crate::game::Continental>,
+    /// Ids de jugadores descontentos que han pedido salir.
+    #[serde(default)]
+    pub descontentos: Vec<String>,
+    /// Número de temporada del club (1 al empezar).
+    #[serde(default = "temporada_inicial")]
+    pub temporada_numero: u32,
+    /// Logros desbloqueados.
+    #[serde(default)]
+    pub logros: Vec<String>,
+    /// Títulos ganados (palmarés).
+    #[serde(default)]
+    pub palmares: Vec<String>,
+}
+
+fn moral_inicial() -> i32 {
+    70
+}
+
+fn confianza_inicial() -> i32 {
+    60
+}
+
+fn temporada_inicial() -> u32 {
+    1
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -159,6 +207,18 @@ pub fn create_season(equipos: Vec<Team>, semilla_base: u32) -> Season {
         semilla_base,
         ventanas_ia_aplicadas: Vec::new(),
         historial: Vec::new(),
+        moral: moral_inicial(),
+        confianza_directiva: confianza_inicial(),
+        decision_pendiente: None,
+        noticias: Vec::new(),
+        eventos_usados: Vec::new(),
+        capitan: String::new(),
+        copa: None,
+        continental: None,
+        descontentos: Vec::new(),
+        temporada_numero: temporada_inicial(),
+        logros: Vec::new(),
+        palmares: Vec::new(),
     }
 }
 
@@ -218,18 +278,41 @@ pub fn play_matchday(season: &mut Season) {
             &season.equipos[indice_visitante],
             seed,
         );
-        resultado.lesiones.extend(realism::apply_match_updates(
+        let lesionados_local = realism::apply_match_updates(
             &mut season.equipos[indice_local],
             &resultado,
             true,
             seed,
-        ));
-        resultado.lesiones.extend(realism::apply_match_updates(
+        );
+        let lesionados_visitante = realism::apply_match_updates(
             &mut season.equipos[indice_visitante],
             &resultado,
             false,
             seed,
-        ));
+        );
+        resultado.lesiones.extend(lesionados_local.iter().cloned());
+        resultado.lesiones.extend(lesionados_visitante.iter().cloned());
+        // Añadir las lesiones nuevas a la narración del partido.
+        for (equipo_idx, ids) in [
+            (indice_local, &lesionados_local),
+            (indice_visitante, &lesionados_visitante),
+        ] {
+            for id in ids {
+                if let Some(j) = season.equipos[equipo_idx]
+                    .jugadores
+                    .iter()
+                    .find(|j| &j.id == id)
+                {
+                    resultado.narracion.push(crate::match_engine::MatchEvent {
+                        minuto: 70,
+                        tipo: "lesion".to_string(),
+                        equipo: season.equipos[equipo_idx].nombre.clone(),
+                        texto: format!("{} cae lesionado y no puede seguir. ", j.nombre),
+                    });
+                }
+            }
+        }
+        resultado.narracion.sort_by_key(|e| e.minuto);
 
         season.resultados.push(MatchdayResult {
             jornada,
@@ -256,6 +339,31 @@ pub fn play_matchday(season: &mut Season) {
             season.semilla_base,
             jornada,
         );
+    }
+
+    // Capitán: el mejor jugador del equipo del usuario si aún no hay uno.
+    if season.capitan.is_empty() {
+        if let Some(equipo) = season
+            .equipos
+            .iter()
+            .find(|t| t.id == season.equipo_usuario_id)
+        {
+            if let Some(mejor) = equipo
+                .jugadores
+                .iter()
+                .max_by_key(|j| j.valoracion_general)
+            {
+                season.capitan = mejor.id.clone();
+            }
+        }
+    }
+    // Capa narrativa y de gestión.
+    crate::game::quizas_generar_decision(season, jornada);
+    crate::game::generar_noticia(season, jornada);
+    crate::game::actualizar_descontentos(season);
+    crate::game::aplicar_moral_a_forma(season);
+    if jornada == JORNADA_PROGRESION_FINAL {
+        crate::game::cerrar_competiciones(season);
     }
 }
 

@@ -175,3 +175,109 @@ test("el guardado sobrevive a recargar la página", async ({ page }) => {
   await expect(page.locator(".club-hero")).toBeVisible();
   await expect(page.locator("#cabecera-jornada")).toContainText("Jornada 2");
 });
+
+test("tácticas: cambiar formación y estilo se refleja en la plantilla", async ({
+  page,
+}) => {
+  await empezarPartida(page);
+  await page.locator('.nav-button[data-vista="plantilla"]').click();
+  await expect(page.getByRole("heading", { name: "Táctica" })).toBeVisible();
+  await page.getByRole("button", { name: /3-5-2/ }).click();
+  await expect(page.locator(".campo-wrap h3")).toContainText("3-5-2");
+  await page.getByRole("button", { name: /Presión alta/ }).click();
+  await expect(page.locator(".mensaje")).toContainText("presion");
+  // La táctica queda guardada al recargar.
+  await page.reload();
+  await page.getByRole("button", { name: "Continuar partida" }).click();
+  await page.locator('.nav-button[data-vista="plantilla"]').click();
+  await expect(page.locator(".campo-wrap h3")).toContainText("3-5-2");
+});
+
+test("partido en directo: narración, velocidad y saltar", async ({ page }) => {
+  await empezarPartida(page);
+  await page.locator("#simular-cabecera").click();
+  await expect(page.locator(".directo")).toBeVisible();
+  await expect(page.locator(".directo-marcador")).toContainText("'");
+  await page.getByRole("button", { name: "4x" }).click();
+  await page.getByRole("button", { name: "Saltar al final" }).click();
+  const eventos = await page.locator(".narracion li").count();
+  expect(eventos).toBeGreaterThan(2);
+  await expect(page.locator(".directo-marcador")).toContainText(/9[0-9]'/);
+});
+
+test("eventos: decisión en la jornada 6 con consecuencia real", async ({
+  page,
+}) => {
+  await empezarPartida(page);
+  for (let i = 0; i < 6; i++) {
+    await page.locator("#simular-cabecera").click();
+    if (await page.locator(".vs-split").count()) {
+      await page.getByRole("button", { name: "Ver panel" }).click();
+    }
+  }
+  await expect(page.locator(".decision")).toBeVisible();
+  await page.locator(".decision .opcion").first().click();
+  await expect(page.locator(".decision")).toHaveCount(0);
+  await expect(page.locator(".lista-noticias")).toContainText(
+    "Consecuencia de tu decisión",
+  );
+});
+
+test("Más: competiciones, palmarés, comparador, reto diario e idioma", async ({
+  page,
+}) => {
+  await empezarPartida(page);
+  await page.locator('.nav-button[data-vista="mas"]').click();
+  await expect(page.getByRole("heading", { name: "Competiciones" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Palmarés y logros" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Comparador de jugadores" }),
+  ).toBeVisible();
+  // Comparador: dos selects con jugadores.
+  await expect(page.locator("#comparar-a option")).not.toHaveCount(0);
+  await expect(page.locator("#comparar-a")).toHaveValue(/.+/);
+  // Idioma: inglés y vuelta a español.
+  await page.locator("#ajuste-idioma").selectOption("en");
+  await expect(page.locator('.nav-button[data-vista="panel"] span')).toHaveText(
+    "Home",
+  );
+  await page.locator("#ajuste-idioma").selectOption("es");
+  await expect(page.locator('.nav-button[data-vista="panel"] span')).toHaveText(
+    "Panel",
+  );
+  // Reto diario: empieza con la semilla del día.
+  await page.getByRole("button", { name: "Empezar reto diario" }).click();
+  await expect(page.locator(".club-hero")).toBeVisible();
+  await page.getByRole("button", { name: "Simular temporada al instante" }).click();
+  await expect(page.locator(".fin-posicion")).toBeVisible();
+  await page.locator('.nav-button[data-vista="mas"]').click();
+  await expect(page.locator(".tarjeta", { hasText: "Ranking local" })).toContainText(
+    "pts",
+  );
+});
+
+test("una partida antigua (versión 1) sigue cargando tras migrar", async ({
+  page,
+}) => {
+  await empezarPartida(page);
+  await page.evaluate(() => {
+    const nueva = localStorage.getItem("laliga-simulator-save-v2");
+    if (!nueva) throw new Error("sin guardado");
+    const datos = JSON.parse(nueva);
+    datos.version = 1;
+    delete datos.season.moral;
+    delete datos.season.noticias;
+    delete datos.season.tacticas;
+    for (const equipo of datos.season.equipos) {
+      delete equipo.formacion;
+      delete equipo.estilo;
+    }
+    localStorage.removeItem("laliga-simulator-save-v2");
+    localStorage.setItem("laliga-simulator-save-v1", JSON.stringify(datos));
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "Continuar partida" }).click();
+  await expect(page.locator(".club-hero")).toBeVisible();
+  await page.locator('.nav-button[data-vista="plantilla"]').click();
+  await expect(page.locator(".campo-wrap h3")).toContainText("4-3-3");
+});

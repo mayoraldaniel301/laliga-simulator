@@ -23,10 +23,19 @@ import { pintarInicio } from "./views/inicio";
 import { pintarMercado } from "./views/mercado";
 import { pintarPanel } from "./views/panel";
 import { pintarPartido } from "./views/partido";
+import { cancelarDirecto } from "./views/partido";
 import { pintarPlantilla } from "./views/plantilla";
 import { pintarTabla } from "./views/tabla";
+import { pintarMas, guardarResultadoReto, fechaHoy } from "./views/mas";
+import { idiomaActual, t } from "./i18n";
 // Generado por `npm run build:wasm` (wasm-pack) en engine/pkg/.
-import { buy_player, sell_player } from "../engine/pkg/engine.js";
+import {
+  buy_player,
+  get_standings,
+  resolve_decision,
+  sell_player,
+  set_tactics,
+} from "../engine/pkg/engine.js";
 
 const COLOR_ACENTO_POR_DEFECTO = "#3b82f6";
 const TOTAL_JORNADAS = 38;
@@ -73,6 +82,27 @@ function mostrarVista(): void {
     }
   }
 
+  cancelarDirecto();
+  // Etiquetas de navegación según el idioma elegido.
+  const etiquetasNav: Record<string, string> = {
+    panel: "nav.panel",
+    plantilla: "nav.plantilla",
+    mercado: "nav.mercado",
+    tabla: "nav.tabla",
+    calendario: "nav.calendario",
+    historial: "nav.historial",
+    mas: "nav.mas",
+  };
+  for (const boton of botonesNav) {
+    const clave = etiquetasNav[boton.dataset.vista ?? ""];
+    const span = boton.querySelector("span");
+    if (clave && span) {
+      span.textContent = t(clave);
+    }
+  }
+  document.documentElement.lang = idiomaActual();
+  document.getElementById("simular-cabecera")!.textContent = t("accion.simular");
+
   contenedorVista.replaceChildren();
   switch (estado.vista) {
     case "inicio":
@@ -102,6 +132,9 @@ function mostrarVista(): void {
     case "partido":
       pintarPartido(contenedorVista, estado, acciones);
       break;
+    case "mas":
+      pintarMas(contenedorVista, estado, acciones);
+      break;
   }
 
   // En la pantalla de inicio no se roba el foco: el primer Tab debe llegar
@@ -120,6 +153,35 @@ function avisar(texto: string): void {
       region.textContent = texto;
     }, 30);
   }
+}
+
+function registrarRetoSiTermino(): void {
+  if (
+    !estado.season ||
+    !estado.retoDiario ||
+    estado.season.jornadaActual <= TOTAL_JORNADAS
+  ) {
+    return;
+  }
+  try {
+    const tabla = JSON.parse(
+      get_standings(JSON.stringify(estado.season)),
+    ) as Array<{ equipoId: string; posicion: number; puntos: number }>;
+    const fila = tabla.find((f) => f.equipoId === estado.equipoId);
+    const equipo = estado.season.equipos.find((e) => e.id === estado.equipoId);
+    if (fila && equipo) {
+      guardarResultadoReto({
+        fecha: estado.retoDiario.fecha,
+        equipoNombre: equipo.nombre,
+        seed: estado.retoDiario.seed,
+        posicion: fila.posicion,
+        puntos: fila.puntos,
+      });
+    }
+  } catch {
+    // Si algo falla, el reto no se registra pero la partida sigue.
+  }
+  estado.retoDiario = null;
 }
 
 async function ejecutarSimulacion(
@@ -204,6 +266,7 @@ const acciones: AccionesVista = {
           estado.season.jornadaActual > TOTAL_JORNADAS
             ? "fin-temporada"
             : "partido";
+        registrarRetoSiTermino();
       }
       mostrarVista();
     })();
@@ -223,6 +286,7 @@ const acciones: AccionesVista = {
       });
       if (estado.season) {
         estado.vista = "fin-temporada";
+        registrarRetoSiTermino();
         avisar(
           `Temporada simulada en ${estado.ultimaSimulacionMs ?? 0} ms.`,
         );
@@ -410,6 +474,60 @@ const acciones: AccionesVista = {
       estado.paginaMercado = 0;
       estado.vista = "panel";
       mostrarVista();
+    })();
+  },
+  cambiarTactica: (formacion, estilo) => {
+    if (!estado.season) {
+      return;
+    }
+    estado.season = JSON.parse(
+      set_tactics(JSON.stringify(estado.season), formacion, estilo),
+    ) as Season;
+    guardarPartida(estado.equipoId, estado.season);
+    avisar(`Táctica actualizada: ${formacion} · ${estilo}.`);
+    mostrarVista();
+  },
+  resolverDecision: (opcionId) => {
+    if (!estado.season || !estado.season.decisionPendiente) {
+      return;
+    }
+    estado.season = JSON.parse(
+      resolve_decision(JSON.stringify(estado.season), opcionId),
+    ) as Season;
+    guardarPartida(estado.equipoId, estado.season);
+    avisar("Decisión tomada. Mira la consecuencia en Noticias.");
+    mostrarVista();
+  },
+  empezarRetoDiario: (equipoId, seed) => {
+    if (estado.ocupado) {
+      return;
+    }
+    void (async () => {
+      estado.ocupado = true;
+      mostrarVista();
+      try {
+        const { season } = await crearTemporada(
+          JSON.stringify(equipos),
+          seed,
+        );
+        estado.equipoId = equipoId;
+        estado.season = JSON.parse(season) as Season;
+        estado.season.equipoUsuarioId = equipoId;
+        estado.retoDiario = { fecha: fechaHoy(), seed };
+        estado.jugadorId = null;
+        estado.jugadorMercadoId = null;
+        estado.ventaPendienteId = null;
+        estado.paginaMercado = 0;
+        estado.ultimaSimulacionMs = null;
+        estado.vista = "panel";
+        avisar(
+          `Reto diario iniciado con la semilla ${seed}. Simula la temporada para entrar en el ranking.`,
+        );
+        guardarPartida(equipoId, estado.season);
+      } finally {
+        estado.ocupado = false;
+        mostrarVista();
+      }
     })();
   },
 };

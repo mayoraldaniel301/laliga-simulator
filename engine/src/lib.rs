@@ -1,3 +1,4 @@
+pub mod game;
 pub mod market;
 pub mod match_engine;
 pub mod models;
@@ -144,6 +145,35 @@ pub fn start_next_season(state_json: &str) -> String {
         serde_json::from_str(state_json).expect("state_json no es una temporada válida");
     let siguiente = offseason::start_next_season(&season);
     serde_json::to_string(&siguiente).expect("no se pudo serializar la temporada")
+}
+
+/// Cambia la táctica del equipo del usuario y devuelve la temporada en JSON.
+#[wasm_bindgen]
+pub fn set_tactics(state_json: &str, formacion: &str, estilo: &str) -> String {
+    let mut season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    if !models::FORMACIONES.contains(&formacion) || !models::ESTILOS.contains(&estilo) {
+        return serde_json::to_string(&season).expect("no se pudo serializar la temporada");
+    }
+    if let Some(equipo) = season
+        .equipos
+        .iter_mut()
+        .find(|t| t.id == season.equipo_usuario_id)
+    {
+        equipo.formacion = formacion.to_string();
+        equipo.estilo = estilo.to_string();
+    }
+    serde_json::to_string(&season).expect("no se pudo serializar la temporada")
+}
+
+/// Resuelve la decisión pendiente con la opción elegida y devuelve la
+/// temporada actualizada en JSON.
+#[wasm_bindgen]
+pub fn resolve_decision(state_json: &str, opcion_id: &str) -> String {
+    let mut season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    game::resolver_decision(&mut season, opcion_id);
+    serde_json::to_string(&season).expect("no se pudo serializar la temporada")
 }
 
 /// Parsea el JSON de equipos y devuelve cuántos equipos se han cargado.

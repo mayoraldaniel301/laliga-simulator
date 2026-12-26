@@ -9,7 +9,8 @@ export type Vista =
   | "calendario"
   | "historial"
   | "fin-temporada"
-  | "partido";
+  | "partido"
+  | "mas";
 
 /** Único objeto de estado de la aplicación. */
 export interface AppState {
@@ -26,6 +27,8 @@ export interface AppState {
   ocupado: boolean;
   /** Duración en milisegundos de la última simulación. */
   ultimaSimulacionMs: number | null;
+  /** Reto diario activo (semilla fija del día). */
+  retoDiario: { fecha: string; seed: number } | null;
 }
 
 export interface AccionesVista {
@@ -45,6 +48,9 @@ export interface AccionesVista {
   exportarPartida: () => void;
   importarPartidaArchivo: (archivo: File) => void;
   empezarSiguienteTemporada: () => void;
+  cambiarTactica: (formacion: string, estilo: string) => void;
+  resolverDecision: (opcionId: string) => void;
+  empezarRetoDiario: (equipoId: string, seed: number) => void;
 }
 
 export function crearEstadoInicial(equipoId: string): AppState {
@@ -67,5 +73,6 @@ export function crearEstadoInicial(equipoId: string): AppState {
     mensaje: null,
     ocupado: false,
     ultimaSimulacionMs: null,
+    retoDiario: null,
   };
 }

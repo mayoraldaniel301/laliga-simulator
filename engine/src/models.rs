@@ -43,6 +43,28 @@ pub struct Player {
     pub lesion_jornadas_restantes: u32,
 }
 
+fn formacion_defecto() -> String {
+    "4-3-3".to_string()
+}
+
+fn estilo_defecto() -> String {
+    "equilibrado".to_string()
+}
+
+/// Reparto de titulares por posición según la formación táctica.
+/// Formaciones desconocidas caen en 4-3-3.
+pub fn formacion_titulares(formacion: &str) -> [(Position, usize); 4] {
+    match formacion {
+        "4-4-2" => [(Position::POR, 1), (Position::DEF, 4), (Position::MED, 4), (Position::DEL, 2)],
+        "3-5-2" => [(Position::POR, 1), (Position::DEF, 3), (Position::MED, 5), (Position::DEL, 2)],
+        "4-2-3-1" => [(Position::POR, 1), (Position::DEF, 4), (Position::MED, 5), (Position::DEL, 1)],
+        _ => [(Position::POR, 1), (Position::DEF, 4), (Position::MED, 3), (Position::DEL, 3)],
+    }
+}
+
+pub const FORMACIONES: [&str; 4] = ["4-3-3", "4-4-2", "3-5-2", "4-2-3-1"];
+pub const ESTILOS: [&str; 4] = ["equilibrado", "presion", "posesion", "contraataque"];
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Team {
@@ -54,6 +76,12 @@ pub struct Team {
     pub tope_salarial: f64,
     pub nivel_general: u32,
     pub jugadores: Vec<Player>,
+    /// Formación táctica: 4-3-3, 4-4-2, 3-5-2 o 4-2-3-1.
+    #[serde(default = "formacion_defecto")]
+    pub formacion: String,
+    /// Estilo: equilibrado, presion, posesion o contraataque.
+    #[serde(default = "estilo_defecto")]
+    pub estilo: String,
 }
 
 #[cfg(test)]

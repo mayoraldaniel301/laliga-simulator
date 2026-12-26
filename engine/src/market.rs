@@ -708,7 +708,7 @@ mod tests {
             presupuesto_fichajes: 1_000.0,
             tope_salarial: 1_000.0,
             nivel_general: 80,
-            jugadores,
+            jugadores,            formacion: "4-3-3".to_string(),            estilo: "equilibrado".to_string(),
         }
     }
 

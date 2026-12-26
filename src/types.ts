@@ -39,6 +39,13 @@ export interface GoalEvent {
   jugador: string;
 }
 
+export interface MatchEvent {
+  minuto: number;
+  tipo: "gol" | "ocasion" | "tarjeta" | "penalti" | "cambio" | "lesion" | string;
+  equipo: string;
+  texto: string;
+}
+
 export interface MatchResult {
   golesLocal: number;
   golesVisitante: number;
@@ -47,6 +54,7 @@ export interface MatchResult {
   eventos: GoalEvent[];
   jugadores: string[];
   lesiones: string[];
+  narracion?: MatchEvent[];
 }
 
 export type Zone =
@@ -85,6 +93,68 @@ export interface StandingRow {
   zona: Zone;
 }
 
+export interface Noticia {
+  id: string;
+  jornada: number;
+  titulo: string;
+  texto: string;
+}
+
+export interface DecisionOpcion {
+  id: string;
+  etiqueta: string;
+  descripcion: string;
+  efecto: string;
+  moral: number;
+  confianza: number;
+  presupuesto: number;
+  moralFallo: number;
+  confianzaFallo: number;
+  presupuestoFallo: number;
+  exitoPct: number;
+  efectoFallo: string;
+}
+
+export interface Decision {
+  id: string;
+  titulo: string;
+  texto: string;
+  opciones: DecisionOpcion[];
+}
+
+export interface Eliminatoria {
+  localId: string;
+  localNombre: string;
+  visitanteId: string;
+  visitanteNombre: string;
+  golesLocal: number;
+  golesVisitante: number;
+  penaltis: boolean;
+  ganadorId: string;
+}
+
+export interface RondaCopa {
+  nombre: string;
+  eliminatorias: Eliminatoria[];
+}
+
+export interface Copa {
+  rondas: RondaCopa[];
+  campeonId: string;
+  campeonNombre: string;
+  subcampeonNombre: string;
+  premioUsuario: number;
+  campeonUsuario: boolean;
+}
+
+export interface Continental {
+  competicion: string;
+  rondas: string[];
+  campeon: boolean;
+  premio: number;
+  eliminadoEn: string;
+}
+
 export interface Season {
   equipos: Team[];
   calendario: Fixture[];
@@ -94,6 +164,18 @@ export interface Season {
   equipoUsuarioId: string;
   ventanasIaAplicadas: number[];
   historial: HistoryEntry[];
+  moral?: number;
+  confianzaDirectiva?: number;
+  decisionPendiente?: Decision | null;
+  noticias?: Noticia[];
+  eventosUsados?: string[];
+  capitan?: string;
+  copa?: Copa | null;
+  continental?: Continental | null;
+  descontentos?: string[];
+  temporadaNumero?: number;
+  logros?: string[];
+  palmares?: string[];
 }
 
 export interface TopScorer {
@@ -119,6 +201,14 @@ export interface SeasonSummary {
   presupuestoFinal: number;
   premio: number;
   presupuestoSiguiente: number;
+  taquilla: number;
+  patrocinio: number;
+  derechosTv: number;
+  gastosSalarios: number;
+  objetivo: string;
+  objetivoCumplido: boolean;
+  confianzaDirectiva: number;
+  moral: number;
 }
 
 export interface HistoryEntry {
@@ -179,4 +269,6 @@ export interface Team {
   topeSalarial: number;
   nivelGeneral: number;
   jugadores: Player[];
+  formacion?: string;
+  estilo?: string;
 }

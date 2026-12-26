@@ -141,8 +141,9 @@ pub fn choose_lineup(team: &Team) -> Vec<Player> {
 
     let mut elegidos: Vec<Player> = Vec::new();
     let mut usados: Vec<usize> = Vec::new();
+    let formacion = crate::models::formacion_titulares(&team.formacion);
 
-    for (posicion, cantidad) in FORMACION_4_3_3 {
+    for (posicion, cantidad) in formacion {
         let mut candidatos: Vec<usize> = disponibles
             .iter()
             .copied()
@@ -183,7 +184,7 @@ pub fn choose_lineup(team: &Team) -> Vec<Player> {
     }
 
     // Huecos por lesiones: el mejor disponible de otra posición, penalizado.
-    for (posicion, cantidad) in FORMACION_4_3_3 {
+    for (posicion, cantidad) in formacion {
         let cubiertos = elegidos.iter().filter(|j| j.posicion == posicion).count();
         for _ in cubiertos..cantidad {
             let mut candidatos: Vec<usize> = disponibles
@@ -408,7 +409,7 @@ mod tests {
             presupuesto_fichajes: 100.0,
             tope_salarial: 1_000.0,
             nivel_general: 80,
-            jugadores,
+            jugadores,            formacion: "4-3-3".to_string(),            estilo: "equilibrado".to_string(),
         }
     }
 
@@ -497,6 +498,7 @@ mod tests {
                 jugador: id_goleador.clone(),
             }],
             jugadores: ids_once,
+            narracion: Vec::new(),
             lesiones: Vec::new(),
         };
 

@@ -8,8 +8,11 @@ import type {
   Team,
 } from "./types";
 
-export const SAVE_VERSION = 1;
-const CLAVE_GUARDADO = "laliga-simulator-save-v1";
+
+export const SAVE_VERSION = 2;
+const CLAVE_GUARDADO = "laliga-simulator-save-v2";
+/// Clave de la versión 1: se lee para migrar partidas antiguas.
+const CLAVE_LEGACY = "laliga-simulator-save-v1";
 const POSICIONES: Position[] = ["POR", "DEF", "MED", "DEL"];
 
 export interface SaveData {
@@ -130,6 +133,8 @@ function validarEquipo(valor: unknown, indice: number): Team {
     jugadores: valor.jugadores.map((j, i) =>
       validarJugador(j, `${contexto}, jugador ${i + 1}`),
     ),
+    formacion: texto(valor.formacion) ?? "4-3-3",
+    estilo: texto(valor.estilo) ?? "equilibrado",
   };
 }
 
@@ -171,6 +176,11 @@ function validarResultado(valor: unknown, indice: number): MatchdayResult {
         : [],
       lesiones: Array.isArray(valor.resultado.lesiones)
         ? (valor.resultado.lesiones as string[])
+        : [],
+      narracion: Array.isArray(valor.resultado.narracion)
+        ? (valor.resultado.narracion as NonNullable<
+            MatchdayResult["resultado"]["narracion"]
+          >)
         : [],
     },
   };
@@ -224,7 +234,9 @@ function validarSaveData(valor: unknown): SaveData {
   if (!esRegistro(valor)) {
     throw errorValidacion("el archivo no contiene una partida.");
   }
-  if (valor.version !== SAVE_VERSION) {
+  // Migración: las partidas de la versión 1 se aceptan y se completan con
+  // los campos nuevos (tácticas, moral, noticias, competiciones...).
+  if (valor.version !== 1 && valor.version !== SAVE_VERSION) {
     throw new Error(
       `Versión de partida no compatible: se esperaba la ${SAVE_VERSION} y el archivo es la ${String(valor.version ?? "desconocida")}.`,
     );
@@ -283,6 +295,30 @@ function validarSaveData(valor: unknown): SaveData {
         ? (seasonRaw.ventanasIaAplicadas as number[])
         : [],
       historial: validarHistorial(seasonRaw.historial),
+      moral: numero(seasonRaw.moral) ?? 70,
+      confianzaDirectiva: numero(seasonRaw.confianzaDirectiva) ?? 60,
+      decisionPendiente:
+        (seasonRaw.decisionPendiente as Season["decisionPendiente"]) ?? null,
+      noticias: Array.isArray(seasonRaw.noticias)
+        ? (seasonRaw.noticias as Season["noticias"])
+        : [],
+      eventosUsados: Array.isArray(seasonRaw.eventosUsados)
+        ? (seasonRaw.eventosUsados as string[])
+        : [],
+      capitan: texto(seasonRaw.capitan) ?? "",
+      copa: (seasonRaw.copa as Season["copa"]) ?? null,
+      continental:
+        (seasonRaw.continental as Season["continental"]) ?? null,
+      descontentos: Array.isArray(seasonRaw.descontentos)
+        ? (seasonRaw.descontentos as string[])
+        : [],
+      temporadaNumero: numero(seasonRaw.temporadaNumero) ?? 1,
+      logros: Array.isArray(seasonRaw.logros)
+        ? (seasonRaw.logros as string[])
+        : [],
+      palmares: Array.isArray(seasonRaw.palmares)
+        ? (seasonRaw.palmares as string[])
+        : [],
     },
   };
 }
@@ -307,7 +343,9 @@ export function cargarPartida(): SaveData | null {
     return null;
   }
   try {
-    const textoGuardado = almacenamiento.getItem(CLAVE_GUARDADO);
+    const textoGuardado =
+      almacenamiento.getItem(CLAVE_GUARDADO) ??
+      almacenamiento.getItem(CLAVE_LEGACY);
     if (!textoGuardado) {
       return null;
     }
@@ -324,6 +362,7 @@ export function hayPartidaGuardada(): boolean {
 export function borrarPartida(): void {
   try {
     localStorageSeguro()?.removeItem(CLAVE_GUARDADO);
+    localStorageSeguro()?.removeItem(CLAVE_LEGACY);
   } catch {
     // Sin almacenamiento disponible no hay nada que borrar.
   }

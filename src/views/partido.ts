@@ -1,5 +1,5 @@
 import type { AccionesVista, AppState } from "../state";
-import type { GoalEvent, MatchdayResult, Team } from "../types";
+import type { GoalEvent, MatchEvent, MatchdayResult, Team } from "../types";
 import { escudoEquipo } from "../ui/escudo";
 import { crearTarjeta } from "../ui/tarjeta";
 import {
@@ -115,6 +115,14 @@ export function pintarPartido(
       columna.append(lista);
     }
     zonaGoles.append(columna);
+  }
+
+  // Narración en directo: se revela minuto a minuto con velocidad ajustable.
+  const narracion = miResultado.resultado.narracion ?? [];
+  if (narracion.length > 0) {
+    contenedor.append(
+      crearDirecto(narracion, equipoLocal, equipoVisitante),
+    );
   }
 
   const equipoUsuario = equipoPorId(estado, estado.equipoId);
@@ -316,4 +324,140 @@ function descargarFichaPNG(
     enlace.click();
     URL.revokeObjectURL(url);
   }, "image/png");
+}
+
+let temporizadorDirecto: number | null = null;
+
+/** Detiene la reproducción del directo (se llama al cambiar de vista). */
+export function cancelarDirecto(): void {
+  if (temporizadorDirecto !== null) {
+    window.clearInterval(temporizadorDirecto);
+    temporizadorDirecto = null;
+  }
+}
+
+/**
+ * Bloque de narración minuto a minuto: arranca solo, permite cambiar la
+ * velocidad (1x, 2x, 4x) y saltar al final. El resultado ya está calculado;
+ * aquí solo se revela.
+ */
+function crearDirecto(
+  narracion: MatchEvent[],
+  local: Team | undefined,
+  visitante: Team | undefined,
+): HTMLElement {
+  cancelarDirecto();
+  const bloque = document.createElement("section");
+  bloque.className = "tarjeta directo";
+
+  const titulo = document.createElement("h3");
+  titulo.textContent = "Partido en directo · minuto a minuto";
+  bloque.append(titulo);
+
+  const marcador = document.createElement("p");
+  marcador.className = "directo-marcador";
+  marcador.setAttribute("aria-live", "polite");
+  const nombreLocal = local?.nombreCorto ?? "";
+  const nombreVisitante = visitante?.nombreCorto ?? "";
+  const minutoFinal = 90;
+  const pintarMarcador = (gl: number, gv: number, minuto: number) => {
+    marcador.textContent = `${nombreLocal} ${gl} - ${gv} ${nombreVisitante} · ${minuto}'`;
+  };
+  pintarMarcador(0, 0, 0);
+  bloque.append(marcador);
+
+  const controles = document.createElement("div");
+  controles.className = "controles-directo";
+  const textoVelocidad = document.createElement("span");
+  textoVelocidad.className = "jugador-extra";
+  textoVelocidad.textContent = "Velocidad:";
+  controles.append(textoVelocidad);
+
+  const lista = document.createElement("ul");
+  lista.className = "narracion";
+  lista.setAttribute("aria-label", "Narración del partido");
+  bloque.append(controles, lista);
+
+  let reloj = 0;
+  let mostrados = 0;
+  let velocidad = 1;
+  let terminado = false;
+
+  const pintarHasta = (minuto: number, todos: boolean) => {
+    let gl = 0;
+    let gv = 0;
+    for (let i = 0; i < mostrados; i++) {
+      const e = narracion[i];
+      if (e.tipo === "gol") {
+        if (e.equipo === local?.nombre) gl++;
+        else if (e.equipo === visitante?.nombre) gv++;
+      }
+    }
+    while (mostrados < narracion.length && (todos || narracion[mostrados].minuto <= minuto)) {
+      const evento = narracion[mostrados];
+      if (evento.tipo === "gol") {
+        if (evento.equipo === local?.nombre) gl++;
+        else if (evento.equipo === visitante?.nombre) gv++;
+      }
+      const item = document.createElement("li");
+      item.className = `narracion-${evento.tipo}`;
+      const minutoEl = document.createElement("strong");
+      minutoEl.textContent = `${evento.minuto}'`;
+      const texto = document.createElement("span");
+      texto.textContent = evento.texto;
+      item.append(minutoEl, texto);
+      lista.append(item);
+      mostrados++;
+    }
+    pintarMarcador(gl, gv, todos ? minutoFinal : Math.min(minuto, 90));
+    if (todos || mostrados >= narracion.length) {
+      terminado = true;
+      cancelarDirecto();
+    }
+    lista.scrollTop = lista.scrollHeight;
+  };
+
+  const crearBotonVelocidad = (valor: number, etiqueta: string) => {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "chip";
+    boton.textContent = etiqueta;
+    boton.setAttribute("aria-pressed", String(valor === velocidad));
+    boton.addEventListener("click", () => {
+      velocidad = valor;
+      for (const otro of controles.querySelectorAll<HTMLButtonElement>("button[data-vel]")) {
+        otro.setAttribute("aria-pressed", String(Number(otro.dataset.vel) === velocidad));
+        otro.classList.toggle("activo", Number(otro.dataset.vel) === velocidad);
+      }
+    });
+    boton.dataset.vel = String(valor);
+    if (valor === velocidad) boton.classList.add("activo");
+    controles.append(boton);
+  };
+  crearBotonVelocidad(1, "1x");
+  crearBotonVelocidad(2, "2x");
+  crearBotonVelocidad(4, "4x");
+
+  const botonSaltar = document.createElement("button");
+  botonSaltar.type = "button";
+  botonSaltar.className = "boton-secundario";
+  botonSaltar.textContent = "Saltar al final";
+  botonSaltar.addEventListener("click", () => {
+    cancelarDirecto();
+    pintarHasta(90, true);
+    botonSaltar.disabled = true;
+  });
+  controles.append(botonSaltar);
+
+  pintarHasta(0, false);
+  temporizadorDirecto = window.setInterval(() => {
+    if (terminado) {
+      cancelarDirecto();
+      return;
+    }
+    reloj += velocidad;
+    pintarHasta(reloj, false);
+  }, 110);
+
+  return bloque;
 }

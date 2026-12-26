@@ -10,6 +10,7 @@ import {
   millones,
   nombreCorto,
   obtenerLesiones,
+  obtenerResumen,
   TOTAL_JORNADAS,
 } from "./helpers";
 
@@ -110,6 +111,59 @@ export function pintarPanel(
   // Centro: próximo partido, últimos resultados, parte médico y simular.
   const centro = document.createElement("section");
   centro.className = "panel-centro";
+
+  // Decisión pendiente (eventos narrativos con consecuencias reales).
+  if (season.decisionPendiente) {
+    const decision = document.createElement("section");
+    decision.className = "decision";
+    const tituloDecision = document.createElement("h3");
+    tituloDecision.textContent = season.decisionPendiente.titulo;
+    const textoDecision = document.createElement("p");
+    textoDecision.textContent = season.decisionPendiente.texto;
+    decision.append(tituloDecision, textoDecision);
+    for (const opcion of season.decisionPendiente.opciones) {
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = "opcion";
+      const etiqueta = document.createElement("strong");
+      etiqueta.textContent = `${opcion.etiqueta}${opcion.exitoPct < 100 ? ` · ${opcion.exitoPct} % de éxito` : ""}`;
+      const descripcion = document.createElement("span");
+      descripcion.textContent = opcion.descripcion;
+      const efecto = document.createElement("span");
+      efecto.textContent = `Efecto: ${opcion.efecto}`;
+      boton.append(etiqueta, descripcion, efecto);
+      boton.addEventListener("click", () =>
+        acciones.resolverDecision(opcion.id),
+      );
+      decision.append(boton);
+    }
+    centro.append(decision);
+  }
+
+  // Directiva, moral y finanzas.
+  const directiva = document.createElement("section");
+  directiva.className = "seccion-panel tarjeta";
+  const tituloDirectiva = document.createElement("h3");
+  tituloDirectiva.textContent = "Directiva y finanzas";
+  directiva.append(tituloDirectiva);
+  const resumenFinanzas = obtenerResumen(estado);
+  const confianza = Math.max(0, Math.min(100, season.confianzaDirectiva ?? 60));
+  const moral = Math.max(0, Math.min(100, season.moral ?? 70));
+  const lineaObjetivo = document.createElement("p");
+  lineaObjetivo.textContent = resumenFinanzas
+    ? `Objetivo: ${resumenFinanzas.objetivo} · Confianza de la directiva: ${confianza}/100 · Moral: ${moral}/100`
+    : `Confianza: ${confianza}/100 · Moral: ${moral}/100`;
+  directiva.append(lineaObjetivo);
+  if (resumenFinanzas) {
+    const finanzas = document.createElement("p");
+    finanzas.className = "jugador-extra";
+    finanzas.textContent =
+      `Ingresos estimados: taquilla ${millones(resumenFinanzas.taquilla)} · ` +
+      `patrocinio ${millones(resumenFinanzas.patrocinio)} · TV ${millones(resumenFinanzas.derechosTv)} · ` +
+      `salarios ${millones(resumenFinanzas.gastosSalarios)}`;
+    directiva.append(finanzas);
+  }
+  centro.append(directiva);
 
   const proximo = season.calendario.find(
     (f) =>
@@ -286,6 +340,44 @@ export function pintarPanel(
       `Muy cansados: ${muyCansados.map((j) => `${j.nombre} (${j.cansancio})`).join(", ")}`;
     seccionMedico.append(aviso);
   }
+  const descontentos = (season.descontentos ?? [])
+    .map((id) => equipo.jugadores.find((j) => j.id === id)?.nombre)
+    .filter((n): n is string => Boolean(n));
+  if (descontentos.length > 0) {
+    const aviso = document.createElement("p");
+    aviso.className = "aviso-lesion";
+    aviso.textContent = `Quieren salir por la baja moral: ${descontentos.join(", ")}.`;
+    seccionMedico.append(aviso);
+  }
+
+  // Noticias y rumores de la temporada.
+  const seccionNoticias = document.createElement("section");
+  seccionNoticias.className = "seccion-panel";
+  const tituloNoticias = document.createElement("h3");
+  tituloNoticias.textContent = "Noticias y rumores";
+  seccionNoticias.append(tituloNoticias);
+  const noticias = (season.noticias ?? []).slice(0, 5);
+  if (noticias.length === 0) {
+    const vacio = document.createElement("p");
+    vacio.className = "estado-vacio";
+    vacio.textContent = "Sin noticias por ahora. Juega jornadas para ver titulares.";
+    seccionNoticias.append(vacio);
+  } else {
+    const listaNoticias = document.createElement("ul");
+    listaNoticias.className = "lista-noticias";
+    for (const noticia of noticias) {
+      const item = document.createElement("li");
+      const titular = document.createElement("strong");
+      titular.textContent = noticia.titulo;
+      const cuerpo = document.createElement("span");
+      cuerpo.textContent = noticia.texto;
+      item.append(titular, cuerpo);
+      listaNoticias.append(item);
+    }
+    seccionNoticias.append(listaNoticias);
+  }
+  centro.append(seccionNoticias);
+
   if (terminada) {
     const botonResumen = document.createElement("button");
     botonResumen.type = "button";

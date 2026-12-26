@@ -33,6 +33,16 @@ pub struct SeasonSummary {
     pub presupuesto_final: f64,
     pub premio: f64,
     pub presupuesto_siguiente: f64,
+    /// Finanzas estimadas de la temporada (M€).
+    pub taquilla: f64,
+    pub patrocinio: f64,
+    pub derechos_tv: f64,
+    pub gastos_salarios: f64,
+    /// Objetivo que marcó la directiva al empezar.
+    pub objetivo: String,
+    pub objetivo_cumplido: bool,
+    pub confianza_directiva: i32,
+    pub moral: i32,
 }
 
 /// Entrada del historial de una temporada del usuario.
@@ -226,6 +236,16 @@ fn resumen_desde_tabla(season: &Season, tabla: &[StandingRow]) -> SeasonSummary 
         .map(|t| t.presupuesto_fichajes)
         .unwrap_or(0.0);
 
+    let equipo_usuario = season
+        .equipos
+        .iter()
+        .find(|t| t.id == season.equipo_usuario_id);
+    let (taquilla, patrocinio, derechos_tv, gastos_salarios) = equipo_usuario
+        .map(crate::game::ingresos_temporada)
+        .unwrap_or((0.0, 0.0, 0.0, 0.0));
+    let objetivo = crate::game::objetivo_directiva(season);
+    let objetivo_cumplido = crate::game::objetivo_cumplido(posicion, &objetivo);
+
     SeasonSummary {
         campeon_id: tabla.first().map(|f| f.equipo_id.clone()).unwrap_or_default(),
         campeon_nombre: tabla.first().map(|f| f.nombre.clone()).unwrap_or_default(),
@@ -246,6 +266,14 @@ fn resumen_desde_tabla(season: &Season, tabla: &[StandingRow]) -> SeasonSummary 
         presupuesto_final,
         premio,
         presupuesto_siguiente: presupuesto_final + premio,
+        taquilla,
+        patrocinio,
+        derechos_tv,
+        gastos_salarios,
+        objetivo,
+        objetivo_cumplido,
+        confianza_directiva: season.confianza_directiva,
+        moral: season.moral,
     }
 }
 
@@ -615,7 +643,7 @@ pub fn start_next_season(season: &Season) -> Season {
                 color_principal: equipo_actual.color_principal.clone(),
                 presupuesto_fichajes: PRESUPUESTO_ASCENSO + premio_por_posicion(posicion),
                 tope_salarial: TOPE_ASCENSO,
-                nivel_general: 0,
+                nivel_general: 0,                formacion: "4-3-3".to_string(),                estilo: "equilibrado".to_string(),
                 jugadores: plantilla_promocionada(
                     &equipo_actual.id,
                     semilla_siguiente,
@@ -724,7 +752,7 @@ pub fn start_next_season(season: &Season) -> Season {
             color_principal: color.clone(),
             presupuesto_fichajes: PRESUPUESTO_ASCENSO + (indice as f64) * 2.0,
             tope_salarial: TOPE_ASCENSO,
-            nivel_general: 0,
+            nivel_general: 0,            formacion: "4-3-3".to_string(),            estilo: "equilibrado".to_string(),
             jugadores: plantilla_promocionada(
                 id,
                 semilla_siguiente,
@@ -763,6 +791,54 @@ pub fn start_next_season(season: &Season) -> Season {
     nueva.equipo_usuario_id = season.equipo_usuario_id.clone();
     nueva.historial = season.historial.clone();
     nueva.historial.push(entrada);
+    nueva.temporada_numero = season.temporada_numero + 1;
+    nueva.palmares = season.palmares.clone();
+    nueva.logros = season.logros.clone();
+    let usuario_id = &season.equipo_usuario_id;
+    if &resumen.campeon_id == usuario_id && !nueva.palmares.contains(&format!("LaLiga {}", season.temporada_numero)) {
+        nueva.palmares.push(format!("LaLiga {}", season.temporada_numero));
+    }
+    if let Some(ref copa) = season.copa {
+        if &copa.campeon_id == usuario_id {
+            nueva.palmares.push(format!("Copa del Rey {}", season.temporada_numero));
+        }
+    }
+    if let Some(ref continental) = season.continental {
+        if continental.campeon {
+            nueva.palmares.push(format!("{} {}", continental.competicion, season.temporada_numero));
+        }
+    }
+    // Confianza de la directiva según el objetivo de la temporada.
+    let cambio_confianza = if resumen.objetivo_cumplido { 15 } else { -15 };
+    nueva.confianza_directiva = (season.confianza_directiva + cambio_confianza).clamp(0, 100);
+    // Logros sencillos y acumulativos.
+    let anadir_logro = |logros: &mut Vec<String>, id: &str| {
+        if !logros.iter().any(|l| l == id) {
+            logros.push(id.to_string());
+        }
+    };
+    if resumen.posicion == 1 {
+        anadir_logro(&mut nueva.logros, "primer-titulo");
+    }
+    if resumen.posicion <= 4 {
+        anadir_logro(&mut nueva.logros, "champions");
+    }
+    if resumen.puntos >= 90 {
+        anadir_logro(&mut nueva.logros, "temporada-90");
+    }
+    if season.temporada_numero >= 3 {
+        anadir_logro(&mut nueva.logros, "veterano");
+    }
+    if let Some(ref copa) = season.copa {
+        if &copa.campeon_id == usuario_id {
+            anadir_logro(&mut nueva.logros, "copa");
+        }
+    }
+    if let Some(ref continental) = season.continental {
+        if continental.campeon {
+            anadir_logro(&mut nueva.logros, "europa");
+        }
+    }
     nueva
 }
 

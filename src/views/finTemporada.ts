@@ -1,6 +1,7 @@
 import type { AccionesVista, AppState } from "../state";
 import type { SeasonSummary } from "../types";
 import { escudoEquipo } from "../ui/escudo";
+import { generarCronica } from "../ai";
 import {
   actualizarCabecera,
   equipoPorId,
@@ -88,6 +89,74 @@ export function pintarFinTemporada(
     stats.append(bloque);
   }
   contenedor.append(stats);
+
+  const directiva = document.createElement("div");
+  directiva.className = "fin-stats";
+  const cifrasDirectiva: Array<[string, string]> = [
+    ["Objetivo", resumen.objetivo],
+    ["Objetivo cumplido", resumen.objetivoCumplido ? "Sí" : "No"],
+    ["Confianza directiva", `${resumen.confianzaDirectiva}/100`],
+    ["Taquilla", millones(resumen.taquilla)],
+    ["Patrocinio", millones(resumen.patrocinio)],
+    ["Derechos de TV", millones(resumen.derechosTv)],
+    ["Salarios", millones(resumen.gastosSalarios)],
+  ];
+  for (const [etiqueta, valor] of cifrasDirectiva) {
+    const bloque = document.createElement("div");
+    bloque.className = "fin-stat";
+    const numero = document.createElement("strong");
+    numero.textContent = valor;
+    const texto = document.createElement("span");
+    texto.textContent = etiqueta;
+    bloque.append(numero, texto);
+    directiva.append(bloque);
+  }
+  contenedor.append(directiva);
+
+  // Crónica: plantilla local por defecto o modelo de lenguaje si hay clave.
+  const cronica = document.createElement("section");
+  cronica.className = "fin-goleador";
+  const tituloCronica = document.createElement("h3");
+  tituloCronica.textContent = "Crónica de la temporada";
+  const textoCronica = document.createElement("p");
+  textoCronica.className = "cronica-texto";
+  const botonCronica = document.createElement("button");
+  botonCronica.type = "button";
+  botonCronica.className = "boton-secundario";
+  botonCronica.textContent = "Generar crónica";
+  botonCronica.addEventListener("click", () => {
+    botonCronica.disabled = true;
+    botonCronica.textContent = "Redactando…";
+    const copaTexto = estado.season?.copa
+      ? estado.season.copa.campeonUsuario
+        ? `El equipo ganó la Copa del Rey.`
+        : `${estado.season.copa.campeonNombre} ganó la Copa del Rey.`
+      : "";
+    const continentalTexto = estado.season?.continental
+      ? estado.season.continental.campeon
+        ? `El equipo conquistó la ${estado.season.continental.competicion}.`
+        : `En la ${estado.season.continental.competicion} el equipo cayó en ${estado.season.continental.eliminadoEn}.`
+      : "No hubo competición europea.";
+    void generarCronica({
+      equipo: equipoPorId(estado, estado.equipoId)?.nombre ?? "tu equipo",
+      temporada: estado.season?.temporadaNumero ?? 1,
+      posicion: resumen.posicion,
+      puntos: resumen.puntos,
+      campeon: resumen.campeonNombre,
+      maximoGoleador: resumen.maximoGoleador
+        ? `${resumen.maximoGoleador.nombre} (${resumen.maximoGoleador.goles} goles)`
+        : "sin datos",
+      copa: copaTexto,
+      continental: continentalTexto,
+    }).then(({ texto, conIA }) => {
+      textoCronica.textContent = texto;
+      botonCronica.textContent = conIA
+        ? "Crónica generada con IA"
+        : "Crónica local (añade tu clave IA en Más → Ajustes)";
+    });
+  });
+  cronica.append(tituloCronica, botonCronica, textoCronica);
+  contenedor.append(cronica);
 
   const goleador = document.createElement("section");
   goleador.className = "fin-goleador";

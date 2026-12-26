@@ -112,6 +112,7 @@ const MIGAS: Record<AppState["vista"], string> = {
   historial: "Inicio › Historial",
   "fin-temporada": "Inicio › Fin de temporada",
   partido: "Inicio › Panel › Partido",
+  mas: "Inicio › Más",
 };
 
 /** Actualiza la cabecera fija (escudo, equipo, nivel, jornada y progreso). */

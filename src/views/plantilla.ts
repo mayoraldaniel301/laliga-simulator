@@ -160,10 +160,52 @@ export function pintarPlantilla(
     contenedor.append(aviso);
   }
 
+  // Táctica: formación y estilo con efecto real en el motor.
+  const formacionActual = equipo.formacion ?? "4-3-3";
+  const estiloActual = equipo.estilo ?? "equilibrado";
+  const seccionTactica = crearTarjeta("Táctica");
+  const rejillaFormacion = document.createElement("div");
+  rejillaFormacion.className = "rejilla-opciones";
+  rejillaFormacion.setAttribute("role", "group");
+  rejillaFormacion.setAttribute("aria-label", "Formación");
+  for (const formacion of ["4-3-3", "4-4-2", "3-5-2", "4-2-3-1"]) {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = `opcion${formacion === formacionActual ? " activa" : ""}`;
+    boton.setAttribute("aria-pressed", String(formacion === formacionActual));
+    boton.innerHTML = `<strong>${formacion}</strong><small>${
+      { "4-3-3": "Ataque por bandas", "4-4-2": "Dos puntas", "3-5-2": "Dominio del medio", "4-2-3-1": "Doble pivote" }[formacion]
+    }</small>`;
+    boton.addEventListener("click", () =>
+      acciones.cambiarTactica(formacion, estiloActual),
+    );
+    rejillaFormacion.append(boton);
+  }
+  seccionTactica.cuerpo.append(rejillaFormacion);
+  const rejillaEstilo = document.createElement("div");
+  rejillaEstilo.className = "rejilla-opciones";
+  rejillaEstilo.setAttribute("role", "group");
+  rejillaEstilo.setAttribute("aria-label", "Estilo de juego");
+  for (const estilo of ["equilibrado", "presion", "posesion", "contraataque"]) {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = `opcion${estilo === estiloActual ? " activa" : ""}`;
+    boton.setAttribute("aria-pressed", String(estilo === estiloActual));
+    boton.innerHTML = `<strong>${{ equilibrado: "Equilibrado", presion: "Presión alta", posesion: "Posesión", contraataque: "Contraataque" }[estilo]}</strong><small>${
+      { equilibrado: "Sin cambios tácticos", presion: "Más goles a favor y en contra", posesion: "Menos ocasiones del rival", contraataque: "Mejor fuera de casa" }[estilo]
+    }</small>`;
+    boton.addEventListener("click", () =>
+      acciones.cambiarTactica(formacionActual, estilo),
+    );
+    rejillaEstilo.append(boton);
+  }
+  seccionTactica.cuerpo.append(rejillaEstilo);
+  contenedor.append(seccionTactica.tarjeta);
+
   const campoSeccion = document.createElement("section");
   campoSeccion.className = "campo-wrap";
   const tituloCampo = document.createElement("h3");
-  tituloCampo.textContent = "Once titular · 4-3-3";
+  tituloCampo.textContent = `Once titular · ${formacionActual}`;
   campoSeccion.append(tituloCampo);
 
   const campo = document.createElement("div");
@@ -271,11 +313,21 @@ export function pintarPlantilla(
       botonNombre.append(nombre);
 
       const etiqueta = document.createElement("span");
+      const esCapitan = (estado.season?.capitan ?? "") === jugador.id;
+      const quiereSalir = (estado.season?.descontentos ?? []).includes(
+        jugador.id,
+      );
       if (jugador.lesionJornadasRestantes > 0) {
         etiqueta.className = "etiqueta-lesionado";
         etiqueta.textContent =
           `● ${jugador.lesionJornadasRestantes} ` +
           (jugador.lesionJornadasRestantes === 1 ? "jornada" : "jornadas");
+      } else if (quiereSalir) {
+        etiqueta.className = "etiqueta-lesionado";
+        etiqueta.textContent = "Quiere salir";
+      } else if (esCapitan) {
+        etiqueta.className = "etiqueta-titular";
+        etiqueta.textContent = "Capitán";
       } else if (titulares.has(jugador.id)) {
         etiqueta.className = "etiqueta-titular";
         etiqueta.textContent = "Titular";

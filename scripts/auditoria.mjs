@@ -26,6 +26,8 @@ for (const ancho of anchos) {
   };
   const foto = async (vista) => {
     await overflow(vista);
+    // Esperar a que terminen las animaciones de entrada antes de capturar.
+    await pagina.waitForTimeout(450);
     await pagina.screenshot({ path: `${DIR}/${ancho}-${vista}.png`, fullPage: true });
   };
 
@@ -68,9 +70,14 @@ for (const ancho of anchos) {
   await pagina.waitForSelector("h2");
   await foto("09-historial");
 
+  await pagina.locator('.nav-button[data-vista="mas"]').click();
+  await pagina.waitForSelector("h2");
+  await foto("09b-mas");
+
   await pagina.locator('.nav-button[data-vista="panel"]').click();
   await pagina.locator("#simular-cabecera").click();
   await pagina.waitForSelector(".vs-split");
+  await pagina.getByRole("button", { name: "Saltar al final" }).click();
   await foto("10-partido");
 
   // Simular hasta terminar la temporada.
