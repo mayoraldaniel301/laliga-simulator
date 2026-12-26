@@ -257,6 +257,169 @@ pub fn sign_scout(
     }
 }
 
+/// Resultado de una oferta de renovación.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ResultadoRenovacion {
+    pub ok: bool,
+    pub aceptada: bool,
+    pub mensaje: String,
+    pub season: Option<Season>,
+}
+
+/// Salario anual (M€) que espera cobrar un jugador según valoración y edad.
+pub fn salario_esperado(valoracion: u32, edad: u32) -> f64 {
+    let exceso = valoracion.saturating_sub(50) as f64;
+    let base = 0.3 + (exceso * exceso) * 0.011;
+    let factor_edad = if edad <= 23 {
+        0.9
+    } else if edad >= 33 {
+        0.85
+    } else {
+        1.0
+    };
+    redondear_1(base * factor_edad)
+}
+
+/// Años de contrato que prefiere el jugador según su edad.
+fn anos_deseados(edad: u32) -> u32 {
+    if edad <= 27 {
+        4
+    } else if edad <= 31 {
+        3
+    } else {
+        2
+    }
+}
+
+/// Probabilidad de que el jugador acepte la oferta (0-1).
+pub fn probabilidad_aceptacion(
+    valoracion: u32,
+    edad: u32,
+    salario_actual: f64,
+    salario_ofrecido: f64,
+    anos_ofrecidos: u32,
+    moral: i32,
+) -> f64 {
+    let esperado = salario_esperado(valoracion, edad).max(salario_actual);
+    let ratio = salario_ofrecido / esperado.max(0.1);
+    let mut prob = ((ratio - 0.85) / 0.45).clamp(0.05, 0.8);
+    if ratio >= 1.6 {
+        prob = 0.98;
+    }
+    let deseados = anos_deseados(edad);
+    if anos_ofrecidos >= deseados {
+        prob += 0.08;
+    } else if anos_ofrecidos + 2 <= deseados {
+        prob -= 0.12;
+    }
+    if moral >= 70 {
+        prob += 0.06;
+    } else if moral < 45 {
+        prob -= 0.08;
+    }
+    prob.clamp(0.02, 0.98)
+}
+
+/// Oferta de renovación: salario anual (M€) y duración (1-5 años).
+/// La probabilidad de aceptación depende del salario esperado, la duración,
+/// la moral y una tirada determinista; el jugador puede negarse.
+pub fn renew_contract(
+    season: &mut Season,
+    player_id: &str,
+    salario_ofrecido: f64,
+    anos: u32,
+) -> ResultadoRenovacion {
+    let rechazo = |mensaje: &str| ResultadoRenovacion {
+        ok: false,
+        aceptada: false,
+        mensaje: mensaje.to_string(),
+        season: None,
+    };
+    if !salario_ofrecido.is_finite() || salario_ofrecido <= 0.0 {
+        return rechazo("El salario ofrecido no es válido.");
+    }
+    if !(1..=5).contains(&anos) {
+        return rechazo("La duración debe estar entre 1 y 5 años.");
+    }
+    let Some(equipo_idx) = equipo_usuario_pos(season) else {
+        return rechazo("No se encuentra el equipo del usuario.");
+    };
+    let Some(jugador_idx) = season.equipos[equipo_idx]
+        .jugadores
+        .iter()
+        .position(|j| j.id == player_id)
+    else {
+        return rechazo("Ese jugador no está en tu plantilla.");
+    };
+    let jugador = season.equipos[equipo_idx].jugadores[jugador_idx].clone();
+    let esperado = salario_esperado(jugador.valoracion_general, jugador.edad).max(jugador.salario_anual);
+    let prob = probabilidad_aceptacion(
+        jugador.valoracion_general,
+        jugador.edad,
+        jugador.salario_anual,
+        salario_ofrecido,
+        anos,
+        season.moral,
+    );
+    let tirada = crate::game::fraccion(
+        season.semilla_base
+            ^ season.jornada_actual.wrapping_mul(7919)
+            ^ ((salario_ofrecido * 100.0).round() as u32).wrapping_mul(31),
+        &format!("renovacion:{}:{anos}", jugador.id),
+    );
+    let aceptada = tirada < prob;
+    if !aceptada {
+        let mensaje = format!(
+            "{} ha rechazado la oferta (pedía cerca de {} M€/año y {} años). Puedes intentarlo de nuevo.",
+            jugador.nombre,
+            redondear_1(esperado),
+            anos_deseados(jugador.edad)
+        );
+        season.noticias.insert(
+            0,
+            crate::game::Noticia {
+                id: format!("renovacion-rechazada-{}-{}", jugador.id, season.jornada_actual),
+                jornada: season.jornada_actual.saturating_sub(1),
+                titulo: "Renovación rechazada".to_string(),
+                texto: mensaje.clone(),
+            },
+        );
+        return ResultadoRenovacion {
+            ok: true,
+            aceptada: false,
+            mensaje,
+            season: Some(season.clone()),
+        };
+    }
+    let nuevo_salario = redondear_1(salario_ofrecido);
+    season.equipos[equipo_idx].jugadores[jugador_idx].salario_anual = nuevo_salario;
+    season.equipos[equipo_idx].jugadores[jugador_idx].anos_contrato_restantes = anos;
+    season.descontentos.retain(|id| id != player_id);
+    season.moral = (season.moral + 2).clamp(0, 100);
+    let mensaje = format!(
+        "Renovación cerrada: {} firma {} año(s) a {} M€/año.",
+        jugador.nombre,
+        anos,
+        nuevo_salario
+    );
+    season.noticias.insert(
+        0,
+        crate::game::Noticia {
+            id: format!("renovacion-{}-{}", jugador.id, season.jornada_actual),
+            jornada: season.jornada_actual.saturating_sub(1),
+            titulo: "Renovación cerrada".to_string(),
+            texto: mensaje.clone(),
+        },
+    );
+    ResultadoRenovacion {
+        ok: true,
+        aceptada: true,
+        mensaje,
+        season: Some(season.clone()),
+    }
+}
+
 /// Resultado de una operación de cantera o cesión.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -529,6 +692,56 @@ mod tests {
         let json = serde_json::to_string(&informe).unwrap();
         assert!(json.contains("\"aciertoPct\":70"));
         assert!(json.contains("\"edadMaxima\":21"));
+    }
+
+    #[test]
+    fn renovacion_alta_se_acepta_y_actualiza_contrato() {
+        let mut season = temporada(41);
+        let eq = equipo_usuario_pos(&season).unwrap();
+        let jugador = season.equipos[eq].jugadores[0].clone();
+        let oferta = (jugador.salario_anual.max(5.0) * 3.0).max(salario_esperado(jugador.valoracion_general, jugador.edad) * 2.0);
+        let r = renew_contract(&mut season, &jugador.id, oferta, 4);
+        assert!(r.ok && r.aceptada, "{}", r.mensaje);
+        let s = r.season.unwrap();
+        let j = s.equipos.iter().find(|t| t.id == "gir").unwrap().jugadores.iter().find(|j| j.id == jugador.id).unwrap();
+        assert_eq!(j.anos_contrato_restantes, 4);
+        assert!((j.salario_anual - redondear_1(oferta)).abs() < 0.05);
+    }
+
+    #[test]
+    fn renovacion_baja_se_rechaza() {
+        let mut season = temporada(41);
+        let eq = equipo_usuario_pos(&season).unwrap();
+        let jugador = season.equipos[eq].jugadores[0].clone();
+        let r = renew_contract(&mut season, &jugador.id, 0.1, 1);
+        assert!(r.ok && !r.aceptada, "{}", r.mensaje);
+        assert!(r.mensaje.contains("rechazado"));
+        assert!(r.season.is_some());
+    }
+
+    #[test]
+    fn renovacion_media_tiene_riesgo_real_de_negativa() {
+        let (mut si, mut no) = (0, 0);
+        for seed in 0..80u32 {
+            let mut season = temporada(seed);
+            let eq = equipo_usuario_pos(&season).unwrap();
+            let jugador = season.equipos[eq].jugadores[0].clone();
+            let esperado = salario_esperado(jugador.valoracion_general, jugador.edad).max(jugador.salario_anual);
+            let r = renew_contract(&mut season, &jugador.id, esperado, 3);
+            if r.aceptada { si += 1; } else { no += 1; }
+        }
+        assert!(si > 5 && no > 5, "aceptadas {si}, rechazadas {no}");
+    }
+
+    #[test]
+    fn renovacion_valida_duracion_y_salario() {
+        let mut season = temporada(41);
+        let eq = equipo_usuario_pos(&season).unwrap();
+        let id = season.equipos[eq].jugadores[0].id.clone();
+        assert!(!renew_contract(&mut season, &id, 5.0, 0).ok);
+        assert!(!renew_contract(&mut season, &id, 5.0, 6).ok);
+        assert!(!renew_contract(&mut season, &id, -1.0, 2).ok);
+        assert!(!renew_contract(&mut season, "no-existe", 5.0, 2).ok);
     }
 
     #[test]

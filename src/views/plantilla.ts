@@ -64,6 +64,7 @@ function pintarFicha(
   acciones: AccionesVista,
   jugador: Player,
   esTitular: boolean,
+  mensaje: string | null,
 ): void {
   const botonVolver = document.createElement("button");
   botonVolver.type = "button";
@@ -71,6 +72,13 @@ function pintarFicha(
   botonVolver.textContent = "Volver a la plantilla";
   botonVolver.addEventListener("click", () => acciones.seleccionarJugador(null));
   contenedor.append(botonVolver);
+  if (mensaje) {
+    const aviso = document.createElement("p");
+    aviso.className = "mensaje";
+    aviso.setAttribute("role", "status");
+    aviso.textContent = mensaje;
+    contenedor.append(aviso);
+  }
 
   const ficha = crearTarjeta(
     undefined,
@@ -126,6 +134,53 @@ function pintarFicha(
     `Contrato: ${jugador.anosContratoRestantes} años`;
   ficha.cuerpo.append(extra);
 
+  // Renovación: salario anual y duración, con riesgo de negativa.
+  const renovacion = document.createElement("div");
+  renovacion.className = "renovacion";
+  const tituloRenovacion = document.createElement("h3");
+  tituloRenovacion.textContent = "Renovar contrato";
+  const labelSalario = document.createElement("label");
+  labelSalario.htmlFor = "renovar-salario";
+  labelSalario.textContent = "Salario anual (M€)";
+  const entradaSalario = document.createElement("input");
+  entradaSalario.id = "renovar-salario";
+  entradaSalario.type = "number";
+  entradaSalario.min = "0.1";
+  entradaSalario.step = "0.1";
+  entradaSalario.value = String(
+    Math.round((jugador.salarioAnual * 1.15 + 0.05) * 10) / 10,
+  );
+  labelSalario.append(entradaSalario);
+  const labelAnos = document.createElement("label");
+  labelAnos.htmlFor = "renovar-anos";
+  labelAnos.textContent = "Duración (años)";
+  const selectAnos = document.createElement("select");
+  selectAnos.id = "renovar-anos";
+  for (const anos of [1, 2, 3, 4, 5]) {
+    const opcion = document.createElement("option");
+    opcion.value = String(anos);
+    opcion.textContent = `${anos} ${anos === 1 ? "año" : "años"}`;
+    if (anos === 3) opcion.selected = true;
+    selectAnos.append(opcion);
+  }
+  labelAnos.append(selectAnos);
+  const botonRenovar = document.createElement("button");
+  botonRenovar.type = "button";
+  botonRenovar.className = "boton-secundario";
+  botonRenovar.textContent = "Ofrecer renovación";
+  botonRenovar.addEventListener("click", () =>
+    acciones.renovarContrato(
+      jugador.id,
+      Number(entradaSalario.value),
+      Number(selectAnos.value),
+    ),
+  );
+  const filaRenovacion = document.createElement("div");
+  filaRenovacion.className = "filtros-mercado";
+  filaRenovacion.append(labelSalario, labelAnos);
+  renovacion.append(tituloRenovacion, filaRenovacion, botonRenovar);
+  ficha.cuerpo.append(renovacion);
+
   // Cesión hasta el final de la temporada.
   if (jugador.lesionJornadasRestantes === 0) {
     const botonCeder = document.createElement("button");
@@ -155,7 +210,13 @@ export function pintarPlantilla(
   const titulares = idsTitulares(equipo.jugadores);
   const seleccionado = equipo.jugadores.find((j) => j.id === estado.jugadorId);
   if (seleccionado) {
-    pintarFicha(contenedor, acciones, seleccionado, titulares.has(seleccionado.id));
+    pintarFicha(
+      contenedor,
+      acciones,
+      seleccionado,
+      titulares.has(seleccionado.id),
+      estado.mensaje,
+    );
     return;
   }
 

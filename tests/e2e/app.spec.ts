@@ -334,3 +334,31 @@ test("ojeadores: informe con filtros, coste y fichaje de candidato", async ({
   // El informe se consume y el jugador queda en la plantilla.
   await expect(page.locator(".plantilla-nombre")).toHaveCount(23);
 });
+
+test("renovaciones: oferta alta aceptada y oferta baja rechazada", async ({
+  page,
+}) => {
+  await empezarPartida(page);
+  await page.locator('.nav-button[data-vista="plantilla"]').click();
+  await page.locator(".plantilla-nombre").first().click();
+  await expect(page.getByRole("heading", { name: "Renovar contrato" })).toBeVisible();
+
+  // Oferta baja: el jugador se niega.
+  await page.locator("#renovar-salario").fill("0.1");
+  await page.locator("#renovar-anos").selectOption("1");
+  await page.getByRole("button", { name: "Ofrecer renovación" }).click();
+  await expect(page.locator(".mensaje")).toContainText("rechazado");
+
+  // Oferta alta: renueva con la duración elegida.
+  await page.locator("#renovar-salario").fill("99");
+  await page.locator("#renovar-anos").selectOption("4");
+  await page.getByRole("button", { name: "Ofrecer renovación" }).click();
+  await expect(page.locator(".mensaje")).toContainText("Renovación cerrada");
+  await expect(page.locator(".jugador-extra")).toContainText("Contrato: 4 años");
+  // Persiste al recargar.
+  await page.reload();
+  await page.getByRole("button", { name: "Continuar partida" }).click();
+  await page.locator('.nav-button[data-vista="plantilla"]').click();
+  await page.locator(".plantilla-nombre").first().click();
+  await expect(page.locator(".jugador-extra")).toContainText("Contrato: 4 años");
+});

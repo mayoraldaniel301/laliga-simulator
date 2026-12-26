@@ -2,7 +2,12 @@ import "./style.css";
 import { loadTeams } from "./data";
 import type { AccionesVista, AppState, Vista } from "./state";
 import { crearEstadoInicial } from "./state";
-import type { ResultadoAcademia, Season, TransferResult } from "./types";
+import type {
+  ResultadoAcademia,
+  ResultadoRenovacion,
+  Season,
+  TransferResult,
+} from "./types";
 import {
   borrarPartida,
   cargarPartida,
@@ -35,6 +40,7 @@ import {
   init_cantera,
   loan_player,
   promote_youth,
+  renew_contract,
   resolve_decision,
   sell_player,
   send_scout,
@@ -590,6 +596,20 @@ const acciones: AccionesVista = {
     } else {
       avisar(resultado.error ?? "No se pudo fichar al candidato.");
     }
+    mostrarVista();
+  },
+  renovarContrato: (jugadorId, salario, anos) => {
+    if (!estado.season) {
+      return;
+    }
+    const resultado = JSON.parse(
+      renew_contract(JSON.stringify(estado.season), jugadorId, salario, anos),
+    ) as ResultadoRenovacion;
+    if (resultado.ok && resultado.season) {
+      estado.season = resultado.season;
+      guardarPartida(estado.equipoId, estado.season);
+    }
+    avisar(resultado.mensaje);
     mostrarVista();
   },
   empezarRetoDiario: (equipoId, seed) => {

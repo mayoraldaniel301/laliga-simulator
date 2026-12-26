@@ -215,6 +215,13 @@ export interface ResultadoAcademia {
   season: Season | null;
 }
 
+export interface ResultadoRenovacion {
+  ok: boolean;
+  aceptada: boolean;
+  mensaje: string;
+  season: Season | null;
+}
+
 export interface TopScorer {
   jugadorId: string;
   nombre: string;

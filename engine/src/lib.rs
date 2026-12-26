@@ -222,6 +222,15 @@ pub fn sign_scout(state_json: &str, scout_id: &str, candidate_id: &str) -> Strin
     serde_json::to_string(&resultado).expect("no se pudo serializar el resultado")
 }
 
+/// Oferta de renovación de contrato (salario anual en M€ y años).
+#[wasm_bindgen]
+pub fn renew_contract(state_json: &str, player_id: &str, salario_ofrecido: f64, anos: u32) -> String {
+    let mut season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let resultado = academia::renew_contract(&mut season, player_id, salario_ofrecido, anos);
+    serde_json::to_string(&resultado).expect("no se pudo serializar el resultado")
+}
+
 /// Parsea el JSON de equipos y devuelve cuántos equipos se han cargado.
 #[wasm_bindgen]
 pub fn parse_teams(json: &str) -> Result<usize, JsValue> {
