@@ -128,6 +128,11 @@ pub struct Season {
     /// Camisetas retiradas por el club.
     #[serde(default)]
     pub camisetas_retiradas: Vec<crate::carrera::CamisetaRetirada>,
+    /// Plan de partido elegido para la jornada indicada (Bloque B).
+    #[serde(default)]
+    pub plan_partido: Option<String>,
+    #[serde(default)]
+    pub plan_jornada: Option<u32>,
 }
 
 fn aficion_inicial() -> i32 {
@@ -295,6 +300,8 @@ pub fn create_season(equipos: Vec<Team>, semilla_base: u32) -> Season {
         despido: None,
         ofertas_club: Vec::new(),
         camisetas_retiradas: Vec::new(),
+        plan_partido: None,
+        plan_jornada: None,
     }
 }
 
@@ -403,13 +410,26 @@ pub fn play_matchday(season: &mut Season) {
         } else {
             70
         };
-        let mut resultado = simulate_match_with_context(
+        let mods = crate::tactica::mods_usuario(season, jornada);
+        let (mods_local, mods_visitante) = if fixture.local_id == season.equipo_usuario_id {
+            (mods, crate::match_engine::ModsEquipo::default())
+        } else if fixture.visitante_id == season.equipo_usuario_id {
+            (crate::match_engine::ModsEquipo::default(), mods)
+        } else {
+            (
+                crate::match_engine::ModsEquipo::default(),
+                crate::match_engine::ModsEquipo::default(),
+            )
+        };
+        let mut resultado = crate::match_engine::simulate_match_with_mods(
             &season.equipos[indice_local],
             &season.equipos[indice_visitante],
             seed,
             moral_local,
             moral_visitante,
             &season.idioma,
+            mods_local,
+            mods_visitante,
         );
         let lesionados_local = realism::apply_match_updates(
             &mut season.equipos[indice_local],

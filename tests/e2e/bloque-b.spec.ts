@@ -1,0 +1,109 @@
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+async function empezar(page: Page, equipoId = "rma"): Promise<void> {
+  await page.goto("/");
+  await page.waitForSelector(".equipo-row");
+  await page.locator(`.equipo-row[data-equipo-id="${equipoId}"]`).click();
+  await page.getByRole("button", { name: "Empezar temporada" }).click();
+  await expect(page.locator(".club-hero")).toBeVisible();
+}
+
+test("B5: informe del rival, plan de partido y guardado v6", async ({ page }) => {
+  const errores: string[] = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errores.push(m.text());
+  });
+
+  await empezar(page);
+
+  const informe = page.locator(".informe-rival");
+  await expect(informe).toBeVisible();
+  await expect(informe.locator(".rival-linea")).toHaveCount(4);
+  await expect(informe.locator(".rival-forma-fila")).toHaveCount(2);
+  await expect(informe.locator(".rival-debilidades li").first()).toBeVisible();
+  await expect(informe.locator(".plan-opcion")).toHaveCount(5);
+
+  // Alineación probable desplegable.
+  await informe.locator(".rival-alineacion summary").click();
+  await expect(informe.locator(".rival-alineacion li")).toHaveCount(11);
+
+  // Elegir plan y comprobar persistencia en guardado v6.
+  const presionar = page.locator('.plan-opcion[data-plan="presionar"]');
+  await presionar.click();
+  await expect(presionar).toHaveAttribute("aria-pressed", "true");
+  await expect(presionar).toHaveClass(/activa/);
+  await expect(page.locator(".mensaje")).toContainText("Plan del partido guardado");
+  const guardado = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("laliga-simulator-save-v6") ?? "{}"),
+  );
+  expect(guardado.version).toBe(6);
+  expect(guardado.season.planPartido).toBe("presionar");
+  expect(guardado.season.planJornada).toBe(1);
+
+  // Se mantiene tras recargar.
+  await page.reload();
+  await page.waitForSelector(".equipo-row");
+  await page.getByRole("button", { name: "Continuar partida" }).click();
+  await expect(page.locator(".club-hero")).toBeVisible();
+  await expect(page.locator('.plan-opcion[data-plan="presionar"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+
+  // Tras jugar la jornada, el plan no se hereda a la siguiente.
+  await page.locator("#simular-cabecera").click();
+  await expect(page.locator(".vs-split")).toBeVisible();
+  await page.getByRole("button", { name: "Ver panel" }).click();
+  // Cierra la rueda de prensa si aparece para volver al panel con el próximo rival.
+  const prensa = page.getByRole("button", { name: "Atender rueda de prensa" });
+  if (await prensa.count()) {
+    await prensa.click();
+    await page.waitForSelector("#carrera-objetivos");
+    await page.locator('.nav-button[data-vista="panel"]').click();
+  }
+  await expect(page.locator('.plan-opcion[data-plan="equilibrado"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.locator(".rival-forma-chip").first()).toBeVisible();
+
+  expect(errores).toEqual([]);
+});
+
+test("B5: guardado v5 se migra a v6 con plan neutro", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForSelector(".equipo-row");
+  await page.locator('.equipo-row[data-equipo-id="rma"]').click();
+  await page.getByRole("button", { name: "Empezar temporada" }).click();
+  await expect(page.locator(".club-hero")).toBeVisible();
+  // Copia el guardado actual como si fuese v5 (sin campos del Bloque B).
+  const v5 = await page.evaluate(() => {
+    const bruto = JSON.parse(localStorage.getItem("laliga-simulator-save-v6") ?? "{}");
+    bruto.version = 5;
+    delete bruto.season.planPartido;
+    delete bruto.season.planJornada;
+    localStorage.setItem("laliga-simulator-save-v5", JSON.stringify(bruto));
+    localStorage.removeItem("laliga-simulator-save-v6");
+    return bruto;
+  });
+  expect(v5.version).toBe(5);
+  await page.reload();
+  await page.waitForSelector(".equipo-row");
+  await page.getByRole("button", { name: "Continuar partida" }).click();
+  await expect(page.locator(".club-hero")).toBeVisible();
+  await expect(page.locator(".informe-rival")).toBeVisible();
+  await expect(page.locator('.plan-opcion[data-plan="equilibrado"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  // La migración se escribe en v6 al guardar (elegir el plan activo).
+  await page.locator('.plan-opcion[data-plan="equilibrado"]').click();
+  const migrado = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("laliga-simulator-save-v6") ?? "{}"),
+  );
+  expect(migrado.version).toBe(6);
+  expect(migrado.season.planPartido).toBe("equilibrado");
+  expect(migrado.season.planJornada).toBe(1);
+});

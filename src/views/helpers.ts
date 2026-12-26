@@ -1,5 +1,6 @@
 import type { AccionesVista, AppState } from "../state";
 import type {
+  InformeRival,
   InjuryInfo,
   MarketFilters,
   MarketPlayer,
@@ -79,6 +80,19 @@ export function obtenerLesiones(
   return JSON.parse(
     motorListo().get_injuries(JSON.stringify(estado.season), equipoId),
   ) as InjuryInfo[];
+}
+
+export function obtenerInformeRival(estado: AppState): InformeRival | null {
+  if (!estado.season) {
+    return null;
+  }
+  try {
+    const bruto = motorListo().informe_rival(JSON.stringify(estado.season));
+    const informe = JSON.parse(bruto) as InformeRival | null;
+    return informe;
+  } catch {
+    return null;
+  }
 }
 
 export function obtenerResumen(estado: AppState): SeasonSummary | null {

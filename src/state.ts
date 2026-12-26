@@ -72,6 +72,7 @@ export interface AccionesVista {
   cambiarIdiomaApp: (idioma: "es" | "en") => void;
   responderPrensa: (opcionId: string) => void;
   aceptarOfertaClub: (equipoId: string) => void;
+  elegirPlanPartido: (plan: string) => void;
 }
 
 export function crearEstadoInicial(equipoId: string): AppState {

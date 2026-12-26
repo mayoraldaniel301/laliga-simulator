@@ -138,3 +138,16 @@ marcadas como **estimadas** o **ficticias**.
 | Capitanes, grupos y conflictos del vestuario | Ficticio | Calculado con la plantilla del juego |
 | Preguntas y respuestas de la rueda de prensa | Ficticio | Plantillas propias del juego (es/en) |
 | Leyendas, camisetas retiradas y línea de tiempo | Ficticio | Historial simulado del usuario (32+ años y 12+ goles para retirar la camiseta) |
+
+## Bloque B: partido y táctica (datos del juego)
+
+No hay datos reales nuevos en este bloque: todo son reglas del juego
+marcadas como **estimadas** o **ficticias**.
+
+| Dato | Tipo | Origen |
+| --- | --- | --- |
+| Líneas de fuerza del informe (ataque, medio, defensa, portería) | Estimado | Fórmula del motor (`team_strength_con_moral` y valoración efectiva del portero) |
+| Forma de los últimos cinco partidos | Ficticio | Resultados simulados de la temporada |
+| Alineación probable del rival | Ficticio | Once que elige el motor (`choose_lineup`) |
+| Puntos débiles del rival | Ficticio | Regla del juego: línea más baja, cansancio ≥ 65, bajas y 2+ derrotas en 5 |
+| Plan de partido (equilibrado, presionar, bloque bajo, juego directo, controlar) | Estimado | Multiplicador de goles esperados por jornada: 1/1, 1,06/1,05, 0,94/0,94, 1,03/1,00, 1,00/0,97 (propios/contrarios) |

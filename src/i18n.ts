@@ -391,6 +391,22 @@ const ES_EN: Record<string, string> = {
   "Atender rueda de prensa": "Attend press conference",
   "No se pudo cargar la carrera. Vuelve al panel e inténtalo de nuevo.":
     "The career could not be loaded. Go back to the home screen and try again.",
+  // Bloque B: partido y táctica
+  "Informe del rival": "Rival report",
+  "Líneas de fuerza": "Strength by line",
+  "Tú frente al rival. Cuanto más larga la barra, mejor valoración.":
+    "You against the rival. The longer the bar, the better the rating.",
+  "Forma reciente": "Recent form",
+  Tú: "You",
+  Rival: "Rival",
+  "Puntos débiles": "Weak points",
+  "Alineación probable": "Probable line-up",
+  "Plan del partido": "Match plan",
+  "Plan del partido guardado.": "Match plan saved.",
+  "El plan modifica las ocasiones esperadas solo en este partido.":
+    "The plan changes expected chances for this match only.",
+  "No hay próximo partido. El informe del rival aparece cuando hay jornada pendiente.":
+    "There is no next match. The rival report appears when a matchday is pending.",
 };
 
 /** Reglas para textos con números o nombres insertados. */

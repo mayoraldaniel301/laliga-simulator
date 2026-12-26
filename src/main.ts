@@ -808,6 +808,17 @@ const acciones: AccionesVista = {
     avisar("Has aceptado la oferta: ya entrenas a tu nuevo club.");
     mostrarVista();
   },
+  elegirPlanPartido: (plan) => {
+    if (!estado.season) {
+      return;
+    }
+    estado.season = JSON.parse(
+      motorListo().set_plan_partido(JSON.stringify(estado.season), plan),
+    ) as Season;
+    guardarPartida(estado.equipoId, estado.season, idiomaActual());
+    avisar("Plan del partido guardado.");
+    mostrarVista();
+  },
   empezarRetoDiario: (equipoId, seed) => {
     if (estado.ocupado) {
       return;

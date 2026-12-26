@@ -21,9 +21,9 @@ test("Bloque A: carrera, directiva, vestuario, prensa, despido y salón de la fa
   await empezarPartida(page);
   // La partida nueva se guarda en v5 con los campos de carrera.
   const inicial = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem("laliga-simulator-save-v5") ?? "{}"),
+    JSON.parse(localStorage.getItem("laliga-simulator-save-v6") ?? "{}"),
   );
-  expect(inicial.version).toBe(5);
+  expect(inicial.version).toBe(6);
   expect(typeof inicial.season.objetivos?.posicion).toBe("number");
   expect(inicial.season.aficion).toBe(65);
 
@@ -61,7 +61,7 @@ test("Bloque A: carrera, directiva, vestuario, prensa, despido y salón de la fa
   await expect(page.locator(".prensa-consecuencia").first()).toContainText("moral");
   const antes = await page.evaluate(() => {
     const datos = JSON.parse(
-      localStorage.getItem("laliga-simulator-save-v5") ?? "{}",
+      localStorage.getItem("laliga-simulator-save-v6") ?? "{}",
     );
     return {
       confianza: datos.season.confianzaDirectiva as number,
@@ -74,7 +74,7 @@ test("Bloque A: carrera, directiva, vestuario, prensa, despido y salón de la fa
   await expect(page.locator(".chat-prensa")).toHaveCount(0);
   const despues = await page.evaluate(() => {
     const datos = JSON.parse(
-      localStorage.getItem("laliga-simulator-save-v5") ?? "{}",
+      localStorage.getItem("laliga-simulator-save-v6") ?? "{}",
     );
     return {
       confianza: datos.season.confianzaDirectiva as number,
@@ -127,7 +127,7 @@ test("Bloque A: carrera, directiva, vestuario, prensa, despido y salón de la fa
 
   // Despido: con la confianza al mínimo, la directiva destituye y oferta clubes.
   await page.evaluate(() => {
-    const clave = "laliga-simulator-save-v5";
+    const clave = "laliga-simulator-save-v6";
     const datos = JSON.parse(localStorage.getItem(clave) ?? "{}");
     datos.season.confianzaDirectiva = 5;
     localStorage.setItem(clave, JSON.stringify(datos));

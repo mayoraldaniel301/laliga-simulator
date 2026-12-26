@@ -306,6 +306,23 @@ pub fn simulate_match(home: &Team, away: &Team, seed: u32) -> MatchResult {
     simulate_match_with_morale(home, away, seed, 70, 70)
 }
 
+/// Modificadores de fuerza para un equipo en un partido (plan y pizarra).
+/// Valores neutros: genera = 1, concede = 1.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ModsEquipo {
+    pub genera: f64,
+    pub concede: f64,
+}
+
+impl Default for ModsEquipo {
+    fn default() -> Self {
+        Self {
+            genera: 1.0,
+            concede: 1.0,
+        }
+    }
+}
+
 /// Simula un partido con la moral de cada equipo (0-100; 70 es neutra).
 pub fn simulate_match_with_morale(
     home: &Team,
@@ -335,6 +352,33 @@ pub fn simulate_match_with_context(
         moral_local,
         moral_visitante,
         idioma,
+        ModsEquipo::default(),
+        ModsEquipo::default(),
+    )
+}
+
+/// Simula un partido con moral, idioma y modificadores de plan/pizarra.
+pub fn simulate_match_with_mods(
+    home: &Team,
+    away: &Team,
+    seed: u32,
+    moral_local: i32,
+    moral_visitante: i32,
+    idioma: &str,
+    mods_local: ModsEquipo,
+    mods_visitante: ModsEquipo,
+) -> MatchResult {
+    simulate_match_completo(
+        home,
+        away,
+        seed,
+        &home.estilo,
+        &away.estilo,
+        moral_local,
+        moral_visitante,
+        idioma,
+        mods_local,
+        mods_visitante,
     )
 }
 
@@ -347,9 +391,21 @@ pub fn simulate_match_styled(
     estilo_local: &str,
     estilo_visitante: &str,
 ) -> MatchResult {
-    simulate_match_completo(home, away, seed, estilo_local, estilo_visitante, 70, 70, "es")
+    simulate_match_completo(
+        home,
+        away,
+        seed,
+        estilo_local,
+        estilo_visitante,
+        70,
+        70,
+        "es",
+        ModsEquipo::default(),
+        ModsEquipo::default(),
+    )
 }
 
+#[allow(clippy::too_many_arguments)]
 fn simulate_match_completo(
     home: &Team,
     away: &Team,
@@ -359,6 +415,8 @@ fn simulate_match_completo(
     moral_local: i32,
     moral_visitante: i32,
     idioma: &str,
+    mods_local: ModsEquipo,
+    mods_visitante: ModsEquipo,
 ) -> MatchResult {
     let fuerza_local = team_strength_con_moral(home, moral_local);
     let fuerza_visitante = team_strength_con_moral(away, moral_visitante);
@@ -369,14 +427,16 @@ fn simulate_match_completo(
         true,
         estilo_local,
         estilo_visitante,
-    );
+    ) * mods_local.genera
+        * mods_visitante.concede;
     let xg_visitante = goles_esperados(
         &fuerza_visitante,
         &fuerza_local,
         false,
         estilo_visitante,
         estilo_local,
-    );
+    ) * mods_visitante.genera
+        * mods_local.concede;
 
     let mut rng = SimpleRng::new(seed);
     let goles_local = poisson(&mut rng, xg_local);

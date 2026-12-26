@@ -92,15 +92,23 @@ se anota aquí de forma honesta; nada de lo listado rompe partidas guardadas.
 - **Tema claro en móvil**: capturas `docs/auditoria/despues-claro-<vista>-390.png` de inicio, panel, plantilla, mercado, tabla, calendario, historial, Más, carrera y partido.
 - **Verificación**: 360/390/768/1440 px en ambos temas sin desbordes ni errores de consola (`scripts/capturas-fixes.mjs`).
 
-## Bloques B a F — pendientes
+## Bloque B (partido y táctica) — en curso
+
+- **Guardado v6** (clave `laliga-simulator-save-v6`): lee y migra v5, v4, v3, v2 y v1; los campos nuevos tienen valores por defecto.
+- **Punto 5 · Informe del rival y plan específico (hecho)**: tarjeta en el panel con líneas comparadas (ataque, medio, defensa, portería), forma de los últimos 5, alineación probable desplegable, puntos débiles calculados del rival y 5 planes de partido que modifican los goles esperados solo en esa jornada (`engine/src/tactica.rs`, `informe_rival`, `set_plan_partido`). Tests Rust (5 nuevos) y E2E (`tests/e2e/bloque-b.spec.ts`); capturas `docs/auditoria/bloque-b-informe-rival-*`; axe 0 avisos.
+- Pendiente en este bloque: pizarra avanzada, cambios y ajustes en directo y repetición 2D.
+
+## Bloques C a F — pendientes
 
 No se han implementado en esta continuación. Quedan pendientes, con los mismos requisitos (tests Rust y E2E, textos es/en, capturas y deploy):
-
-- **Bloque B**: informe del rival, pizarra avanzada, cambios en directo y repetición 2D.
 - **Bloque C**: lesiones por tipo, entrenamiento individual y cuerpo técnico.
 - **Bloque D**: mercado con agentes/recompra/trueques, inversión en estadio y ciudad deportiva, selección nacional y otras ligas.
 - **Bloque E**: retos con semilla compartible, multijugador asíncrono, logros/cromos/álbum, exportar con código corto y QR, catalán/portugués/francés y modo mods.
 - **Bloque F**: auditoría visual, microinteracciones, cortinilla, personalización, atajos/búsqueda global, accesibilidad avanzada, ilustraciones, modo retransmisión y auditoría axe.
+
+## Bloque B — hecho
+
+- (se rellena al completar cada punto)
 
 ## Limitaciones que siguen
 

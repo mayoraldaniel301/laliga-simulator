@@ -270,6 +270,49 @@ export interface Season {
   despido?: Despido | null;
   ofertasClub?: OfertaClub[];
   camisetasRetiradas?: CamisetaRetirada[];
+  planPartido?: string | null;
+  planJornada?: number | null;
+}
+
+export interface LineaFuerza {
+  nombre: string;
+  propio: number;
+  rival: number;
+}
+
+export interface JugadorProbable {
+  nombre: string;
+  posicion: string;
+  valoracion: number;
+  dorsal: number;
+}
+
+export interface Debilidad {
+  titulo: string;
+  detalle: string;
+}
+
+export interface PlanOpcion {
+  id: string;
+  etiqueta: string;
+  descripcion: string;
+  efecto: string;
+}
+
+export interface InformeRival {
+  jornada: number;
+  rivalId: string;
+  rivalNombre: string;
+  rivalCorto: string;
+  colorRival: string;
+  enCasa: boolean;
+  lineas: LineaFuerza[];
+  formaPropia: string[];
+  formaRival: string[];
+  alineacionProbable: JugadorProbable[];
+  debilidades: Debilidad[];
+  planActual: string;
+  planes: PlanOpcion[];
 }
 
 export interface ObjetivosTemporada {

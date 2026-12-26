@@ -1,5 +1,6 @@
 import type { AccionesVista, AppState } from "../state";
 import { camisetaEquipo, escudoEquipo, esColorClaro } from "../ui/escudo";
+import { crearInformeRival } from "../ui/informeRival";
 import {
   actualizarCabecera,
   clasificacion,
@@ -301,6 +302,12 @@ export function pintarPanel(
       `Jornada ${proximo.jornada} · ` +
       (proximo.localId === equipo.id ? "En casa" : "Fuera de casa");
     centro.append(filaVersus, detalle);
+  }
+
+  // Informe del rival y plan específico para el próximo partido.
+  const informeRival = crearInformeRival(estado, acciones);
+  if (informeRival) {
+    centro.append(informeRival);
   }
 
   const seccionUltimos = document.createElement("section");

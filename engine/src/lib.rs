@@ -7,6 +7,7 @@ pub mod models;
 pub mod offseason;
 pub mod realism;
 pub mod season;
+pub mod tactica;
 pub mod temporada;
 
 use wasm_bindgen::prelude::*;
@@ -252,6 +253,24 @@ pub fn aceptar_oferta_club(state_json: &str, equipo_id: &str) -> String {
     let mut season: season::Season =
         serde_json::from_str(state_json).expect("state_json no es una temporada válida");
     let nueva = crate::carrera::aceptar_oferta_club(&mut season, equipo_id);
+    serde_json::to_string(&nueva).expect("no se pudo serializar la temporada")
+}
+
+/// Devuelve el informe del próximo rival en JSON (o null si no hay partido).
+#[wasm_bindgen]
+pub fn informe_rival(state_json: &str) -> String {
+    let season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let informe = crate::tactica::informe_rival(&season);
+    serde_json::to_string(&informe).expect("no se pudo serializar el informe")
+}
+
+/// Guarda el plan de partido para el próximo encuentro y devuelve la temporada.
+#[wasm_bindgen]
+pub fn set_plan_partido(state_json: &str, plan: &str) -> String {
+    let mut season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let nueva = crate::tactica::elegir_plan(&mut season, plan);
     serde_json::to_string(&nueva).expect("no se pudo serializar la temporada")
 }
 

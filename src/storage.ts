@@ -10,10 +10,11 @@ import type {
 import type { Idioma } from "./i18n";
 
 
-export const SAVE_VERSION = 5;
-const CLAVE_GUARDADO = "laliga-simulator-save-v5";
+export const SAVE_VERSION = 6;
+const CLAVE_GUARDADO = "laliga-simulator-save-v6";
 /// Claves anteriores: se leen para migrar partidas antiguas.
 const CLAVES_LEGACY = [
+  "laliga-simulator-save-v5",
   "laliga-simulator-save-v4",
   "laliga-simulator-save-v3",
   "laliga-simulator-save-v2",
@@ -392,6 +393,10 @@ function validarSaveData(valor: unknown): SaveData {
       camisetasRetiradas: Array.isArray(seasonRaw.camisetasRetiradas)
         ? (seasonRaw.camisetasRetiradas as Season["camisetasRetiradas"])
         : [],
+      // Bloque B (guardado v6): plan de partido.
+      planPartido:
+        typeof seasonRaw.planPartido === "string" ? seasonRaw.planPartido : null,
+      planJornada: numero(seasonRaw.planJornada),
     },
   };
 }
