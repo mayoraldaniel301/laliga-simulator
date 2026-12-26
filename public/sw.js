@@ -1,8 +1,8 @@
 // Service worker de la PWA: caché del shell y de los recursos con hash.
 // Estrategia: navegación network-first con respaldo en caché; recursos
 // estáticos cache-first y se guardan al vuelo la primera vez.
-const CACHE = "laliga-sim-v2";
-const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./favicon.svg", "./icons/icon-192.png", "./icons/icon-512.png", "./data/teams.json"];
+const CACHE = "laliga-sim-v3";
+const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./favicon.svg", "./icons/icon-192.png", "./icons/icon-512.png", "./data/teams.json", "./escudos/manifest.json"];
 
 self.addEventListener("install", (evento) => {
   evento.waitUntil(

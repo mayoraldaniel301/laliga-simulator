@@ -453,7 +453,8 @@ test("producto: camisetas SVG, datos externos y ficha PNG de fichaje", async ({
   expect((await peticionDatos).ok()).toBe(true);
 
   // Camiseta SVG visible en el panel y en la plantilla.
-  await expect(page.locator(".club-hero .camiseta-equipo svg")).toBeVisible();
+  await expect(page.locator(".club-hero .camiseta-local svg")).toBeVisible();
+  await expect(page.locator(".club-hero .camiseta-visitante svg")).toBeVisible();
   await page.locator('.nav-button[data-vista="plantilla"]').click();
   await expect(page.locator(".camiseta-plantilla svg")).toBeVisible();
 
@@ -483,4 +484,68 @@ test("producto: camisetas SVG, datos externos y ficha PNG de fichaje", async ({
   await expect(
     page.getByRole("button", { name: "Download signing card (PNG)" }),
   ).toBeVisible();
+});
+
+test("estética: escudos procedurales mejorados, camisetas local/visitante y escudos propios", async ({
+  page,
+}) => {
+  // Simula un escudo propio para el Real Madrid (primer equipo de la lista).
+  await page.route("**/escudos/manifest.json", (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({ escudos: ["rma.svg"] }),
+    }),
+  );
+  await page.route("**/escudos/rma.svg", (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#00529F"/></svg>',
+    }),
+  );
+
+  await page.goto("/");
+  await page.waitForSelector(".equipo-row");
+  await expect(page.locator(".equipo-row .escudo")).toHaveCount(20);
+
+  // Formas variadas y detalles: al menos 3 formas distintas entre los 20.
+  const formas = await page.evaluate(() =>
+    Array.from(
+      new Set(
+        Array.from(document.querySelectorAll(".equipo-row .escudo svg")).map(
+          (svg) => (svg as SVGElement).dataset.forma ?? "",
+        ),
+      ),
+    ),
+  );
+  expect(formas.length).toBeGreaterThanOrEqual(3);
+  // El escudo procedural usa el color secundario real del club.
+  const bar = await page
+    .locator('.equipo-row[data-equipo-id="bar"] .escudo svg')
+    .innerHTML();
+  expect(bar).toContain("#004D98");
+  // Iniciales visibles.
+  await expect(
+    page.locator('.equipo-row[data-equipo-id="bar"] .escudo svg text'),
+  ).toHaveText("BAR");
+
+  // Escudo propio para rma; los demás siguen con el procedural (respaldo).
+  await expect(
+    page.locator('.equipo-row[data-equipo-id="rma"] .escudo-propio img'),
+  ).toHaveAttribute("src", /escudos\/rma\.svg$/);
+  await expect(
+    page.locator('.equipo-row[data-equipo-id="bar"] .escudo svg'),
+  ).toBeVisible();
+
+  // Camisetas local y visitante con los colores reales del club.
+  await page.locator('.equipo-row[data-equipo-id="rma"]').click();
+  await page.getByRole("button", { name: "Empezar temporada" }).click();
+  await expect(page.locator(".club-hero")).toBeVisible();
+  const local = await page.locator(".club-hero .camiseta-local svg").innerHTML();
+  expect(local).toContain("#FFFFFF");
+  expect(local).toContain("#00529F");
+  const visitante = await page
+    .locator(".club-hero .camiseta-visitante svg")
+    .innerHTML();
+  expect(visitante).toContain("#111827");
+  expect(visitante).toContain("#FEBE10");
 });

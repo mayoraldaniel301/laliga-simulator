@@ -32,6 +32,7 @@ import { cancelarDirecto } from "./views/partido";
 import { pintarPlantilla } from "./views/plantilla";
 import { pintarTabla } from "./views/tabla";
 import { pintarMas, guardarResultadoReto, fechaHoy } from "./views/mas";
+import { aplicarEscudosPropios, cargarEscudosPropios } from "./ui/escudo";
 import {
   cambiarIdioma,
   idiomaActual,
@@ -156,6 +157,8 @@ function mostrarVista(): void {
 
   // Traducción al inglés de todo lo pintado (si el idioma es inglés).
   traducirDOM(document.body);
+  // Escudos propios de public/escudos/ (si los hay); si no, queda el procedural.
+  aplicarEscudosPropios(contenedorVista);
 
   // En la pantalla de inicio no se roba el foco: el primer Tab debe llegar
   // al enlace «Saltar al contenido» (accesibilidad con teclado).
@@ -723,6 +726,11 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
 observarTraduccion();
 document.documentElement.lang = idiomaActual();
 mostrarVista();
+
+// Escudos propios opcionales: public/escudos/manifest.json.
+void cargarEscudosPropios(import.meta.env.BASE_URL).then(() => {
+  aplicarEscudosPropios(document.body);
+});
 
 // Datos externos actualizables: public/data/teams.json (si existe y es válido).
 void cargarEquiposExternos(import.meta.env.BASE_URL).then((cargado) => {

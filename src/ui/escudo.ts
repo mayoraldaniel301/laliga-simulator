@@ -31,87 +31,275 @@ function hashTexto(texto: string): number {
   return h >>> 0;
 }
 
-/** Color secundario determinista para el patrón del escudo/camiseta. */
-function colorSecundario(hex: string, semilla: number): string {
-  const claro = esColorClaro(hex);
-  const base = claro ? "#0b0b0b" : "#ffffff";
-  const alternativo = ["#facc15", "#38bdf8", "#ef4444", "#22c55e", "#a855f7"][
-    semilla % 5
-  ];
-  return semilla % 3 === 0 ? alternativo : base;
+type EquipoEscudo = Pick<
+  Team,
+  | "id"
+  | "nombre"
+  | "nombreCorto"
+  | "colorPrincipal"
+  | "colorSecundario"
+  | "escudoForma"
+  | "nivelGeneral"
+  | "camisetaLocalPrincipal"
+  | "camisetaLocalSecundaria"
+  | "camisetaLocalPatron"
+  | "camisetaVisitantePrincipal"
+  | "camisetaVisitanteSecundaria"
+  | "camisetaVisitantePatron"
+>;
+
+export type FormaEscudo = "escudo" | "circulo" | "rombo" | "hexagono" | "bandera";
+
+const FORMAS: FormaEscudo[] = ["escudo", "circulo", "rombo", "hexagono", "bandera"];
+
+function formaDe(equipo: EquipoEscudo): FormaEscudo {
+  const forma = equipo.escudoForma as FormaEscudo | undefined;
+  if (forma && FORMAS.includes(forma)) {
+    return forma;
+  }
+  return FORMAS[hashTexto(equipo.id) % FORMAS.length];
+}
+
+function secuenciaForma(forma: FormaEscudo): string {
+  switch (forma) {
+    case "circulo":
+      return `<circle cx="32" cy="36" r="29"/>`;
+    case "rombo":
+      return `<polygon points="32,2 62,36 32,70 2,36"/>`;
+    case "hexagono":
+      return `<polygon points="32,2 58,17 58,50 32,64 6,50 6,17"/>`;
+    case "bandera":
+      return `<path d="M5 6h54v54c0 5-4 8-9 8H14c-5 0-9-3-9-8z"/>`;
+    default:
+      return `<path d="M6 4h52v34c0 14-12 24-26 30C18 62 6 52 6 38z"/>`;
+  }
 }
 
 /**
- * Escudo SVG procedural: forma de escudo, patrón (franjas, banda o mitades)
- * y siglas. Sin imágenes ni escudos oficiales; todo se dibuja con código.
+ * Escudo SVG procedural: forma (escudo, círculo, rombo, hexágono o
+ * bandera), colores del club, patrón, detalles únicos y siglas. No usa
+ * escudos oficiales: todo se dibuja con código.
  */
-export function escudoSvg(equipo: Pick<Team, "id" | "nombreCorto" | "colorPrincipal">): string {
+export function escudoSvg(equipo: EquipoEscudo): string {
   const semilla = hashTexto(equipo.id);
   const fondo = equipo.colorPrincipal;
-  const secundario = colorSecundario(fondo, semilla);
+  const secundario =
+    equipo.colorSecundario && equipo.colorSecundario !== fondo
+      ? equipo.colorSecundario
+      : esColorClaro(fondo)
+        ? "#0b0b0b"
+        : "#ffffff";
   const texto = esColorClaro(fondo) ? "#0b0b0b" : "#ffffff";
-  const patron = semilla % 3;
+  const forma = formaDe(equipo);
+  const figura = secuenciaForma(forma);
+  const clipId = `esc-${equipo.id}-${semilla}`;
+  const detalle = semilla % 3;
 
+  // Patrón: franjas verticales, banda diagonal o mitad.
   let relleno = "";
-  if (patron === 0) {
-    relleno = `<path d="M19 0h10v32H19zM39 0h10v32H39z" fill="${secundario}"/>`;
-  } else if (patron === 1) {
-    relleno = `<path d="M0 0h18L64 44v14H46L0 14z" fill="${secundario}"/>`;
+  if (detalle === 0) {
+    relleno = [14, 26, 38, 50]
+      .map((x) => `<rect x="${x}" y="0" width="6" height="74" fill="${secundario}"/>`)
+      .join("");
+  } else if (detalle === 1) {
+    relleno = `<path d="M0 0h18L64 48v16H48L0 18z" fill="${secundario}"/>`;
   } else {
-    relleno = `<path d="M32 0h32v60H32z" fill="${secundario}"/>`;
+    relleno = `<rect x="32" y="0" width="32" height="74" fill="${secundario}"/>`;
   }
 
-  return `<svg viewBox="0 0 64 68" role="img" aria-hidden="true" focusable="false" style="width:100%;height:100%;display:block">
-    <defs><clipPath id="esc-${semilla}"><path d="M4 3h56v32c0 15-13 24-28 30C17 59 4 50 4 35z"/></clipPath></defs>
-    <path d="M4 3h56v32c0 15-13 24-28 30C17 59 4 50 4 35z" fill="${fondo}"/>
-    <g clip-path="url(#esc-${semilla})">${relleno}</g>
-    <path d="M4 3h56v32c0 15-13 24-28 30C17 59 4 50 4 35z" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="2.5"/>
-    <text x="32" y="37" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="${equipo.nombreCorto.length > 3 ? 14 : 18}" fill="${texto}" stroke="rgba(0,0,0,0.35)" stroke-width="0.6">${equipo.nombreCorto.slice(0, 3)}</text>
+  // Detalles únicos: chevrón, estrella o doble filete.
+  const detalles = [
+    `<path d="M12 54l20 12 20-12v8L32 72 12 62z" fill="${secundario}" opacity="0.9"/>`,
+    `<path d="M32 8l3.2 6.8 7.3 1-5.3 5.2 1.3 7.3L32 24.8 25.5 28.3l1.3-7.3L21.5 15.8l7.3-1z" fill="${secundario}"/>`,
+    `<path d="M9 9h46v43c0 11-10 19-23 24C19 71 9 63 9 52z" fill="none" stroke="${secundario}" stroke-width="2.5" opacity="0.85"/>`,
+  ][detalle];
+
+  // Estrellas de nivel: hasta 3 estrellas pequeñas en la parte superior.
+  const estrellasNivel = Math.max(
+    0,
+    Math.min(3, Math.floor(((equipo.nivelGeneral ?? 75) - 72) / 6)),
+  );
+  const estrellas = Array.from({ length: estrellasNivel })
+    .map(
+      (_, i) =>
+        `<circle cx="${32 - (estrellasNivel - 1) * 4 + i * 8}" cy="9" r="2.2" fill="${texto}"/>`,
+    )
+    .join("");
+
+  const siglas = equipo.nombreCorto.slice(0, 3).toUpperCase();
+  const tamano = siglas.length > 3 ? 14 : 19;
+
+  const contorno = figura.replace(
+    "/>",
+    ` fill="${fondo}" stroke="rgba(255,255,255,0.85)" stroke-width="2.5"/>`,
+  );
+  return `<svg viewBox="0 0 64 72" role="img" aria-hidden="true" focusable="false" data-forma="${forma}" style="width:100%;height:100%;display:block">
+    <defs><clipPath id="${clipId}">${figura}</clipPath></defs>
+    <g clip-path="url(#${clipId})">
+      <rect x="0" y="0" width="64" height="74" fill="${fondo}"/>
+      ${relleno}
+      ${detalles}
+    </g>
+    ${contorno}
+    <text x="32" y="${forma === "bandera" ? 42 : 41}" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="${tamano}" fill="${texto}" stroke="rgba(0,0,0,0.4)" stroke-width="0.7">${siglas}</text>
+    ${estrellas}
   </svg>`;
 }
 
 /** Escudo como elemento HTML (span con el SVG dentro). */
-export function escudoEquipo(
-  equipo: Pick<Team, "id" | "nombre" | "nombreCorto" | "colorPrincipal">,
-): HTMLSpanElement {
+export function escudoEquipo(equipo: EquipoEscudo): HTMLSpanElement {
   const escudo = document.createElement("span");
   escudo.className = "escudo escudo-svg";
+  escudo.dataset.escudoEquipo = equipo.id;
   escudo.innerHTML = escudoSvg(equipo);
   escudo.setAttribute("aria-hidden", "true");
   escudo.title = equipo.nombre;
   return escudo;
 }
 
+export type VarianteCamiseta = "local" | "visitante";
+
+/** Colores y patrón de la camiseta según la variante (local o visitante). */
+function coloresCamiseta(
+  equipo: EquipoEscudo,
+  variante: VarianteCamiseta,
+): { principal: string; secundaria: string; patron: string } {
+  const principal =
+    (variante === "local"
+      ? equipo.camisetaLocalPrincipal
+      : equipo.camisetaVisitantePrincipal) || equipo.colorPrincipal;
+  const secundaria =
+    (variante === "local"
+      ? equipo.camisetaLocalSecundaria
+      : equipo.camisetaVisitanteSecundaria) ||
+    equipo.colorSecundario ||
+    (esColorClaro(principal) ? "#111111" : "#ffffff");
+  const patron =
+    (variante === "local"
+      ? equipo.camisetaLocalPatron
+      : equipo.camisetaVisitantePatron) || "llano";
+  return { principal, secundaria, patron: patron || "llano" };
+}
+
 /** Camiseta SVG como elemento HTML, con tamaño desde CSS. */
 export function camisetaEquipo(
-  equipo: Pick<Team, "id" | "nombre" | "colorPrincipal">,
+  equipo: EquipoEscudo,
+  variante: VarianteCamiseta = "local",
 ): HTMLSpanElement {
   const camiseta = document.createElement("span");
-  camiseta.className = "camiseta-equipo";
-  camiseta.innerHTML = camisetaSvg(equipo);
+  camiseta.className = `camiseta-equipo camiseta-${variante}`;
+  camiseta.innerHTML = camisetaSvg(equipo, variante);
   camiseta.setAttribute("aria-hidden", "true");
-  camiseta.title = `Camiseta de ${equipo.nombre}`;
+  camiseta.title =
+    variante === "local"
+      ? `Camiseta local de ${equipo.nombre}`
+      : `Camiseta visitante de ${equipo.nombre}`;
   return camiseta;
 }
 
-/** Camiseta SVG procedural (manga corta, franjas y cuello). */
-export function camisetaSvg(equipo: Pick<Team, "id" | "colorPrincipal">): string {
-  const semilla = hashTexto(equipo.id);
-  const fondo = equipo.colorPrincipal;
-  const secundario = colorSecundario(fondo, semilla);
-  const patron = semilla % 3;
+/** Camiseta SVG procedural con los colores reales del club (local o visitante). */
+export function camisetaSvg(
+  equipo: EquipoEscudo,
+  variante: VarianteCamiseta = "local",
+): string {
+  const { principal, secundaria, patron } = coloresCamiseta(equipo, variante);
+  const semilla = hashTexto(`${equipo.id}-${variante}`);
+  const clipId = `cam-${equipo.id}-${semilla}`;
   let rayas = "";
-  if (patron === 0) {
-    rayas = [22, 34, 46, 58].map((x) => `<rect x="${x}" y="18" width="6" height="44" fill="${secundario}"/>`).join("");
-  } else if (patron === 1) {
-    rayas = `<path d="M12 62L62 18h8L20 62z" fill="${secundario}"/><path d="M12 36L40 18h10L22 36z" fill="${secundario}" opacity="0.7"/>`;
+  if (patron === "franjas") {
+    rayas = [22, 34, 46, 58]
+      .map((x) => `<rect x="${x}" y="14" width="6" height="50" fill="${secundaria}"/>`)
+      .join("");
+  } else if (patron === "banda") {
+    rayas = `<path d="M10 64L62 16h10L20 64z" fill="${secundaria}"/><path d="M12 38L40 16h10L22 38z" fill="${secundaria}" opacity="0.75"/>`;
+  } else if (patron === "mitades") {
+    rayas = `<rect x="40" y="14" width="40" height="50" fill="${secundaria}"/>`;
   } else {
-    rayas = `<rect x="40" y="18" width="40" height="44" fill="${secundario}"/>`;
+    rayas = `<path d="M10 60h60v4H10z" fill="${secundaria}" opacity="0.85"/>`;
   }
-  return `<svg viewBox="0 0 80 70" aria-hidden="true" focusable="false" style="width:100%;height:100%;display:block">
-    <path d="M25 8 8 18l6 14 9-4v34h34V28l9 4 6-14L55 8 46 5c-2 5-10 5-12 0z" fill="${fondo}" stroke="rgba(255,255,255,0.65)" stroke-width="2"/>
-    <defs><clipPath id="cam-${semilla}"><path d="M25 8 8 18l6 14 9-4v34h34V28l9 4 6-14L55 8 46 5c-2 5-10 5-12 0z"/></clipPath></defs>
-    <g clip-path="url(#cam-${semilla})">${rayas}</g>
+  return `<svg viewBox="0 0 80 72" aria-hidden="true" focusable="false" data-patron="${patron}" data-variante="${variante}" style="width:100%;height:100%;display:block">
+    <defs><clipPath id="${clipId}"><path d="M25 8 8 18l6 14 9-4v34h34V28l9 4 6-14L55 8 46 5c-2 5-10 5-12 0z"/></clipPath></defs>
+    <path d="M25 8 8 18l6 14 9-4v34h34V28l9 4 6-14L55 8 46 5c-2 5-10 5-12 0z" fill="${principal}" stroke="rgba(255,255,255,0.65)" stroke-width="2"/>
+    <g clip-path="url(#${clipId})">${rayas}</g>
     <path d="M31 6c2 4 16 4 18 0" fill="none" stroke="rgba(0,0,0,0.4)" stroke-width="2"/>
+    <path d="M14 18l6 14 4-2-5-13z" fill="${secundaria}" opacity="0.9"/>
   </svg>`;
+}
+
+// ===== Escudos propios desde public/escudos/ =====
+
+let escudosPropios = new Map<string, string>();
+let manifiestoPedido = false;
+
+interface ManifiestoEscudos {
+  escudos?: unknown;
+}
+
+/**
+ * Carga `escudos/manifest.json` (lista de archivos, p. ej. `rma.svg` o
+ * `rma.png`). Si un equipo tiene archivo propio se usa ese; si no, se
+ * mantiene el escudo procedural. Un fallo de red no rompe nada.
+ */
+export async function cargarEscudosPropios(base: string = "/"): Promise<void> {
+  if (manifiestoPedido) {
+    return;
+  }
+  manifiestoPedido = true;
+  try {
+    const respuesta = await fetch(`${base}escudos/manifest.json`, {
+      cache: "no-cache",
+    });
+    if (!respuesta.ok) {
+      return;
+    }
+    const datos = (await respuesta.json()) as ManifiestoEscudos;
+    if (!Array.isArray(datos.escudos)) {
+      return;
+    }
+    const mapa = new Map<string, string>();
+    for (const entrada of datos.escudos) {
+      if (typeof entrada !== "string" || !/^[a-z0-9_-]+\.(svg|png|webp)$/i.test(entrada)) {
+        continue;
+      }
+      const id = entrada.replace(/\.[a-z]+$/i, "").toLowerCase();
+      mapa.set(id, `${base}escudos/${entrada}`);
+    }
+    escudosPropios = mapa;
+  } catch {
+    // Sin red o sin manifiesto: escudos procedurales.
+  }
+}
+
+/** Sustituye los escudos de los equipos que tengan archivo propio. */
+export function aplicarEscudosPropios(raiz: ParentNode = document): void {
+  if (escudosPropios.size === 0) {
+    return;
+  }
+  raiz.querySelectorAll<HTMLElement>(".escudo[data-escudo-equipo]").forEach((elemento) => {
+    const id = elemento.dataset.escudoEquipo;
+    const url = id ? escudosPropios.get(id) : undefined;
+    if (!url || elemento.classList.contains("escudo-propio")) {
+      return;
+    }
+    elemento.innerHTML = "";
+    const imagen = document.createElement("img");
+    imagen.src = url;
+    imagen.alt = "";
+    imagen.loading = "lazy";
+    imagen.className = "escudo-propio-img";
+    imagen.addEventListener("error", () => {
+      // Si el archivo falla, se vuelve al escudo procedural.
+      elemento.classList.remove("escudo-propio");
+      elemento.innerHTML = "";
+      elemento.dispatchEvent(new CustomEvent("escudo-fallo", { bubbles: true }));
+      elemento.remove();
+    });
+    elemento.append(imagen);
+    elemento.classList.add("escudo-propio");
+  });
+}
+
+/** Solo para tests: cuántos escudos propios hay cargados. */
+export function hayEscudoPropio(id: string): boolean {
+  return escudosPropios.has(id.toLowerCase());
 }

@@ -2326,3 +2326,38 @@ main.vista:focus {
   height: 98px;
   margin: 0 auto 1rem;
 }
+
+/* Escudos propios y camisetas local/visitante */
+.escudo-propio img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.club-camisetas {
+  display: flex;
+  gap: 18px;
+  align-items: flex-end;
+  margin: 8px 0 4px;
+}
+.camiseta-bloque {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.camiseta-etiqueta {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.club-camiseta {
+  width: 84px;
+  height: 76px;
+}
+.club-camiseta-visitante {
+  width: 68px;
+  height: 62px;
+}
