@@ -572,6 +572,7 @@ export function pintarPanel(
       elemento.classList.add(`zona-${filaTabla.zona}`);
     }
     if (filaTabla.equipoId === equipo.id && equipoFila) {
+      elemento.classList.add("mini-usuario");
       elemento.style.backgroundColor = equipoFila.colorPrincipal;
       elemento.style.color = esColorClaro(equipoFila.colorPrincipal)
         ? "#0a0a0a"

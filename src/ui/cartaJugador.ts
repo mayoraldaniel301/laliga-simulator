@@ -64,7 +64,7 @@ export function cartaJugador(
   const boton = document.createElement("button");
   boton.type = "button";
   boton.className = `carta-jugador ${rango}`;
-  boton.setAttribute("aria-label", `Ver la ficha de ${jugador.nombre}`);
+  boton.setAttribute("title", `Ver la ficha de ${jugador.nombre}`);
   boton.addEventListener("click", alPulsar);
   boton.append(...contenidoCarta(jugador, etiqueta));
   return boton;

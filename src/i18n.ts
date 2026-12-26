@@ -336,6 +336,8 @@ const ES_EN: Record<string, string> = {
   "Objetivos de la directiva, confianza, vestuario, rueda de prensa y salón de la fama.":
     "Board objectives, confidence, dressing room, press conference and hall of fame.",
   "Inicio › Carrera y directiva": "Home › Career and board",
+  "Migas de pan": "Breadcrumb",
+  "Arrastra para ordenar": "Drag to reorder",
   "Objetivos de la directiva": "Board objectives",
   Vestuario: "Dressing room",
   "Rueda de prensa y redes": "Press conference and social media",

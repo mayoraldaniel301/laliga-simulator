@@ -1,4 +1,5 @@
 import type { AccionesVista, AppState } from "../state";
+import { paletaPNG } from "../ui/png";
 import type {
   MarketFilters,
   MarketPlayer,
@@ -180,7 +181,7 @@ function pintarFichaMercado(
     botonClausula.textContent = `Pagar cláusula (${millones(clausula)})`;
     botonClausula.setAttribute(
       "aria-label",
-      `Pagar la cláusula de ${jugador.nombre}`,
+      `Pagar cláusula (${millones(clausula)}) · ${jugador.nombre}`,
     );
     botonClausula.addEventListener("click", () =>
       acciones.pagarClausula(jugador.id),
@@ -193,7 +194,10 @@ function pintarFichaMercado(
   botonFichar.className = "boton-principal boton-grande";
   botonFichar.textContent = `Fichar por ${millones(objetivo.precio)}`;
   botonFichar.disabled = !objetivo.puedeComprarlo;
-  botonFichar.setAttribute("aria-label", `Fichar a ${jugador.nombre}`);
+  botonFichar.setAttribute(
+    "aria-label",
+    `Fichar por ${millones(objetivo.precio)} · ${jugador.nombre}`,
+  );
   botonFichar.addEventListener("click", () =>
     acciones.comprarJugador(jugador.id),
   );
@@ -273,7 +277,7 @@ export function pintarMercado(
       aceptar.textContent = "Aceptar oferta";
       aceptar.setAttribute(
         "aria-label",
-        `Aceptar la oferta por ${oferta.jugadorNombre}`,
+        `Aceptar oferta · ${oferta.jugadorNombre}`,
       );
       aceptar.addEventListener("click", () =>
         acciones.aceptarOferta(oferta.id),
@@ -284,7 +288,7 @@ export function pintarMercado(
       rechazar.textContent = "Rechazar";
       rechazar.setAttribute(
         "aria-label",
-        `Rechazar la oferta por ${oferta.jugadorNombre}`,
+        `Rechazar oferta · ${oferta.jugadorNombre}`,
       );
       rechazar.addEventListener("click", () =>
         acciones.rechazarOferta(oferta.id),
@@ -508,13 +512,14 @@ export function descargarFichaFichajePNG(fichaje: {
     return;
   }
   const enIngles = idiomaActual() === "en";
-  ctx.fillStyle = "#000000";
+  const pal = paletaPNG();
+  ctx.fillStyle = pal.fondo1;
   ctx.fillRect(0, 0, ANCHO, ALTO);
-  ctx.fillStyle = "#b6f24a";
+  ctx.fillStyle = pal.acento;
   ctx.fillRect(0, 0, ANCHO, 16);
   ctx.textAlign = "center";
 
-  ctx.fillStyle = "#b6f24a";
+  ctx.fillStyle = pal.acento;
   ctx.font = "900 56px Arial, sans-serif";
   ctx.fillText(enIngles ? "NEW SIGNING" : "NUEVO FICHAJE", ANCHO / 2, 130);
 
@@ -522,7 +527,8 @@ export function descargarFichaFichajePNG(fichaje: {
   ctx.save();
   ctx.translate(ANCHO / 2 - 150, 200);
   ctx.fillStyle = fichaje.equipoColor;
-  ctx.strokeStyle = "rgba(255,255,255,0.85)";
+  ctx.strokeStyle = pal.texto;
+  ctx.globalAlpha = 0.85;
   ctx.lineWidth = 8;
   ctx.beginPath();
   ctx.moveTo(110, 30);
@@ -540,23 +546,24 @@ export function descargarFichaFichajePNG(fichaje: {
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
+  ctx.globalAlpha = 1;
   ctx.restore();
 
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = pal.texto;
   ctx.font = "900 92px Arial, sans-serif";
   ctx.fillText(fichaje.nombre, ANCHO / 2, 600);
-  ctx.fillStyle = "#b6f24a";
+  ctx.fillStyle = pal.acento;
   ctx.font = "900 300px Arial, sans-serif";
   ctx.fillText(String(fichaje.valoracion), ANCHO / 2, 900);
-  ctx.fillStyle = "#c9c9c9";
+  ctx.fillStyle = pal.textoSuave;
   ctx.font = "700 46px Arial, sans-serif";
   ctx.fillText(fichaje.equipoNombre.toUpperCase(), ANCHO / 2, 990);
 
-  ctx.fillStyle = "#8f8f8f";
+  ctx.fillStyle = pal.tenue;
   ctx.font = "700 38px Arial, sans-serif";
   ctx.fillText(fichaje.posicion, ANCHO / 2 - 220, 1100);
   ctx.fillText(enIngles ? "PRICE" : "PRECIO", ANCHO / 2 + 220, 1100);
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = pal.texto;
   ctx.font = "900 48px Arial, sans-serif";
   ctx.fillText(fichaje.posicion, ANCHO / 2 - 220, 1160);
   ctx.fillText(
@@ -565,7 +572,7 @@ export function descargarFichaFichajePNG(fichaje: {
     1160,
   );
 
-  ctx.fillStyle = "#8f8f8f";
+  ctx.fillStyle = pal.tenue;
   ctx.font = "700 34px Arial, sans-serif";
   ctx.fillText("SIMULADOR DE LALIGA", ANCHO / 2, 1270);
 
@@ -592,7 +599,7 @@ function crearItemMercado(
   const botonInfo = document.createElement("button");
   botonInfo.type = "button";
   botonInfo.className = "mercado-jugador";
-  botonInfo.setAttribute("aria-label", `Ver la ficha de ${jugador.nombre}`);
+  botonInfo.setAttribute("title", `Ver la ficha de ${jugador.nombre}`);
   botonInfo.addEventListener("click", alPulsar);
 
   const nombre = document.createElement("strong");

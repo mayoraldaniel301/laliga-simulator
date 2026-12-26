@@ -120,3 +120,11 @@ terminar la temporada y empezar la siguiente).
 - Capturas después: `docs/auditoria/despues-*-{390,1440}.png` (inicio, panel, plantilla, tabla, partido) y `despues-panel-claro-1440.png` (tema claro).
 - Script de verificación: `node scripts/verificar-fase6.mjs` recorre inicio, panel, plantilla, mercado, tabla, calendario, historial, más y partido en 360, 390, 768 y 1440 px: sin desbordes horizontales, botones de navegación >= 44 px y 0 errores de consola.
 - Lighthouse 12 sobre la demo publicada: móvil 99 / 100 / 100 / 100 y escritorio 100 / 100 / 100 / 100 (Rendimiento, Accesibilidad, Buenas prácticas, SEO). Informes: `docs/lighthouse-mobile.json` y `docs/lighthouse-desktop.json`. Se cargó el WASM de forma diferida para no bloquear el primer pintado (antes 70 de rendimiento móvil).
+
+
+## Bloque A y limites corregidos (26/12/2026)
+
+- Pantalla Carrera y directiva: capturas `docs/auditoria/bloque-a-{objetivos,vestuario,prensa,salon}-{oscuro,claro}-{390,1440}.png` (16 imagenes). Verificacion en 360, 390, 768 y 1440 px en ambos temas: sin desbordes, objetivos tactiles >= 44 px y 0 errores de consola (`scripts/capturas-bloque-a.mjs`).
+- Tema claro en movil: `docs/auditoria/despues-claro-<vista>-390.png` (inicio, panel, plantilla, mercado, tabla, calendario, historial, mas, carrera, partido). Verificado a 360/390/768/1440 en ambos temas con `scripts/capturas-fixes.mjs`.
+- Auditoria axe (`scripts/auditoria-axe.mjs`): 10 vistas x 2 temas x 2 anchos (390 y 1440 px), 0 avisos y 0 fallos graves tras corregir contraste, nombres accesibles y regiones desplazables. Detalle en `docs/AUDITORIA-AXE.md`.
+- Arrastre tactil en el campo y fichas PNG con la paleta del tema activo, con test E2E (`tests/e2e/fixes.spec.ts`).

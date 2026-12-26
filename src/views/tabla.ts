@@ -104,6 +104,9 @@ export function pintarTabla(
 
   const envoltorio = document.createElement("div");
   envoltorio.className = "tabla-container";
+  envoltorio.tabIndex = 0;
+  envoltorio.setAttribute("role", "region");
+  envoltorio.setAttribute("aria-label", "Clasificación");
 
   const tabla = document.createElement("table");
   const cabecera = document.createElement("thead");

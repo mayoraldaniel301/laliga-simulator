@@ -1,4 +1,5 @@
 import type { AccionesVista, AppState } from "../state";
+import { paletaPNG } from "../ui/png";
 import type { JugadorPremio, SeasonSummary } from "../types";
 import { escudoEquipo } from "../ui/escudo";
 import { generarCronica } from "../ai";
@@ -322,22 +323,23 @@ function descargarResumenPNG(estado: AppState, resumen: SeasonSummary): void {
     return;
   }
 
-  ctx.fillStyle = "#000000";
+  const pal = paletaPNG();
+  ctx.fillStyle = pal.fondo1;
   ctx.fillRect(0, 0, ANCHO, ALTO);
-  ctx.fillStyle = "#b6f24a";
+  ctx.fillStyle = pal.acento;
   ctx.fillRect(0, 0, ANCHO, 14);
   ctx.textAlign = "center";
 
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = pal.texto;
   ctx.font = "900 52px Arial, sans-serif";
   ctx.fillText("FIN DE TEMPORADA", ANCHO / 2, 105);
   ctx.font = "900 84px Arial, sans-serif";
   ctx.fillText(resumen.campeonNombre.toUpperCase(), ANCHO / 2, 210);
 
-  ctx.fillStyle = "#b6f24a";
+  ctx.fillStyle = pal.acento;
   ctx.font = "900 260px Arial, sans-serif";
   ctx.fillText(String(resumen.posicion), ANCHO / 2, 500);
-  ctx.fillStyle = "#c9c9c9";
+  ctx.fillStyle = pal.textoSuave;
   ctx.font = "700 40px Arial, sans-serif";
   ctx.fillText("TU POSICIÓN", ANCHO / 2, 565);
 
@@ -364,10 +366,10 @@ function descargarResumenPNG(estado: AppState, resumen: SeasonSummary): void {
   let y = 680;
   ctx.textAlign = "left";
   for (const [etiqueta, valor] of lineas) {
-    ctx.fillStyle = "#8f8f8f";
+    ctx.fillStyle = pal.tenue;
     ctx.font = "700 34px Arial, sans-serif";
     ctx.fillText(etiqueta.toUpperCase(), 90, y);
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = pal.texto;
     ctx.font = "900 44px Arial, sans-serif";
     ctx.fillText(valor, 90, y + 52);
     y += 105;

@@ -614,6 +614,23 @@ h3 {
   font-size: 0.86rem;
 }
 
+.opcion.activa {
+  background: var(--superficie-3);
+  color: var(--texto);
+  border-color: var(--lima);
+  box-shadow: inset 0 0 0 1px var(--lima);
+}
+
+.opcion.activa small,
+.opcion small {
+  color: var(--texto-suave);
+}
+
+[data-tema="claro"] .narracion li.gol {
+  background: var(--acento-suave);
+  color: var(--texto);
+}
+
 .lista-noticias li {
   border-bottom: 1px solid var(--borde);
   padding: 10px 0;
@@ -1344,7 +1361,9 @@ a:hover {
 
 .campo .carta-campo {
   cursor: grab;
-  touch-action: manipulation;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--color-equipo, var(--lima)) 58%, #08130e) 0%, #08130e 100%);
   border: 1px solid color-mix(in srgb, var(--color-equipo, var(--lima)) 70%, #ffffff);
@@ -1469,6 +1488,12 @@ a:hover {
 
 .carrera-cuerpo .jugador-extra {
   text-align: left;
+}
+
+.mini-row.mini-usuario .mini-pos,
+.mini-row.mini-usuario .mini-dg {
+  color: inherit;
+  opacity: 0.9;
 }
 
 .carrera-objetivos-grid {

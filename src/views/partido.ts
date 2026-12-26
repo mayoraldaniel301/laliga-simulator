@@ -1,4 +1,5 @@
 import type { AccionesVista, AppState } from "../state";
+import { paletaPNG } from "../ui/png";
 import type { GoalEvent, MatchEvent, MatchdayResult, Team } from "../types";
 import { escudoEquipo } from "../ui/escudo";
 import { crearTarjeta } from "../ui/tarjeta";
@@ -228,25 +229,23 @@ function descargarFichaPNG(
     return;
   }
 
-  const acento =
-    getComputedStyle(document.documentElement)
-      .getPropertyValue("--acento")
-      .trim() || "#3b82f6";
+  const pal = paletaPNG();
+  const acento = pal.acento;
 
   const degradado = ctx.createLinearGradient(0, 0, ANCHO, ALTO);
-  degradado.addColorStop(0, "#070b16");
-  degradado.addColorStop(0.6, "#101827");
-  degradado.addColorStop(1, "#16213a");
+  degradado.addColorStop(0, pal.fondo1);
+  degradado.addColorStop(0.6, pal.fondo2);
+  degradado.addColorStop(1, pal.fondo3);
   ctx.fillStyle = degradado;
   ctx.fillRect(0, 0, ANCHO, ALTO);
   ctx.fillStyle = acento;
   ctx.fillRect(0, 0, ANCHO, 14);
 
   ctx.textAlign = "center";
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = pal.texto;
   ctx.font = "900 58px Arial, sans-serif";
   ctx.fillText("SIMULADOR DE LALIGA", ANCHO / 2, 110);
-  ctx.fillStyle = "#c3cad9";
+  ctx.fillStyle = pal.textoSuave;
   ctx.font = "700 40px Arial, sans-serif";
   ctx.fillText(`Jornada ${resultado.jornada}`, ANCHO / 2, 175);
 
@@ -256,15 +255,17 @@ function descargarFichaPNG(
     ctx.fillStyle = equipo.colorPrincipal;
     ctx.fill();
     ctx.lineWidth = 6;
-    ctx.strokeStyle = "rgba(255,255,255,0.85)";
+    ctx.strokeStyle = pal.textoSuave;
+    ctx.globalAlpha = 0.85;
     ctx.stroke();
+    ctx.globalAlpha = 1;
     ctx.fillStyle = "#ffffff";
     ctx.shadowColor = "rgba(0,0,0,0.7)";
     ctx.shadowBlur = 10;
     ctx.font = "900 54px Arial, sans-serif";
     ctx.fillText(equipo.nombreCorto, centroX, 350);
     ctx.shadowBlur = 0;
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = pal.texto;
     ctx.font = "900 46px Arial, sans-serif";
     ctx.fillText(equipo.nombreCorto, centroX, 500);
   };
@@ -280,7 +281,7 @@ function descargarFichaPNG(
   );
 
   let y = 740;
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = pal.texto;
   ctx.font = "900 42px Arial, sans-serif";
   ctx.fillText("GOLEADORES", ANCHO / 2, y);
   y += 56;
@@ -298,12 +299,12 @@ function descargarFichaPNG(
   }
 
   y += 40;
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = pal.texto;
   ctx.font = "900 42px Arial, sans-serif";
   ctx.fillText("RESTO DE LA JORNADA", ANCHO / 2, y);
   y += 54;
   ctx.font = "400 36px Arial, sans-serif";
-  ctx.fillStyle = "#c3cad9";
+  ctx.fillStyle = pal.textoSuave;
   for (const restoResultado of resto) {
     ctx.fillText(
       `${nombreCorto(estado, restoResultado.localId)} ${restoResultado.resultado.golesLocal} - ` +
@@ -460,6 +461,7 @@ function crearDirecto(
 
   const lista = document.createElement("ul");
   lista.className = "narracion";
+  lista.tabIndex = 0;
   lista.setAttribute("aria-label", "Narración del partido");
   bloque.append(controles, lista);
 

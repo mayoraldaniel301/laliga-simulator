@@ -336,6 +336,22 @@ export function pintarPlantilla(
           posicionEnOrden(a.id) - posicionEnOrden(b.id) ||
           b.valoracionGeneral - a.valoracionGeneral,
       );
+    const reordenar = (origen: HTMLElement, destino: HTMLElement): void => {
+      const padre = destino.parentElement;
+      if (!padre || origen === destino) return;
+      const marcador = document.createElement("span");
+      padre.insertBefore(marcador, origen);
+      padre.insertBefore(origen, destino);
+      padre.insertBefore(destino, marcador);
+      marcador.remove();
+      guardarOrden(
+        posicion,
+        equipo.id,
+        [...linea.querySelectorAll<HTMLElement>(".carta-campo")].map(
+          (n) => n.dataset.jugadorId ?? "",
+        ),
+      );
+    };
     for (const jugador of titularesLinea) {
       const carta = cartaJugador(jugador, () =>
         acciones.seleccionarJugador(jugador.id),
@@ -345,10 +361,8 @@ export function pintarPlantilla(
       carta.setAttribute("draggable", "true");
       carta.dataset.jugadorId = jugador.id;
       carta.dataset.posicion = posicion;
-      carta.setAttribute(
-        "aria-label",
-        `${jugador.nombre}, ${jugador.posicion}, valoración ${jugador.valoracionGeneral}. Arrastrable para ordenar.`,
-      );
+      // El nombre accesible sale del texto visible de la carta.
+      carta.setAttribute("title", "Arrastra para ordenar");
       carta.addEventListener("dragstart", (evento) => {
         evento.dataTransfer?.setData("text/plain", jugador.id);
         if (evento.dataTransfer) evento.dataTransfer.effectAllowed = "move";
@@ -377,25 +391,73 @@ export function pintarPlantilla(
         if (!origen || origen === carta || origen.dataset.posicion !== posicion) {
           return;
         }
-        const padre = carta.parentElement;
-        if (!padre) return;
-        const marcador = document.createElement("span");
-        padre.insertBefore(marcador, origen);
-        padre.insertBefore(origen, carta);
-        padre.insertBefore(carta, marcador);
-        marcador.remove();
-        guardarOrden(
-          posicion,
-          equipo.id,
-          [...linea.querySelectorAll<HTMLElement>(".carta-campo")].map(
-            (n) => n.dataset.jugadorId ?? "",
-          ),
-        );
+        reordenar(origen, carta);
       });
+      // Arrastre táctil (dedo o lápiz): el ratón sigue usando drag & drop.
+      let punteroActivo: number | null = null;
+      let destinoActual: HTMLElement | null = null;
+      let movido = false;
+      carta.addEventListener("pointerdown", (evento) => {
+        if (evento.pointerType === "mouse" || punteroActivo !== null) return;
+        punteroActivo = evento.pointerId;
+        movido = false;
+        try {
+          carta.setPointerCapture(evento.pointerId);
+        } catch {
+          // Sin captura, los eventos siguen llegando a la carta.
+        }
+        carta.classList.add("arrastrando");
+        evento.preventDefault();
+      });
+      carta.addEventListener("pointermove", (evento) => {
+        if (punteroActivo !== evento.pointerId) return;
+        evento.preventDefault();
+        movido = true;
+        const bajo = document
+          .elementFromPoint(evento.clientX, evento.clientY)
+          ?.closest<HTMLElement>(".carta-campo");
+        if (destinoActual && destinoActual !== bajo) {
+          destinoActual.classList.remove("destino-arrastre");
+        }
+        destinoActual =
+          bajo && bajo !== carta && bajo.dataset.posicion === posicion
+            ? bajo
+            : null;
+        destinoActual?.classList.add("destino-arrastre");
+      });
+      const soltarPuntero = (evento: PointerEvent): void => {
+        if (punteroActivo !== evento.pointerId) return;
+        punteroActivo = null;
+        carta.classList.remove("arrastrando");
+        if (destinoActual) {
+          destinoActual.classList.remove("destino-arrastre");
+          reordenar(carta, destinoActual);
+        }
+        destinoActual = null;
+        if (movido) {
+          campo.dataset.arrastradoReciente = "1";
+          window.setTimeout(() => {
+            delete campo.dataset.arrastradoReciente;
+          }, 250);
+        }
+      };
+      carta.addEventListener("pointerup", soltarPuntero);
+      carta.addEventListener("pointercancel", soltarPuntero);
       linea.append(carta);
     }
     campo.append(linea);
   }
+  // Un arrastre táctil no debe abrir la ficha del jugador al soltar.
+  campo.addEventListener(
+    "click",
+    (evento) => {
+      if (campo.dataset.arrastradoReciente === "1") {
+        evento.stopPropagation();
+        evento.preventDefault();
+      }
+    },
+    true,
+  );
   campoSeccion.append(campo);
   contenedor.append(campoSeccion);
 
@@ -441,7 +503,7 @@ export function pintarPlantilla(
       boton.type = "button";
       boton.className = "boton-secundario";
       boton.textContent = "Subir al primer equipo";
-      boton.setAttribute("aria-label", `Subir a ${c.jugador.nombre} al primer equipo`);
+      boton.setAttribute("aria-label", `Subir al primer equipo · ${c.jugador.nombre}`);
       boton.addEventListener("click", () => acciones.subirCanterano(c.jugador.id));
       item.append(datos, boton);
       lista.append(item);
@@ -548,7 +610,7 @@ export function pintarPlantilla(
       boton.type = "button";
       boton.className = "boton-secundario";
       boton.textContent = `Fichar (${millones(c.coste)})`;
-      boton.setAttribute("aria-label", `Fichar a ${c.jugador.nombre} por ${millones(c.coste)}`);
+      boton.setAttribute("aria-label", `Fichar (${millones(c.coste)}) · ${c.jugador.nombre}`);
       boton.addEventListener("click", () =>
         acciones.ficharOjeado(informe.id, c.jugador.id),
       );
@@ -616,7 +678,7 @@ export function pintarPlantilla(
       const botonNombre = document.createElement("button");
       botonNombre.type = "button";
       botonNombre.className = "plantilla-nombre";
-      botonNombre.setAttribute("aria-label", `Ver la ficha de ${jugador.nombre}`);
+      botonNombre.setAttribute("title", `Ver la ficha de ${jugador.nombre}`);
       botonNombre.addEventListener("click", () =>
         acciones.seleccionarJugador(jugador.id),
       );

@@ -84,6 +84,14 @@ se anota aquí de forma honesta; nada de lo listado rompe partidas guardadas.
 - **Guardado v5** (clave `laliga-simulator-save-v5`): lee y migra v4, v3, v2 y v1; los campos nuevos tienen valores por defecto.
 - Tests: 79 Rust (6 nuevos de carrera) y 20 E2E (1 nuevo de Bloque A). Capturas `docs/auditoria/bloque-a-*` a 390 y 1440 px en tema oscuro y claro.
 
+## Límites corregidos (antes de los bloques B-F)
+
+- **Arrastre táctil del campo táctico**: las cartas se reordenan con pointer events (dedo o lápiz) además del drag & drop de ratón; el orden se guarda igual. Test E2E en `tests/e2e/fixes.spec.ts`.
+- **PNG según el tema**: las fichas de jornada, resumen de temporada y fichaje usan la paleta del tema activo (`src/ui/png.ts`). Test E2E que comprueba el píxel de fondo en oscuro y claro.
+- **Auditoría axe**: `scripts/auditoria-axe.mjs` audita 10 vistas en ambos temas a 390 y 1440 px; resultado 0 avisos (ver `docs/AUDITORIA-AXE.md`). Se corrigieron migas como landmark, contraste de la fila propia y opciones activas en tema claro, regiones desplazables accesibles por teclado y nombres accesibles de cartas y botones.
+- **Tema claro en móvil**: capturas `docs/auditoria/despues-claro-<vista>-390.png` de inicio, panel, plantilla, mercado, tabla, calendario, historial, Más, carrera y partido.
+- **Verificación**: 360/390/768/1440 px en ambos temas sin desbordes ni errores de consola (`scripts/capturas-fixes.mjs`).
+
 ## Bloques B a F — pendientes
 
 No se han implementado en esta continuación. Quedan pendientes, con los mismos requisitos (tests Rust y E2E, textos es/en, capturas y deploy):
@@ -130,6 +138,5 @@ No se han implementado en esta continuación. Quedan pendientes, con los mismos 
 - **Accesibilidad**: Lighthouse da 100 en Accesibilidad; no se ha auditado con lector de pantalla real. El tema claro se revisa a mano.
 - **Navegadores**: probado en Chromium con Playwright; sin prueba en Firefox,
   Safari ni dispositivos físicos.
-- **Tema claro**: disponible en todas las pantallas actuales; las capturas de móvil en tema claro se limitan al Bloque A.
-- **Arrastre del campo táctico**: solo con ratón; no hay arrastre táctil.
-- **Capturas PNG**: las fichas PNG se generan con colores fijos del tema oscuro.
+- **Tema claro**: disponible en todas las pantallas actuales, con capturas de móvil en tema claro.
+- **Arrastre táctil**: el campo táctico admite dedo y ratón; no hay desplazamiento automático al arrastrar cerca del borde de la pantalla.

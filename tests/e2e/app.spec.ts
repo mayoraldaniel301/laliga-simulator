@@ -306,7 +306,7 @@ test("cantera: subir un canterano y ceder un jugador", async ({ page }) => {
   const canteranosAntes = await page.locator(".cantera-row").count();
   expect(canteranosAntes).toBeGreaterThan(0);
   await page
-    .getByRole("button", { name: /Subir a .* al primer equipo/ })
+    .getByRole("button", { name: /^Subir al primer equipo · / })
     .first()
     .click();
   await expect(page.locator(".mensaje")).toContainText("canterano");
@@ -338,7 +338,7 @@ test("ojeadores: informe con filtros, coste y fichaje de candidato", async ({
   await page.getByRole("button", { name: "Enviar ojeador (2 M€)" }).click();
   await expect(page.locator(".mensaje")).toContainText("Informe recibido");
   await expect(page.locator(".mensaje")).toContainText("acierto");
-  const candidatos = page.getByRole("button", { name: /^Fichar a / });
+  const candidatos = page.getByRole("button", { name: /^Fichar \(/ });
   await expect(candidatos.first()).toBeVisible();
   const texto = await page
     .locator(".tarjeta", { hasText: "Ojeadores" })
