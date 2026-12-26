@@ -1,4 +1,6 @@
+import "./fuentes.css";
 import "./style.css";
+import "./design.css";
 import { cargarEquiposExternos, loadTeams } from "./data";
 import type { AccionesVista, AppState, Vista } from "./state";
 import { crearEstadoInicial } from "./state";
@@ -125,6 +127,7 @@ function mostrarVista(): void {
   document.documentElement.lang = idiomaActual();
   document.getElementById("simular-cabecera")!.textContent = t("accion.simular");
 
+  contenedorVista.classList.remove("vista-inicio");
   contenedorVista.replaceChildren();
   switch (estado.vista) {
     case "inicio":
@@ -161,6 +164,7 @@ function mostrarVista(): void {
 
   // Traducción al inglés de todo lo pintado (si el idioma es inglés).
   traducirDOM(document.body);
+  actualizarBotonTema();
   // Escudos propios de public/escudos/ (si los hay); si no, queda el procedural.
   aplicarEscudosPropios(contenedorVista);
 
@@ -803,6 +807,52 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
     window.addEventListener("load", registrar, { once: true });
   }
 }
+
+// ===== Tema claro/oscuro (preferencia guardada) =====
+type Tema = "oscuro" | "claro";
+const CLAVE_TEMA = "laliga-simulator-tema";
+
+function temaInicial(): Tema {
+  try {
+    const guardado = window.localStorage.getItem(CLAVE_TEMA);
+    if (guardado === "claro" || guardado === "oscuro") {
+      return guardado;
+    }
+  } catch {
+    // Sin almacenamiento: tema oscuro.
+  }
+  return "oscuro";
+}
+
+function aplicarTema(tema: Tema): void {
+  document.documentElement.dataset.tema = tema;
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute("content", tema === "claro" ? "#f2f5ec" : "#07100c");
+  try {
+    window.localStorage.setItem(CLAVE_TEMA, tema);
+  } catch {
+    // La preferencia dura solo la sesión.
+  }
+  actualizarBotonTema();
+}
+
+function actualizarBotonTema(): void {
+  const boton = document.getElementById("tema-toggle");
+  if (!boton) {
+    return;
+  }
+  const claro = document.documentElement.dataset.tema === "claro";
+  const etiqueta = claro ? "Cambiar a tema oscuro" : "Cambiar a tema claro";
+  boton.setAttribute("aria-label", etiqueta);
+  boton.setAttribute("title", etiqueta);
+}
+
+aplicarTema(temaInicial());
+document.getElementById("tema-toggle")?.addEventListener("click", () => {
+  const actual = document.documentElement.dataset.tema === "claro" ? "claro" : "oscuro";
+  aplicarTema(actual === "claro" ? "oscuro" : "claro");
+});
 
 observarTraduccion();
 document.documentElement.lang = idiomaActual();

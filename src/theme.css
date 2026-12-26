@@ -1,34 +1,38 @@
 /*
- * Tema visual editorial. Cambia aquí la paleta y se aplica a toda la app.
- * --acento lo sobrescribe en tiempo de ejecución el color de tu equipo
- * (solo para la carta del club y los resaltados de equipo).
+ * Sistema de diseño (Fase 6): tokens únicos de color, tipografía,
+ * espaciado, radios y sombras. El tema claro se activa con
+ * <html data-tema="claro">. --acento lo sobrescribe el color del equipo.
  */
 :root {
-  --lima: #b6f24a;
-  --acento: #b6f24a;
-  --acento-suave: rgba(182, 242, 74, 0.16);
+  /* Colores base: noche de estadio (verde césped muy oscuro) */
+  --lima: #c6ff3d;
+  --acento: #c6ff3d;
+  --acento-suave: rgba(198, 255, 61, 0.14);
+  --sobre-lima: #07100c;
 
-  --fondo: #000000;
-  --fondo-2: #0a0a0a;
-  --superficie: #050505;
-  --superficie-2: #101010;
-  --degradado-fondo: #000000;
-  --borde: #262626;
-  --borde-claro: #3d3d3d;
-  --linea-fuerte: #ffffff;
-  --texto: #ffffff;
-  --texto-suave: #c9c9c9;
-  --texto-tenue: #8f8f8f;
+  --fondo: #07100c;
+  --fondo-2: #0a1611;
+  --superficie: #0d1c15;
+  --superficie-2: #12271d;
+  --superficie-3: #193427;
+  --degradado-fondo: #07100c;
+  --borde: #20362b;
+  --borde-claro: #33523f;
+  --linea-fuerte: #f3f7ee;
+  --texto: #f3f7ee;
+  --texto-suave: #c2d1c6;
+  --texto-tenue: #93a99b;
+  --velo: rgba(7, 16, 12, 0.86);
 
-  --verde: #b6f24a;
-  --amarillo: #f5c542;
-  --rojo: #ff4d4d;
-  --campo-claro: #177245;
-  --campo-oscuro: #0e502e;
-  --champions: #3b82f6;
-  --europa: #f5c542;
-  --conference: #b6f24a;
-  --descenso: #ff4d4d;
+  --verde: #c6ff3d;
+  --amarillo: #ffd166;
+  --rojo: #ff7b7b;
+  --campo-claro: #1b7a4b;
+  --campo-oscuro: #0f5633;
+  --champions: #6ea8ff;
+  --europa: #ffd166;
+  --conference: #c6ff3d;
+  --descenso: #ff7b7b;
 
   --carta-bronce-1: #7a4a28;
   --carta-bronce-2: #5d371d;
@@ -39,17 +43,55 @@
   --carta-especial-1: #20242e;
   --carta-especial-2: #10131a;
 
-  --radio-s: 2px;
-  --radio-m: 4px;
-  --radio-l: 4px;
-  --sombra: none;
-  --sombra-suave: none;
+  /* Radios, sombras y espaciado */
+  --radio-s: 8px;
+  --radio-m: 12px;
+  --radio-l: 18px;
+  --radio-xl: 24px;
+  --sombra: 0 18px 40px rgba(0, 0, 0, 0.42);
+  --sombra-suave: 0 6px 18px rgba(0, 0, 0, 0.22);
 
   --espacio-xs: 8px;
-  --espacio-s: 16px;
-  --espacio-m: 24px;
-  --espacio-l: 40px;
+  --espacio-s: 14px;
+  --espacio-m: 20px;
+  --espacio-l: 36px;
+  --espacio-xl: 56px;
 
-  --fuente: "Inter Tight", Archivo, ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
-  --fuente-titulos: "Inter Tight", Archivo, ui-sans-serif, system-ui, "Segoe UI", Arial, sans-serif;
+  /* Tipografía: Manrope para texto, Barlow Condensed para títulos y cifras */
+  --fuente: "Manrope", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  --fuente-titulos: "Barlow Condensed", "Manrope", ui-sans-serif, system-ui, "Segoe UI", Arial, sans-serif;
+  --fuente-numeros: "Barlow Condensed", "Manrope", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Tema claro: papel con tinta verde profunda. Contraste AA en texto. */
+[data-tema="claro"] {
+  --lima: #2f6a00;
+  --acento: #2f6a00;
+  --acento-suave: rgba(47, 106, 0, 0.12);
+  --sobre-lima: #ffffff;
+
+  --fondo: #f2f5ec;
+  --fondo-2: #e7eedd;
+  --superficie: #ffffff;
+  --superficie-2: #eef3e5;
+  --superficie-3: #e1ead5;
+  --degradado-fondo: #f2f5ec;
+  --borde: #c9d7c0;
+  --borde-claro: #9cb292;
+  --linea-fuerte: #0d1f17;
+  --texto: #0d1f17;
+  --texto-suave: #2f4539;
+  --texto-tenue: #52685c;
+  --velo: rgba(242, 245, 236, 0.9);
+
+  --verde: #2f6a00;
+  --amarillo: #8a5a00;
+  --rojo: #b3261e;
+  --champions: #1d4ed8;
+  --europa: #8a5a00;
+  --conference: #2f6a00;
+  --descenso: #b3261e;
+
+  --sombra: 0 18px 38px rgba(13, 31, 23, 0.14);
+  --sombra-suave: 0 4px 14px rgba(13, 31, 23, 0.08);
 }

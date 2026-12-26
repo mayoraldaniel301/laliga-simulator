@@ -27,20 +27,28 @@ export function pintarInicio(
   let seleccionadoId =
     equipos.find((e) => e.id === estado.equipoId)?.id ?? equipos[0].id;
 
+  contenedor.classList.add("vista-inicio");
+
+  const hero = document.createElement("section");
+  hero.className = "inicio-hero";
+  const kicker = document.createElement("p");
+  kicker.className = "inicio-kicker";
+  kicker.textContent = "Simulador de LaLiga · Temporada 2026/27";
+
   const titulo = document.createElement("h2");
   titulo.tabIndex = -1;
   titulo.textContent = "Elige tu equipo";
-  contenedor.append(titulo);
-
-  const paso = document.createElement("p");
-  paso.className = "paso";
-  paso.textContent = "Paso 1 · Elige tu club";
-  contenedor.append(paso);
 
   const parrafo = document.createElement("p");
   parrafo.className = "subtitulo";
   parrafo.textContent = "Serás el presidente y el entrenador. Elige un club para empezar.";
-  contenedor.append(parrafo);
+
+  const paso = document.createElement("p");
+  paso.className = "paso";
+  paso.textContent = "Paso 1 · Elige tu club";
+
+  hero.append(kicker, titulo, parrafo, paso);
+  contenedor.append(hero);
 
   if (estado.mensaje) {
     const aviso = document.createElement("p");

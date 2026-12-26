@@ -1,0 +1,1154 @@
+/*
+ * Fase 6: capa de diseño sobre los estilos base. Se carga después de
+ * style.css y usa los tokens de theme.css. Tema claro con
+ * html[data-tema="claro"].
+ */
+
+/* ===== Tipografía y base ===== */
+body {
+  background:
+    radial-gradient(1100px 520px at 85% -10%, color-mix(in srgb, var(--lima) 12%, transparent), transparent 70%),
+    radial-gradient(900px 480px at -10% 15%, color-mix(in srgb, #1f8a5b 12%, transparent), transparent 70%),
+    var(--fondo);
+  background-attachment: fixed;
+  font-family: var(--fuente);
+  font-weight: 400;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--fuente-titulos);
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: clamp(2rem, 5.5vw, 3rem);
+  font-weight: 900;
+  line-height: 0.98;
+  letter-spacing: 0.005em;
+  margin: 14px 0 6px;
+}
+
+h3 {
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.cifra-grande,
+.club-nivel,
+.club-stat strong,
+.fin-stat strong,
+.fin-posicion strong,
+.ficha-valoracion,
+.carta-valoracion,
+.equipo-numero,
+.carta-jugador strong,
+.directo-marcador,
+.marcador-grande,
+.directo-reloj,
+.tabla-barra-num,
+.ficha-carta strong,
+.carta-mini strong {
+  font-family: var(--fuente-numeros);
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.subtitulo {
+  color: var(--texto-suave);
+  max-width: 68ch;
+  margin-top: 4px;
+}
+
+.paso {
+  color: var(--lima);
+  font-family: var(--fuente);
+  font-weight: 700;
+  font-size: 0.82rem;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+/* ===== Cabecera ===== */
+.app-header {
+  background: var(--velo);
+  backdrop-filter: blur(14px) saturate(1.15);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  border-bottom: 1px solid var(--borde);
+}
+
+.cabecera-inner {
+  gap: 14px;
+  padding: 10px 14px;
+}
+
+.cabecera-marca {
+  gap: 12px;
+}
+
+.cabecera-escudo,
+.cabecera-escudo .escudo {
+  width: 42px;
+  height: 42px;
+}
+
+.app-header h1 {
+  font-family: var(--fuente-titulos);
+  font-size: 1.55rem;
+  font-weight: 900;
+  letter-spacing: 0.045em;
+  line-height: 1;
+}
+
+.logo-sim {
+  color: var(--lima);
+}
+
+.cabecera-equipo {
+  font-family: var(--fuente);
+  font-weight: 600;
+  font-size: 0.74rem;
+  color: var(--texto-tenue);
+  margin-top: 2px;
+}
+
+.cabecera-sub {
+  padding: 0 16px 8px;
+  gap: 12px;
+}
+
+.jornada-texto {
+  font-family: var(--fuente);
+  font-weight: 700;
+  font-size: 0.78rem;
+  color: var(--texto-suave);
+}
+
+.chip-nivel {
+  border: 1px solid var(--borde-claro);
+  color: var(--lima);
+  background: var(--acento-suave);
+  font-family: var(--fuente);
+  font-weight: 700;
+}
+
+.progreso-temporada {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--superficie-3);
+}
+
+.progreso-temporada span {
+  background: linear-gradient(90deg, var(--lima), color-mix(in srgb, var(--lima) 55%, #ffffff));
+  border-radius: 999px;
+}
+
+.boton-lima,
+.boton-principal {
+  background: var(--lima);
+  color: var(--sobre-lima);
+  border: 1px solid var(--lima);
+  border-radius: 999px;
+  font-family: var(--fuente);
+  font-weight: 800;
+  letter-spacing: 0.005em;
+  min-height: 44px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--lima) 24%, transparent);
+}
+
+.boton-lima:hover:not(:disabled),
+.boton-principal:hover:not(:disabled) {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+}
+
+.boton-cabecera {
+  min-height: 42px;
+  padding: 8px 16px;
+}
+
+.boton-secundario {
+  min-height: 44px;
+  border: 1px solid var(--borde-claro);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--superficie-2) 70%, transparent);
+  color: var(--texto);
+  font-family: var(--fuente);
+  font-weight: 700;
+  padding: 9px 16px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.boton-secundario:hover:not(:disabled) {
+  border-color: var(--lima);
+  background: var(--superficie-2);
+}
+
+.boton-peligro {
+  border-radius: 999px;
+  min-height: 44px;
+}
+
+/* Interruptor de tema */
+.tema-toggle {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 12px;
+  border: 1px solid var(--borde);
+  background: var(--superficie);
+  color: var(--texto);
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.tema-toggle:hover {
+  border-color: var(--lima);
+  transform: translateY(-1px);
+}
+
+.tema-toggle svg {
+  width: 20px;
+  height: 20px;
+}
+
+.tema-toggle .icono-sol {
+  display: none;
+}
+
+[data-tema="claro"] .tema-toggle .icono-sol {
+  display: block;
+}
+
+[data-tema="claro"] .tema-toggle .icono-luna {
+  display: none;
+}
+
+/* ===== Navegación ===== */
+.nav {
+  background: var(--velo);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-top: 1px solid var(--borde);
+}
+
+.nav-button {
+  min-height: 60px;
+  min-width: 44px;
+  gap: 3px;
+  font-family: var(--fuente);
+  font-weight: 700;
+  font-size: 0.68rem;
+  color: var(--texto-tenue);
+  transition: color 0.15s ease;
+}
+
+.nav-button.activa {
+  color: var(--texto);
+  box-shadow: inset 0 -3px 0 var(--lima);
+  background: color-mix(in srgb, var(--lima) 8%, transparent);
+}
+
+.nav-button svg {
+  width: 21px;
+  height: 21px;
+}
+
+/* ===== Tarjetas y estructura ===== */
+.vista-shell {
+  padding: 0 16px;
+}
+
+.migas {
+  font-family: var(--fuente);
+  font-weight: 600;
+  font-size: 0.72rem;
+  color: var(--texto-tenue);
+  padding-top: 14px;
+}
+
+.tarjeta {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-l);
+  padding: 20px;
+  margin: 16px 0;
+  box-shadow: var(--sombra-suave);
+}
+
+.tarjeta h3,
+.tarjeta h4 {
+  margin-top: 0;
+}
+
+.tarjetas-grid {
+  gap: 14px;
+  border-top: none;
+  border-left: none;
+}
+
+.tarjetas-grid .tarjeta {
+  margin: 0;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-l);
+}
+
+.tarjetas-grid .tarjeta + .tarjeta {
+  border-left: 1px solid var(--borde);
+}
+
+.estado-vacio {
+  color: var(--texto-suave);
+  background: var(--superficie-2);
+  border: 1px dashed var(--borde-claro);
+  border-radius: var(--radio-m);
+  padding: 18px;
+}
+
+.mensaje {
+  border-radius: var(--radio-m);
+}
+
+/* ===== Inicio: identidad ===== */
+.vista-inicio {
+  padding-top: 8px;
+}
+
+.inicio-hero {
+  position: relative;
+  overflow: hidden;
+  margin: 14px 0 22px;
+  padding: 28px 22px 26px;
+  border-radius: var(--radio-xl);
+  border: 1px solid var(--borde);
+  background:
+    radial-gradient(520px 260px at 88% 0%, color-mix(in srgb, var(--lima) 26%, transparent), transparent 70%),
+    linear-gradient(160deg, var(--superficie-2), var(--superficie));
+  box-shadow: var(--sombra);
+}
+
+.inicio-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, transparent 49.6%, color-mix(in srgb, var(--texto) 9%, transparent) 49.6% 50.4%, transparent 50.4%),
+    radial-gradient(circle at 50% 120%, transparent 0 34%, color-mix(in srgb, var(--texto) 9%, transparent) 34.2% 35%, transparent 35.2%);
+}
+
+.inicio-hero > * {
+  position: relative;
+}
+
+.inicio-kicker {
+  margin: 0 0 8px;
+  font-family: var(--fuente);
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: var(--lima);
+}
+
+.inicio-hero h2 {
+  font-size: clamp(2.6rem, 10vw, 4.4rem);
+  line-height: 0.9;
+  margin: 0 0 10px;
+}
+
+.inicio-hero .subtitulo {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.inicio-hero .paso {
+  margin: 14px 0 0;
+  color: var(--texto-tenue);
+}
+
+/* ===== Selector de equipo y listas ===== */
+.equipo-list {
+  gap: 10px;
+}
+
+.equipo-row {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-m);
+  padding: 12px 14px;
+  min-height: 64px;
+  transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
+}
+
+.equipo-row:hover {
+  border-color: var(--borde-claro);
+  background: var(--superficie-2);
+  transform: translateY(-1px);
+}
+
+.equipo-row.elegido {
+  border-color: var(--lima);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--lima) 35%, transparent);
+  background: color-mix(in srgb, var(--lima) 7%, var(--superficie));
+}
+
+.equipo-numero {
+  color: var(--texto-tenue);
+  font-size: 1.1rem;
+}
+
+.partida-guardada {
+  background: var(--superficie);
+  border: 1px solid var(--lima);
+  border-radius: var(--radio-l);
+  padding: 18px;
+  margin: 16px 0;
+}
+
+/* ===== Panel ===== */
+.panel-grid {
+  gap: 16px;
+}
+
+.panel-grid > * {
+  min-width: 0;
+}
+
+.club-hero {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: var(--radio-xl);
+  padding: 24px 20px;
+  box-shadow: var(--sombra);
+}
+
+.club-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 86% 12%, color-mix(in srgb, currentColor 22%, transparent), transparent 46%),
+    repeating-linear-gradient(115deg, transparent 0 26px, color-mix(in srgb, currentColor 5%, transparent) 26px 52px);
+}
+
+.club-hero > * {
+  position: relative;
+  z-index: 1;
+}
+
+.club-hero h2 {
+  font-size: clamp(2.2rem, 6vw, 3.4rem);
+  line-height: 0.95;
+  margin: 8px 0 6px;
+}
+
+.club-nivel-etiqueta {
+  font-family: var(--fuente);
+  font-weight: 700;
+  font-size: 0.76rem;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  opacity: 0.82;
+}
+
+.club-nivel {
+  font-size: clamp(4.2rem, 16vw, 6.4rem);
+}
+
+.club-stats {
+  border-top: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+  border-left: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+  border-radius: var(--radio-m);
+  overflow: hidden;
+  margin-top: 16px;
+}
+
+.club-stat span {
+  font-family: var(--fuente);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  font-size: 0.72rem;
+  opacity: 0.85;
+}
+
+.club-stat strong {
+  font-size: 2.2rem;
+}
+
+.club-kv-fila span {
+  color: inherit;
+  opacity: 0.85;
+  font-weight: 600;
+}
+
+.seccion-panel {
+  margin-top: 30px;
+  border-top: 1px solid var(--borde);
+  padding-top: 18px;
+}
+
+.seccion-panel h3 {
+  margin: 0 0 10px;
+  font-size: 1.45rem;
+}
+
+.seccion-panel > h3 {
+  position: relative;
+  padding-left: 14px;
+}
+
+.seccion-panel > h3::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.22em;
+  bottom: 0.18em;
+  width: 4px;
+  border-radius: 4px;
+  background: var(--lima);
+}
+
+.proximo-titulo {
+  font-family: var(--fuente-titulos);
+  font-weight: 700;
+  font-size: 1.35rem;
+}
+
+.versus {
+  font-family: var(--fuente-numeros);
+  font-weight: 900;
+  font-size: 1.6rem;
+  color: var(--lima);
+}
+
+.mini-tabla h3 {
+  font-size: 1.1rem;
+}
+
+.mini-row {
+  border-bottom: 1px solid var(--borde);
+  padding: 8px 0;
+}
+
+.mini-row .mini-nombre {
+  font-weight: 600;
+}
+
+.mini-row .mini-puntos {
+  font-family: var(--fuente-numeros);
+  font-weight: 900;
+  font-size: 1.05rem;
+}
+
+.mini-row.zona-champions { box-shadow: inset 3px 0 0 var(--champions); }
+.mini-row.zona-europaLeague { box-shadow: inset 3px 0 0 var(--europa); }
+.mini-row.zona-conferenceLeague { box-shadow: inset 3px 0 0 var(--conference); }
+.mini-row.zona-descenso { box-shadow: inset 3px 0 0 var(--descenso); }
+
+.ultimos-resultados li,
+.resultado {
+  border-radius: var(--radio-s);
+}
+
+.resultado {
+  font-family: var(--fuente-numeros);
+  font-weight: 900;
+  font-size: 1rem;
+}
+
+.decision,
+.decision-ofertas {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-left: 3px solid var(--lima);
+  border-radius: var(--radio-l);
+  padding: 18px;
+  margin: 14px 0;
+  box-shadow: var(--sombra-suave);
+}
+
+.decision h3,
+.decision-ofertas h3 {
+  font-size: 1.3rem;
+  margin: 0 0 4px;
+}
+
+.opcion {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin: 8px 0;
+  padding: 12px 14px;
+  min-height: 44px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-m);
+  background: var(--superficie-2);
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.opcion:hover {
+  border-color: var(--lima);
+}
+
+.opcion strong {
+  display: block;
+  font-family: var(--fuente);
+  font-weight: 800;
+}
+
+.opcion span {
+  display: block;
+  color: var(--texto-suave);
+  font-size: 0.86rem;
+}
+
+.lista-noticias li {
+  border-bottom: 1px solid var(--borde);
+  padding: 10px 0;
+}
+
+/* ===== Clasificación ===== */
+.leyenda {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.leyenda-item {
+  font-family: var(--fuente);
+  font-weight: 700;
+  font-size: 0.74rem;
+  border-radius: 999px;
+  padding: 4px 10px;
+  background: var(--superficie-2);
+  border: 1px solid var(--borde);
+}
+
+.tabla-container {
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-l);
+  background: var(--superficie);
+  overflow-x: auto;
+  max-width: 100%;
+  box-shadow: var(--sombra-suave);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--fuente);
+}
+
+table th {
+  font-family: var(--fuente);
+  font-weight: 700;
+  font-size: 0.72rem;
+  color: var(--texto-tenue);
+  background: var(--superficie-2);
+  border-bottom: 1px solid var(--borde);
+  padding: 10px 8px;
+  text-transform: none;
+}
+
+table td {
+  padding: 9px 8px;
+  border-bottom: 1px solid var(--borde);
+  font-variant-numeric: tabular-nums;
+}
+
+table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+table tbody tr.zona-champions { box-shadow: inset 3px 0 0 var(--champions); }
+table tbody tr.zona-europaLeague { box-shadow: inset 3px 0 0 var(--europa); }
+table tbody tr.zona-conferenceLeague { box-shadow: inset 3px 0 0 var(--conference); }
+table tbody tr.zona-descenso { box-shadow: inset 3px 0 0 var(--descenso); }
+
+table tbody tr.mi-equipo {
+  background: color-mix(in srgb, var(--acento) 12%, transparent);
+}
+
+table tbody tr.mi-equipo td {
+  font-weight: 700;
+}
+
+.celda-equipo {
+  text-align: left;
+}
+
+.celda-equipo span {
+  font-weight: 700;
+}
+
+.flecha-posicion {
+  display: inline-block;
+  width: 1em;
+  margin-left: 2px;
+  font-size: 0.72rem;
+  line-height: 1;
+  vertical-align: 1px;
+}
+
+.flecha-subida { color: var(--verde); }
+.flecha-bajada { color: var(--rojo); }
+.flecha-igual { color: var(--texto-tenue); }
+
+/* ===== Botones, inputs y mercado ===== */
+input,
+select,
+textarea {
+  min-height: 44px;
+  border-radius: var(--radio-s);
+  border: 1px solid var(--borde-claro);
+  background: var(--superficie);
+  color: var(--texto);
+  font-family: var(--fuente);
+  padding: 9px 12px;
+}
+
+input::placeholder {
+  color: var(--texto-tenue);
+}
+
+.chip {
+  min-height: 44px;
+  border-radius: 999px;
+  border: 1px solid var(--borde);
+  background: var(--superficie);
+  color: var(--texto-suave);
+  font-family: var(--fuente);
+  font-weight: 700;
+  padding: 8px 14px;
+}
+
+.chip.activo {
+  background: var(--lima);
+  color: var(--sobre-lima);
+  border-color: var(--lima);
+}
+
+.filtros-mercado {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-l);
+  padding: 14px;
+}
+
+.mercado-item {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-m);
+  padding: 10px 12px;
+  transition: border-color 0.15s ease;
+}
+
+.mercado-item:hover {
+  border-color: var(--borde-claro);
+}
+
+.mercado-jugador {
+  min-height: 44px;
+}
+
+.mercado-precio strong {
+  font-family: var(--fuente-numeros);
+  font-weight: 900;
+  font-size: 1.25rem;
+}
+
+.boton-fichar {
+  min-height: 44px;
+  padding: 8px 16px;
+}
+
+.carta-mini {
+  border-radius: 10px;
+}
+
+.carta-mini strong {
+  font-family: var(--fuente-numeros);
+  font-weight: 900;
+}
+
+.carta-jugador {
+  border-radius: var(--radio-m);
+}
+
+.carta-valoracion {
+  font-size: 1.35rem;
+}
+
+.carta-nombre {
+  font-family: var(--fuente);
+  font-weight: 700;
+}
+
+.ficha-carta {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-l);
+  padding: 22px;
+  box-shadow: var(--sombra-suave);
+}
+
+.ficha-carta h2 {
+  font-size: clamp(2rem, 8vw, 3rem);
+}
+
+.ficha-valoracion {
+  font-size: clamp(3.6rem, 14vw, 5.4rem);
+  line-height: 0.9;
+  color: var(--lima);
+}
+
+.ficha-posicion {
+  font-family: var(--fuente);
+  font-weight: 800;
+  color: var(--texto-suave);
+}
+
+/* ===== Plantilla y campo ===== */
+.campo-wrap {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-l);
+  padding: 14px;
+}
+
+.campo {
+  border-radius: var(--radio-m);
+}
+
+.plantilla-tabla {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-l);
+  padding: 14px;
+  overflow-x: auto;
+}
+
+.plantilla-head {
+  color: var(--texto-tenue);
+  font-family: var(--fuente);
+  font-weight: 700;
+  font-size: 0.74rem;
+}
+
+.plantilla-row {
+  border-bottom: 1px solid var(--borde);
+}
+
+.plantilla-row:last-child {
+  border-bottom: none;
+}
+
+.plantilla-nombre,
+.jugador-fila {
+  min-height: 44px;
+}
+
+.etiqueta-titular,
+.etiqueta-suplente,
+.etiqueta-lesionado {
+  border-radius: 999px;
+  font-family: var(--fuente);
+  font-weight: 700;
+  padding: 2px 9px;
+}
+
+.tabla-barra-pista {
+  background: var(--superficie-3);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.tabla-barra-pista span {
+  background: linear-gradient(90deg, var(--lima), color-mix(in srgb, var(--lima) 60%, #ffffff));
+  border-radius: 999px;
+}
+
+/* ===== Partido en directo ===== */
+.vs-split {
+  border-radius: var(--radio-l);
+  overflow: hidden;
+}
+
+.vs-centro {
+  font-family: var(--fuente-numeros);
+  font-weight: 900;
+}
+
+.vs-lado span {
+  font-family: var(--fuente-titulos);
+  font-weight: 700;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.directo-marcador {
+  font-size: clamp(3.4rem, 13vw, 5.6rem);
+  line-height: 0.92;
+}
+
+.directo-reloj {
+  color: var(--lima);
+}
+
+.directo-evento {
+  border-left: 2px solid var(--borde);
+}
+
+.directo-evento-icono {
+  border-radius: 999px;
+}
+
+/* ===== Fin de temporada ===== */
+.fin-posicion strong {
+  font-size: clamp(4rem, 16vw, 6.4rem);
+  line-height: 0.85;
+  color: var(--lima);
+}
+
+.fin-zona,
+.fin-goleador,
+.fin-premios,
+.fin-supercopa,
+.fin-segunda {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-l);
+  padding: 18px 20px;
+  margin: 14px 0;
+  box-shadow: var(--sombra-suave);
+}
+
+.fin-zona h3,
+.fin-goleador h3,
+.fin-premios h3,
+.fin-supercopa h3,
+.fin-segunda h3 {
+  margin-top: 0;
+}
+
+.fin-zona-lista li {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--borde);
+}
+
+.fin-zona-lista li:last-child {
+  border-bottom: none;
+}
+
+/* ===== Calendario, historial, Más ===== */
+.jornada-calendario,
+.fixture-list li,
+.historial-entrada,
+.mas-seccion {
+  border-radius: var(--radio-m);
+}
+
+a {
+  color: var(--lima);
+}
+
+a:hover {
+  color: var(--texto);
+}
+
+/* ===== Tema claro: ajustes de componentes con color fijo ===== */
+[data-tema="claro"] body {
+  background:
+    radial-gradient(1000px 480px at 88% -10%, rgba(47, 106, 0, 0.1), transparent 70%),
+    radial-gradient(800px 420px at -10% 12%, rgba(31, 138, 91, 0.08), transparent 70%),
+    var(--fondo);
+}
+
+[data-tema="claro"] .app-header,
+[data-tema="claro"] .nav {
+  background: var(--velo);
+}
+
+[data-tema="claro"] .escudo {
+  border-color: rgba(13, 31, 23, 0.22);
+  text-shadow: none;
+}
+
+[data-tema="claro"] .boton-principal,
+[data-tema="claro"] .boton-lima {
+  color: #ffffff;
+}
+
+[data-tema="claro"] .boton-principal:disabled,
+[data-tema="claro"] .boton-lima:disabled {
+  color: #ffffff;
+}
+
+[data-tema="claro"] .tarjeta,
+[data-tema="claro"] .equipo-row,
+[data-tema="claro"] .mercado-item,
+[data-tema="claro"] .plantilla-tabla,
+[data-tema="claro"] .campo-wrap,
+[data-tema="claro"] .ficha-carta,
+[data-tema="claro"] .fin-zona,
+[data-tema="claro"] .fin-goleador,
+[data-tema="claro"] .fin-premios,
+[data-tema="claro"] .fin-supercopa,
+[data-tema="claro"] .fin-segunda,
+[data-tema="claro"] .decision,
+[data-tema="claro"] .decision-ofertas,
+[data-tema="claro"] .filtros-mercado,
+[data-tema="claro"] .partida-guardada,
+[data-tema="claro"] .tabla-container {
+  background: var(--superficie);
+  color: var(--texto);
+}
+
+[data-tema="claro"] .directo-marcador,
+[data-tema="claro"] .club-hero,
+[data-tema="claro"] .vs-split {
+  text-shadow: none;
+}
+
+/* ===== Móvil primero y sin desbordes ===== */
+@media (max-width: 759px) {
+  .cabecera-inner {
+    gap: 8px;
+    padding: 8px 12px;
+  }
+
+  .cabecera-marca {
+    gap: 8px;
+    flex: 1 1 auto;
+  }
+
+  .cabecera-titulos {
+    min-width: 0;
+  }
+
+  .app-header h1 {
+    font-size: 1.3rem;
+  }
+
+  .boton-cabecera {
+    padding: 8px 12px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+
+  .tarjeta {
+    padding: 16px;
+    border-radius: var(--radio-m);
+  }
+
+  .inicio-hero {
+    padding: 22px 16px;
+    border-radius: var(--radio-l);
+  }
+
+  .vista-shell {
+    padding: 0 12px;
+  }
+
+  .club-hero {
+    padding: 18px 14px;
+    border-radius: var(--radio-l);
+  }
+
+  .club-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  table th,
+  table td {
+    padding: 8px 6px;
+    font-size: 0.84rem;
+  }
+
+  .fin-zona,
+  .fin-goleador,
+  .fin-premios,
+  .fin-supercopa,
+  .fin-segunda {
+    padding: 14px;
+  }
+}
+
+@media (min-width: 760px) {
+  .app-header h1 {
+    font-size: 1.7rem;
+  }
+
+  .nav {
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    gap: 4px;
+  }
+
+  .nav-button {
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 0.9rem;
+  }
+
+  .nav-button.activa {
+    box-shadow: none;
+    background: var(--superficie-2);
+    border: 1px solid var(--borde);
+  }
+
+  .vista-shell {
+    padding: 0 24px;
+  }
+
+  .inicio-hero {
+    padding: 44px 40px 40px;
+  }
+
+  .tarjeta {
+    padding: 24px;
+  }
+}
+
+@media (min-width: 1100px) {
+  .vista-shell {
+    padding: 0 32px;
+  }
+}
+
+/* ===== Movimiento reducido ===== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Ajustes del bloque A: rejilla de equipos a dos columnas en pantallas anchas */
+@media (min-width: 1000px) {
+  .vista-inicio .equipo-list {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.cabecera-escudo .escudo {
+  font-size: 0.62rem;
+  overflow: hidden;
+}

@@ -88,6 +88,9 @@ const ES_EN: Record<string, string> = {
   "Temporada terminada": "Season finished",
   // Inicio
   "Elige tu equipo": "Choose your team",
+  "Simulador de LaLiga · Temporada 2026/27": "LaLiga simulator · 2026/27 season",
+  "Cambiar a tema claro": "Switch to light theme",
+  "Cambiar a tema oscuro": "Switch to dark theme",
   "Paso 1 · Elige tu club": "Step 1 · Choose your club",
   "Serás el presidente y el entrenador. Elige un club para empezar.":
     "You are the chairman and the manager. Choose a club to start.",
