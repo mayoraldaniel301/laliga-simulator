@@ -42,24 +42,7 @@ import {
   t,
   traducirDOM,
 } from "./i18n";
-// Generado por `npm run build:wasm` (wasm-pack) en engine/pkg/.
-import {
-  accept_offer,
-  buy_player,
-  buy_release_clause,
-  get_standings,
-  refresh_window,
-  reject_offer,
-  init_cantera,
-  loan_player,
-  promote_youth,
-  renew_contract,
-  resolve_decision,
-  sell_player,
-  send_scout,
-  set_tactics,
-  sign_scout,
-} from "../engine/pkg/engine.js";
+import { cargarMotor, motorListo } from "./motor";
 
 const COLOR_ACENTO_POR_DEFECTO = "#3b82f6";
 const TOTAL_JORNADAS = 38;
@@ -214,7 +197,7 @@ function animarCifras(raiz: HTMLElement): void {
 
 function conCantera(season: Season): Season {
   try {
-    return JSON.parse(init_cantera(JSON.stringify(season))) as Season;
+    return JSON.parse(motorListo().init_cantera(JSON.stringify(season))) as Season;
   } catch {
     return season;
   }
@@ -228,7 +211,7 @@ function conIdioma(season: Season): Season {
 function refrescarVentana(season: Season): Season {
   try {
     return conIdioma(
-      JSON.parse(refresh_window(JSON.stringify(season))) as Season,
+      JSON.parse(motorListo().refresh_window(JSON.stringify(season))) as Season,
     );
   } catch {
     return season;
@@ -256,7 +239,7 @@ function registrarRetoSiTermino(): void {
   }
   try {
     const tabla = JSON.parse(
-      get_standings(JSON.stringify(estado.season)),
+      motorListo().get_standings(JSON.stringify(estado.season)),
     ) as Array<{ equipoId: string; posicion: number; puntos: number }>;
     const fila = tabla.find((f) => f.equipoId === estado.equipoId);
     const equipo = estado.season.equipos.find((e) => e.id === estado.equipoId);
@@ -286,6 +269,7 @@ async function ejecutarSimulacion(
   mostrarVista();
   try {
     const { season, ms } = await tarea();
+    await cargarMotor();
     estado.season = refrescarVentana(JSON.parse(season) as Season);
     estado.ultimaSimulacionMs = Math.round(ms);
     guardarPartida(estado.equipoId, estado.season, idiomaActual());
@@ -313,10 +297,10 @@ const acciones: AccionesVista = {
       estado.mensaje = null;
       mostrarVista();
       try {
-        const { season } = await crearTemporada(
-          JSON.stringify(equipos),
-          seed,
-        );
+        const [, { season }] = await Promise.all([
+          cargarMotor(),
+          crearTemporada(JSON.stringify(equipos), seed) as Promise<{ season: string; ms: number }>,
+        ]);
         estado.equipoId = equipoId;
         estado.season = JSON.parse(season) as Season;
         estado.season.equipoUsuarioId = equipoId;
@@ -412,7 +396,7 @@ const acciones: AccionesVista = {
       return;
     }
     const resultado = JSON.parse(
-      buy_player(JSON.stringify(estado.season), jugadorId),
+      motorListo().buy_player(JSON.stringify(estado.season), jugadorId),
     ) as TransferResult;
     if (resultado.ok && resultado.season) {
       estado.season = resultado.season;
@@ -448,7 +432,7 @@ const acciones: AccionesVista = {
       return;
     }
     const resultado = JSON.parse(
-      buy_release_clause(JSON.stringify(estado.season), jugadorId),
+      motorListo().buy_release_clause(JSON.stringify(estado.season), jugadorId),
     ) as TransferResult;
     if (resultado.ok && resultado.season) {
       estado.season = resultado.season;
@@ -471,7 +455,7 @@ const acciones: AccionesVista = {
     }
     const oferta = estado.season.ofertas?.find((o) => o.id === ofertaId);
     const resultado = JSON.parse(
-      accept_offer(JSON.stringify(estado.season), ofertaId),
+      motorListo().accept_offer(JSON.stringify(estado.season), ofertaId),
     ) as TransferResult;
     if (resultado.ok && resultado.season) {
       estado.season = resultado.season;
@@ -492,7 +476,7 @@ const acciones: AccionesVista = {
       return;
     }
     const resultado = JSON.parse(
-      reject_offer(JSON.stringify(estado.season), ofertaId),
+      motorListo().reject_offer(JSON.stringify(estado.season), ofertaId),
     ) as TransferResult;
     if (resultado.ok && resultado.season) {
       estado.season = resultado.season;
@@ -512,7 +496,7 @@ const acciones: AccionesVista = {
         .find((e) => e.id === estado.equipoId)
         ?.jugadores.find((j) => j.id === jugadorId)?.nombre ?? "ese jugador";
     const resultado = JSON.parse(
-      sell_player(JSON.stringify(estado.season), jugadorId),
+      motorListo().sell_player(JSON.stringify(estado.season), jugadorId),
     ) as TransferResult;
     estado.ventaPendienteId = null;
     if (resultado.ok && resultado.season) {
@@ -543,21 +527,39 @@ const acciones: AccionesVista = {
       mostrarVista();
       return;
     }
-    estado.equipoId = datos.equipoId;
-    estado.season = datos.season;
-    if (!estado.season.equipoUsuarioId) {
-      estado.season.equipoUsuarioId = datos.equipoId;
+    if (estado.ocupado) {
+      return;
     }
-    cambiarIdioma(datos.idioma);
-    estado.season = refrescarVentana(conCantera(estado.season));
-    estado.jugadorId = null;
-    estado.jugadorMercadoId = null;
-    estado.ventaPendienteId = null;
-    estado.paginaMercado = 0;
-    estado.mensaje = null;
-    estado.vista =
-      estado.season.jornadaActual > TOTAL_JORNADAS ? "fin-temporada" : "panel";
+    estado.ocupado = true;
     mostrarVista();
+    void (async () => {
+      try {
+        await cargarMotor();
+        estado.equipoId = datos.equipoId;
+        estado.season = datos.season;
+        if (!estado.season.equipoUsuarioId) {
+          estado.season.equipoUsuarioId = datos.equipoId;
+        }
+        cambiarIdioma(datos.idioma);
+        estado.season = refrescarVentana(conCantera(estado.season));
+        estado.jugadorId = null;
+        estado.jugadorMercadoId = null;
+        estado.ventaPendienteId = null;
+        estado.paginaMercado = 0;
+        estado.mensaje = null;
+        estado.vista =
+          estado.season.jornadaActual > TOTAL_JORNADAS ? "fin-temporada" : "panel";
+      } catch (error) {
+        avisar(
+          error instanceof Error
+            ? `No se pudo cargar la partida: ${error.message}`
+            : "No se pudo cargar la partida.",
+        );
+      } finally {
+        estado.ocupado = false;
+        mostrarVista();
+      }
+    })();
   },
   nuevaPartida: () => {
     borrarPartida();
@@ -610,6 +612,7 @@ const acciones: AccionesVista = {
         const texto = await archivo.text();
         const datos = importarPartida(texto);
         estado.equipoId = datos.equipoId;
+        await cargarMotor();
         cambiarIdioma(datos.idioma);
         estado.season = refrescarVentana(conCantera(datos.season));
         estado.jugadorId = null;
@@ -644,6 +647,7 @@ const acciones: AccionesVista = {
         siguienteTemporada(JSON.stringify(estado.season)),
       );
       if (estado.season) {
+        await cargarMotor();
         estado.season = refrescarVentana(conCantera(estado.season));
       }
       estado.jugadorId = null;
@@ -659,7 +663,7 @@ const acciones: AccionesVista = {
       return;
     }
     estado.season = JSON.parse(
-      set_tactics(JSON.stringify(estado.season), formacion, estilo),
+      motorListo().set_tactics(JSON.stringify(estado.season), formacion, estilo),
     ) as Season;
     guardarPartida(estado.equipoId, estado.season, idiomaActual());
     avisar(`Táctica actualizada: ${formacion} · ${estilo}.`);
@@ -670,7 +674,7 @@ const acciones: AccionesVista = {
       return;
     }
     estado.season = JSON.parse(
-      resolve_decision(JSON.stringify(estado.season), opcionId),
+      motorListo().resolve_decision(JSON.stringify(estado.season), opcionId),
     ) as Season;
     guardarPartida(estado.equipoId, estado.season, idiomaActual());
     avisar("Decisión tomada. Mira la consecuencia en Noticias.");
@@ -681,7 +685,7 @@ const acciones: AccionesVista = {
       return;
     }
     const resultado = JSON.parse(
-      promote_youth(JSON.stringify(estado.season), youthId),
+      motorListo().promote_youth(JSON.stringify(estado.season), youthId),
     ) as ResultadoAcademia;
     if (resultado.ok && resultado.season) {
       estado.season = resultado.season;
@@ -701,7 +705,7 @@ const acciones: AccionesVista = {
         .find((e) => e.id === estado.equipoId)
         ?.jugadores.find((j) => j.id === jugadorId)?.nombre ?? "ese jugador";
     const resultado = JSON.parse(
-      loan_player(JSON.stringify(estado.season), jugadorId),
+      motorListo().loan_player(JSON.stringify(estado.season), jugadorId),
     ) as ResultadoAcademia;
     if (resultado.ok && resultado.season) {
       estado.season = resultado.season;
@@ -720,7 +724,7 @@ const acciones: AccionesVista = {
       return;
     }
     const resultado = JSON.parse(
-      send_scout(JSON.stringify(estado.season), posicion, edadMaxima, potencialMinimo),
+      motorListo().send_scout(JSON.stringify(estado.season), posicion, edadMaxima, potencialMinimo),
     ) as ResultadoAcademia;
     if (resultado.ok && resultado.season) {
       estado.season = resultado.season;
@@ -739,7 +743,7 @@ const acciones: AccionesVista = {
       return;
     }
     const resultado = JSON.parse(
-      sign_scout(JSON.stringify(estado.season), informeId, candidatoId),
+      motorListo().sign_scout(JSON.stringify(estado.season), informeId, candidatoId),
     ) as ResultadoAcademia;
     if (resultado.ok && resultado.season) {
       estado.season = resultado.season;
@@ -757,7 +761,7 @@ const acciones: AccionesVista = {
       return;
     }
     const resultado = JSON.parse(
-      renew_contract(JSON.stringify(estado.season), jugadorId, salario, anos),
+      motorListo().renew_contract(JSON.stringify(estado.season), jugadorId, salario, anos),
     ) as ResultadoRenovacion;
     if (resultado.ok && resultado.season) {
       estado.season = resultado.season;
@@ -782,10 +786,10 @@ const acciones: AccionesVista = {
       estado.ocupado = true;
       mostrarVista();
       try {
-        const { season } = await crearTemporada(
-          JSON.stringify(equipos),
-          seed,
-        );
+        const [, { season }] = await Promise.all([
+          cargarMotor(),
+          crearTemporada(JSON.stringify(equipos), seed) as Promise<{ season: string; ms: number }>,
+        ]);
         estado.equipoId = equipoId;
         estado.season = JSON.parse(season) as Season;
         estado.season.equipoUsuarioId = equipoId;

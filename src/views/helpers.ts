@@ -10,15 +10,7 @@ import type {
   Team,
 } from "../types";
 import { escudoEquipo } from "../ui/escudo";
-// Generado por `npm run build:wasm` (wasm-pack) en engine/pkg/.
-import {
-  get_injuries,
-  get_player_condition,
-  get_season_summary,
-  get_squad_status,
-  get_standings,
-  list_market,
-} from "../../engine/pkg/engine.js";
+import { motorListo } from "../motor";
 
 export const TOTAL_JORNADAS = 38;
 
@@ -34,7 +26,7 @@ export function clasificacion(estado: AppState): StandingRow[] {
   if (!estado.season) {
     return [];
   }
-  return JSON.parse(get_standings(JSON.stringify(estado.season))) as StandingRow[];
+  return JSON.parse(motorListo().get_standings(JSON.stringify(estado.season))) as StandingRow[];
 }
 
 export function miFila(estado: AppState): StandingRow | undefined {
@@ -53,7 +45,7 @@ export function obtenerMercado(
     return [];
   }
   return JSON.parse(
-    list_market(JSON.stringify(estado.season), JSON.stringify(filtros)),
+    motorListo().list_market(JSON.stringify(estado.season), JSON.stringify(filtros)),
   ) as MarketPlayer[];
 }
 
@@ -61,7 +53,7 @@ export function estadoPlantilla(estado: AppState): SquadStatus | null {
   if (!estado.season) {
     return null;
   }
-  return JSON.parse(get_squad_status(JSON.stringify(estado.season))) as SquadStatus;
+  return JSON.parse(motorListo().get_squad_status(JSON.stringify(estado.season))) as SquadStatus;
 }
 
 export function obtenerCondicion(
@@ -72,7 +64,7 @@ export function obtenerCondicion(
     return null;
   }
   const condicion = JSON.parse(
-    get_player_condition(JSON.stringify(estado.season), jugadorId),
+    motorListo().get_player_condition(JSON.stringify(estado.season), jugadorId),
   ) as PlayerCondition;
   return condicion.jugadorId ? condicion : null;
 }
@@ -85,7 +77,7 @@ export function obtenerLesiones(
     return [];
   }
   return JSON.parse(
-    get_injuries(JSON.stringify(estado.season), equipoId),
+    motorListo().get_injuries(JSON.stringify(estado.season), equipoId),
   ) as InjuryInfo[];
 }
 
@@ -94,7 +86,7 @@ export function obtenerResumen(estado: AppState): SeasonSummary | null {
     return null;
   }
   return JSON.parse(
-    get_season_summary(JSON.stringify(estado.season)),
+    motorListo().get_season_summary(JSON.stringify(estado.season)),
   ) as SeasonSummary;
 }
 

@@ -1,11 +1,5 @@
 // Cliente del motor: envía las operaciones pesadas a un Web Worker y, si
 // el navegador no lo permite, las ejecuta en el hilo principal.
-import {
-  create_season,
-  play_matchday_wasm,
-  play_to_end_wasm,
-  start_next_season,
-} from "../engine/pkg/engine.js";
 import type { OperacionMotor } from "./engine.worker";
 
 export interface ResultadoMotor {
@@ -87,21 +81,25 @@ function obtenerWorker(): Worker | null {
   return worker;
 }
 
-function ejecutarSincrono(op: OperacionMotor, args: unknown[]): ResultadoMotor {
+async function ejecutarSincrono(
+  op: OperacionMotor,
+  args: unknown[],
+): Promise<ResultadoMotor> {
+  const motor = await import("../engine/pkg/engine.js");
   const inicio = performance.now();
   let season: string;
   switch (op) {
     case "crearTemporada":
-      season = create_season(args[0] as string, args[1] as number);
+      season = motor.create_season(args[0] as string, args[1] as number);
       break;
     case "simularJornada":
-      season = play_matchday_wasm(args[0] as string);
+      season = motor.play_matchday_wasm(args[0] as string);
       break;
     case "simularTemporada":
-      season = play_to_end_wasm(args[0] as string);
+      season = motor.play_to_end_wasm(args[0] as string);
       break;
     case "siguienteTemporada":
-      season = start_next_season(args[0] as string);
+      season = motor.start_next_season(args[0] as string);
       break;
   }
   return { season, ms: performance.now() - inicio };
@@ -110,7 +108,7 @@ function ejecutarSincrono(op: OperacionMotor, args: unknown[]): ResultadoMotor {
 function ejecutar(op: OperacionMotor, args: unknown[]): Promise<ResultadoMotor> {
   const w = obtenerWorker();
   if (!w) {
-    return Promise.resolve(ejecutarSincrono(op, args));
+    return ejecutarSincrono(op, args);
   }
   const id = siguienteId++;
   return new Promise<ResultadoMotor>((resolver, rechazar) => {
@@ -118,11 +116,11 @@ function ejecutar(op: OperacionMotor, args: unknown[]): Promise<ResultadoMotor> 
     // Si el worker muere o no responde, se ejecuta en el hilo principal.
     const tiempoLimite = window.setTimeout(() => {
       if (pendientes.delete(id)) {
-        try {
-          resolver(ejecutarSincrono(op, args));
-        } catch (error) {
-          rechazar(error instanceof Error ? error : new Error(String(error)));
-        }
+        ejecutarSincrono(op, args)
+          .then(resolver)
+          .catch((error: unknown) =>
+            rechazar(error instanceof Error ? error : new Error(String(error))),
+          );
       }
     }, 8000);
     const original = pendientes.get(id)!;
@@ -145,11 +143,11 @@ function ejecutar(op: OperacionMotor, args: unknown[]): Promise<ResultadoMotor> 
     } catch {
       window.clearTimeout(tiempoLimite);
       pendientes.delete(id);
-      try {
-        resolver(ejecutarSincrono(op, args));
-      } catch (error) {
-        rechazar(error instanceof Error ? error : new Error(String(error)));
-      }
+      ejecutarSincrono(op, args)
+        .then(resolver)
+        .catch((error: unknown) =>
+          rechazar(error instanceof Error ? error : new Error(String(error))),
+        );
     }
   });
 }
