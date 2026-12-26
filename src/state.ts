@@ -53,6 +53,8 @@ export interface AccionesVista {
   empezarRetoDiario: (equipoId: string, seed: number) => void;
   subirCanterano: (youthId: string) => void;
   cederJugador: (jugadorId: string) => void;
+  enviarOjeador: (posicion: string, edadMaxima: number, potencialMinimo: number) => void;
+  ficharOjeado: (informeId: string, candidatoId: string) => void;
 }
 
 export function crearEstadoInicial(equipoId: string): AppState {

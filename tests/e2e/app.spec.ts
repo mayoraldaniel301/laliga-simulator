@@ -308,3 +308,29 @@ test("cantera: subir un canterano y ceder un jugador", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Cedidos" })).toBeVisible();
   await expect(page.locator(".cantera-row")).toHaveCount(canteranosAntes - 1);
 });
+
+test("ojeadores: informe con filtros, coste y fichaje de candidato", async ({
+  page,
+}) => {
+  await empezarPartida(page);
+  await page.locator('.nav-button[data-vista="plantilla"]').click();
+  await expect(page.getByRole("heading", { name: "Ojeadores" })).toBeVisible();
+  await page.locator("#ojeo-posicion").selectOption("DEL");
+  await page.locator("#ojeo-edad").selectOption("21");
+  await page.locator("#ojeo-potencial").selectOption("75");
+  await page.getByRole("button", { name: "Enviar ojeador (2 M€)" }).click();
+  await expect(page.locator(".mensaje")).toContainText("Informe recibido");
+  await expect(page.locator(".mensaje")).toContainText("acierto");
+  const candidatos = page.getByRole("button", { name: /^Fichar a / });
+  await expect(candidatos.first()).toBeVisible();
+  const texto = await page
+    .locator(".tarjeta", { hasText: "Ojeadores" })
+    .locator(".cantera-row")
+    .first()
+    .innerText();
+  expect(texto).toContain("DEL");
+  await candidatos.first().click();
+  await expect(page.locator(".mensaje")).toContainText("firma por");
+  // El informe se consume y el jugador queda en la plantilla.
+  await expect(page.locator(".plantilla-nombre")).toHaveCount(23);
+});

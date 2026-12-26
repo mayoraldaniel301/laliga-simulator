@@ -307,6 +307,98 @@ export function pintarPlantilla(
     contenedor.append(tarjetaCesiones.tarjeta);
   }
 
+  // Ojeadores: búsqueda de talentos por posición, edad y potencial.
+  const ojeo = crearTarjeta("Ojeadores");
+  const filtrosOjeo = document.createElement("div");
+  filtrosOjeo.className = "filtros-mercado";
+  const crearSelectOjeo = (id: string, etiqueta: string, opciones: Array<[string, string]>) => {
+    const label = document.createElement("label");
+    label.htmlFor = id;
+    label.textContent = etiqueta;
+    const select = document.createElement("select");
+    select.id = id;
+    for (const [valor, texto] of opciones) {
+      const opcion = document.createElement("option");
+      opcion.value = valor;
+      opcion.textContent = texto;
+      select.append(opcion);
+    }
+    label.append(select);
+    filtrosOjeo.append(label);
+    return select;
+  };
+  const selectPosicion = crearSelectOjeo("ojeo-posicion", "Posición", [
+    ["DEL", "Delantero"],
+    ["MED", "Medio"],
+    ["DEF", "Defensa"],
+    ["POR", "Portero"],
+  ]);
+  const selectEdad = crearSelectOjeo("ojeo-edad", "Edad máxima", [
+    ["19", "19 años"],
+    ["21", "21 años"],
+    ["23", "23 años"],
+    ["26", "26 años"],
+    ["30", "30 años"],
+  ]);
+  const selectPotencial = crearSelectOjeo("ojeo-potencial", "Potencial mínimo", [
+    ["65", "65"],
+    ["70", "70"],
+    ["75", "75"],
+    ["80", "80"],
+    ["85", "85"],
+  ]);
+  selectEdad.value = "21";
+  selectPotencial.value = "75";
+  ojeo.cuerpo.append(filtrosOjeo);
+  const botonOjeo = document.createElement("button");
+  botonOjeo.type = "button";
+  botonOjeo.className = "boton-secundario";
+  botonOjeo.textContent = "Enviar ojeador (2 M€)";
+  botonOjeo.addEventListener("click", () =>
+    acciones.enviarOjeador(
+      selectPosicion.value,
+      Number(selectEdad.value),
+      Number(selectPotencial.value),
+    ),
+  );
+  ojeo.cuerpo.append(botonOjeo);
+  const informes = estado.season?.ojeos ?? [];
+  if (informes.length === 0) {
+    const vacio = document.createElement("p");
+    vacio.className = "estado-vacio";
+    vacio.textContent =
+      "Sin informes. Un ojeador cuesta 2 M€ y tiene un porcentaje de acierto: si falla, el jugador llega peor de lo anunciado.";
+    ojeo.cuerpo.append(vacio);
+  } else {
+    const informe = informes[0];
+    const cabecera = document.createElement("p");
+    cabecera.className = "jugador-extra";
+    cabecera.textContent = `Último informe: ${informe.posicion} · hasta ${informe.edadMaxima} años · Acierto del ojeador: ${informe.aciertoPct} %.`;
+    ojeo.cuerpo.append(cabecera);
+    const lista = document.createElement("ul");
+    lista.className = "lista-cantera";
+    for (const c of informe.candidatos) {
+      const item = document.createElement("li");
+      item.className = "cantera-row";
+      const datos = document.createElement("span");
+      datos.textContent =
+        `${c.jugador.nombre} · ${c.jugador.posicion} · ${c.jugador.edad} años · ` +
+        `Val ${c.jugador.valoracionGeneral} · Potencial ${c.potencial} · ${millones(c.coste)}`;
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = "boton-secundario";
+      boton.textContent = `Fichar (${millones(c.coste)})`;
+      boton.setAttribute("aria-label", `Fichar a ${c.jugador.nombre} por ${millones(c.coste)}`);
+      boton.addEventListener("click", () =>
+        acciones.ficharOjeado(informe.id, c.jugador.id),
+      );
+      item.append(datos, boton);
+      lista.append(item);
+    }
+    ojeo.cuerpo.append(lista);
+  }
+  contenedor.append(ojeo.tarjeta);
+
   const tablaWrap = document.createElement("div");
   tablaWrap.className = "plantilla-tabla";
 

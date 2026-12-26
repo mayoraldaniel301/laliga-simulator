@@ -2,7 +2,7 @@
 // jugadores cedidos que vuelven al terminar la temporada.
 use crate::game::{hash_u64, redondear_1};
 use crate::market::precio_jugador;
-use crate::models::{Player, Position, Team, FORMA_INICIAL};
+use crate::models::{Player, Position, FORMA_INICIAL};
 use crate::season::Season;
 use serde::{Deserialize, Serialize};
 
@@ -44,6 +44,217 @@ pub struct InformeOjeo {
     pub coste: f64,
     pub acierto_pct: u32,
     pub candidatos: Vec<CandidatoOjeo>,
+}
+
+/// Coste fijo de enviar a un ojeador (M€).
+const COSTE_OJEO: f64 = 2.0;
+/// Porcentaje de acierto mínimo y máximo de un informe.
+const ACIERTO_MIN: u32 = 55;
+const ACIERTO_MAX: u32 = 95;
+
+fn parse_posicion(texto: &str) -> Option<Position> {
+    match texto {
+        "POR" => Some(Position::POR),
+        "DEF" => Some(Position::DEF),
+        "MED" => Some(Position::MED),
+        "DEL" => Some(Position::DEL),
+        _ => None,
+    }
+}
+
+fn coste_candidato(valoracion: u32, potencial: u32) -> f64 {
+    let exceso = valoracion.saturating_sub(50) as f64;
+    let extra = potencial.saturating_sub(70) as f64;
+    redondear_1((1.0 + exceso * 0.12 + extra * 0.10).clamp(1.0, 12.0))
+}
+
+fn candidato_ojeo(
+    informe_id: &str,
+    i: usize,
+    posicion: Position,
+    edad_maxima: u32,
+    potencial_minimo: u32,
+    seed: u32,
+    nombres: &mut Vec<String>,
+) -> CandidatoOjeo {
+    let clave = format!("ojeo:{informe_id}:{i}");
+    let edad_min = 16;
+    let rango_edad = (edad_maxima.max(edad_min) - edad_min + 1) as u64;
+    let edad = edad_min + entero(seed, &format!("{clave}:edad"), rango_edad) as u32;
+    // Cuanto más exigente el filtro, más cerca sale del mínimo pedido.
+    let potencial = potencial_minimo
+        + entero(seed, &format!("{clave}:pot"), 14) as u32;
+    let base = potencial.saturating_sub(6) as i32;
+    let valoracion = (base + entero(seed, &format!("{clave}:val"), 9) as i32 - 4)
+        .clamp(45, 80) as u32;
+    let nombre = nombre_cantera(seed, &clave, nombres);
+    nombres.push(nombre.clone());
+    let (ritmo, tiro, pase, regate, defensa, fisico) = atributos(posicion, valoracion, seed, &clave);
+    let exceso = valoracion.saturating_sub(50) as f64;
+    let jugador = Player {
+        id: format!("ojeo-{informe_id}-{i}"),
+        nombre,
+        posicion,
+        edad,
+        valoracion_general: valoracion,
+        ritmo,
+        tiro,
+        pase,
+        regate,
+        defensa,
+        fisico,
+        valor_mercado: redondear_1(((exceso * exceso) / 20.0).max(0.3)),
+        salario_anual: redondear_1(0.3 + exceso * 0.04),
+        anos_contrato_restantes: 3,
+        forma: FORMA_INICIAL,
+        cansancio: 0,
+        lesion_jornadas_restantes: 0,
+    };
+    CandidatoOjeo {
+        coste: coste_candidato(valoracion, potencial),
+        jugador,
+        potencial,
+    }
+}
+
+/// Envía un ojeador a buscar talentos con filtros de posición, edad máxima
+/// y potencial mínimo. Cuesta 2 M€ y devuelve un informe con porcentaje de
+/// acierto y varios candidatos.
+pub fn send_scout(
+    season: &mut Season,
+    posicion: &str,
+    edad_maxima: u32,
+    potencial_minimo: u32,
+) -> ResultadoAcademia {
+    let Some(pos) = parse_posicion(posicion) else {
+        return error("Posición no válida para el ojeador.");
+    };
+    let Some(equipo_idx) = equipo_usuario_pos(season) else {
+        return error("No se encuentra el equipo del usuario.");
+    };
+    if season.equipos[equipo_idx].presupuesto_fichajes < COSTE_OJEO {
+        return error("No hay presupuesto suficiente para enviar al ojeador (2 M€).");
+    }
+    let edad_maxima = edad_maxima.clamp(16, 32);
+    let potencial_minimo = potencial_minimo.clamp(55, 95);
+    season.equipos[equipo_idx].presupuesto_fichajes =
+        redondear_1(season.equipos[equipo_idx].presupuesto_fichajes - COSTE_OJEO);
+
+    let semilla = season.semilla_base
+        ^ season.jornada_actual.wrapping_mul(1009)
+        ^ (season.ojeos.len() as u32).wrapping_mul(37);
+    let informe_id = format!("oj{}-{}", season.temporada_numero, season.ojeos.len() + 1);
+    let acierto_pct = ACIERTO_MIN + entero(semilla, &format!("acierto:{informe_id}"), (ACIERTO_MAX - ACIERTO_MIN + 1) as u64) as u32;
+    let cantidad = 2 + entero(semilla, &format!("cantidad:{informe_id}"), 2) as usize;
+    let mut nombres: Vec<String> = Vec::new();
+    let mut candidatos = Vec::with_capacity(cantidad);
+    for i in 0..cantidad {
+        candidatos.push(candidato_ojeo(
+            &informe_id,
+            i,
+            pos,
+            edad_maxima,
+            potencial_minimo,
+            semilla,
+            &mut nombres,
+        ));
+    }
+    let informe = InformeOjeo {
+        id: informe_id.clone(),
+        posicion: pos,
+        edad_maxima,
+        coste: COSTE_OJEO,
+        acierto_pct,
+        candidatos,
+    };
+    season.ojeos.insert(0, informe);
+    season.ojeos.truncate(5);
+    ResultadoAcademia {
+        ok: true,
+        error: None,
+        season: Some(season.clone()),
+    }
+}
+
+/// Ficha a un candidato de un informe. Si la tirada supera el porcentaje
+/// de acierto del informe, el jugador llega con peor valoración y potencial
+/// del anunciado (el ojeador se equivocó).
+pub fn sign_scout(
+    season: &mut Season,
+    scout_id: &str,
+    candidate_id: &str,
+) -> ResultadoAcademia {
+    let Some(informe_idx) = season.ojeos.iter().position(|o| o.id == scout_id) else {
+        return error("Ese informe ya no está disponible.");
+    };
+    let informe = season.ojeos[informe_idx].clone();
+    let Some(candidato) = informe.candidatos.iter().find(|c| c.jugador.id == candidate_id).cloned() else {
+        return error("Ese candidato no está en el informe.");
+    };
+    let Some(equipo_idx) = equipo_usuario_pos(season) else {
+        return error("No se encuentra el equipo del usuario.");
+    };
+    if season.equipos[equipo_idx].jugadores.len() >= MAXIMO_PLANTILLA {
+        return error("La plantilla está llena (máximo 25 jugadores).");
+    }
+    if season.equipos[equipo_idx].presupuesto_fichajes < candidato.coste {
+        return error(format!(
+            "No hay presupuesto suficiente: el fichaje cuesta {} M€.",
+            candidato.coste
+        ));
+    }
+    let tirada = (hash_u64(
+        season.semilla_base ^ season.jornada_actual.wrapping_mul(131),
+        &format!("acierto:{scout_id}:{candidate_id}"),
+    ) % 100) as u32;
+    let acierto = tirada < informe.acierto_pct;
+    let mut jugador = candidato.jugador.clone();
+    let mut potencial = candidato.potencial;
+    if !acierto {
+        let bajada = 4 + (hash_u64(season.semilla_base, &format!("fallo:{candidate_id}")) % 5) as i32;
+        let nuevo = (jugador.valoracion_general as i32 - bajada).max(40) as u32;
+        jugador.valoracion_general = nuevo;
+        potencial = potencial.saturating_sub(bajada as u32 + 2).max(nuevo);
+        jugador.ritmo = jugador.ritmo.saturating_sub(bajada as u32 / 2).max(1);
+        jugador.tiro = jugador.tiro.saturating_sub(bajada as u32 / 2).max(1);
+        jugador.pase = jugador.pase.saturating_sub(bajada as u32 / 2).max(1);
+        jugador.regate = jugador.regate.saturating_sub(bajada as u32 / 2).max(1);
+        jugador.defensa = jugador.defensa.saturating_sub(bajada as u32 / 2).max(1);
+        jugador.fisico = jugador.fisico.saturating_sub(bajada as u32 / 2).max(1);
+    }
+    jugador.valor_mercado = precio_jugador(&jugador);
+    season.equipos[equipo_idx].presupuesto_fichajes =
+        redondear_1(season.equipos[equipo_idx].presupuesto_fichajes - candidato.coste);
+    let nombre = jugador.nombre.clone();
+    let valor_real = jugador.valoracion_general;
+    season.equipos[equipo_idx].jugadores.push(jugador);
+    crate::offseason::recalcular_nivel_publico(&mut season.equipos[equipo_idx]);
+    season.ojeos.remove(informe_idx);
+    let texto = if acierto {
+        format!(
+            "{nombre} firma por {} M€. El ojeador acertó: potencial {}.",
+            candidato.coste, potencial
+        )
+    } else {
+        format!(
+            "{nombre} firma por {} M€, pero el ojeador se equivocó: su valoración real es {}.",
+            candidato.coste, valor_real
+        )
+    };
+    season.noticias.insert(
+        0,
+        crate::game::Noticia {
+            id: format!("ojeo-fichaje-{candidate_id}"),
+            jornada: season.jornada_actual.saturating_sub(1),
+            titulo: if acierto { "Fichaje de futuro cerrado" } else { "Fichaje con sorpresa" }.to_string(),
+            texto,
+        },
+    );
+    ResultadoAcademia {
+        ok: true,
+        error: None,
+        season: Some(season.clone()),
+    }
 }
 
 /// Resultado de una operación de cantera o cesión.
@@ -291,6 +502,7 @@ pub fn loan_player(season: &mut Season, player_id: &str) -> ResultadoAcademia {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::models::Team;
     use crate::season::{create_season, play_to_end};
 
     fn equipos_reales() -> Vec<Team> {
@@ -317,6 +529,73 @@ mod tests {
         let json = serde_json::to_string(&informe).unwrap();
         assert!(json.contains("\"aciertoPct\":70"));
         assert!(json.contains("\"edadMaxima\":21"));
+    }
+
+    #[test]
+    fn ojeador_filtra_por_posicion_edad_y_potencial_y_cobra() {
+        let mut season = temporada(21);
+        let eq = equipo_usuario_pos(&season).unwrap();
+        let antes = season.equipos[eq].presupuesto_fichajes;
+        let r = send_scout(&mut season, "DEL", 20, 80);
+        assert!(r.ok, "{:?}", r.error);
+        let s = r.season.unwrap();
+        assert_eq!(s.equipos[eq].presupuesto_fichajes, redondear_1(antes - COSTE_OJEO));
+        assert_eq!(s.ojeos.len(), 1);
+        let informe = &s.ojeos[0];
+        assert!((ACIERTO_MIN..=ACIERTO_MAX).contains(&informe.acierto_pct));
+        assert!(informe.candidatos.len() >= 2);
+        for c in &informe.candidatos {
+            assert_eq!(c.jugador.posicion, Position::DEL);
+            assert!(c.jugador.edad <= 20);
+            assert!(c.potencial >= 80);
+            assert!(c.coste >= 1.0);
+        }
+        // Determinista y sin repetir ids.
+        let otro = temporada(21);
+        let mut otro = otro;
+        let r2 = send_scout(&mut otro, "DEL", 20, 80).season.unwrap();
+        assert_eq!(r2.ojeos, s.ojeos);
+        // Posición no válida.
+        let mut malo = temporada(21);
+        assert!(!send_scout(&mut malo, "XYZ", 20, 80).ok);
+    }
+
+    #[test]
+    fn fichar_ojeado_cobra_y_puede_fallar() {
+        let mut season = temporada(33);
+        let s = send_scout(&mut season, "MED", 22, 70).season.unwrap();
+        let informe = s.ojeos[0].clone();
+        let candidato = informe.candidatos[0].clone();
+        let eq = equipo_usuario_pos(&s).unwrap();
+        let presupuesto = s.equipos[eq].presupuesto_fichajes;
+        let plantilla = s.equipos[eq].jugadores.len();
+        let r = sign_scout(&mut season.clone(), &informe.id, &candidato.jugador.id);
+        assert!(r.ok, "{:?}", r.error);
+        let s2 = r.season.unwrap();
+        let eq2 = equipo_usuario_pos(&s2).unwrap();
+        assert_eq!(s2.equipos[eq2].jugadores.len(), plantilla + 1);
+        assert!(s2.ojeos.is_empty());
+        assert_eq!(
+            s2.equipos[eq2].presupuesto_fichajes,
+            redondear_1(presupuesto - candidato.coste)
+        );
+        // Determinista: el mismo fichaje da el mismo jugador.
+        let r_dos = sign_scout(&mut { season.clone() }, &informe.id, &candidato.jugador.id).season.unwrap();
+        let j_dos = r_dos.equipos.iter().find(|t| t.id == "gir").unwrap().jugadores.last().unwrap().clone();
+        let r_uno = sign_scout(&mut season, &informe.id, &candidato.jugador.id).season.unwrap();
+        let eq_uno = equipo_usuario_pos(&r_uno).unwrap();
+        let j_uno = r_uno.equipos[eq_uno].jugadores.last().unwrap().clone();
+        assert_eq!(j_uno, j_dos);
+        assert!(j_uno.valoracion_general <= candidato.jugador.valoracion_general);
+    }
+
+    #[test]
+    fn ojeador_sin_presupuesto_falla() {
+        let mut season = temporada(9);
+        let eq = equipo_usuario_pos(&season).unwrap();
+        season.equipos[eq].presupuesto_fichajes = 0.5;
+        let r = send_scout(&mut season, "DEF", 21, 70);
+        assert!(!r.ok);
     }
 
     #[test]

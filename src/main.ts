@@ -37,7 +37,9 @@ import {
   promote_youth,
   resolve_decision,
   sell_player,
+  send_scout,
   set_tactics,
+  sign_scout,
 } from "../engine/pkg/engine.js";
 
 const COLOR_ACENTO_POR_DEFECTO = "#3b82f6";
@@ -550,6 +552,43 @@ const acciones: AccionesVista = {
       avisar(`${nombre} se marcha cedido hasta final de temporada.`);
     } else {
       avisar(resultado.error ?? "No se pudo ceder al jugador.");
+    }
+    mostrarVista();
+  },
+  enviarOjeador: (posicion, edadMaxima, potencialMinimo) => {
+    if (!estado.season) {
+      return;
+    }
+    const resultado = JSON.parse(
+      send_scout(JSON.stringify(estado.season), posicion, edadMaxima, potencialMinimo),
+    ) as ResultadoAcademia;
+    if (resultado.ok && resultado.season) {
+      estado.season = resultado.season;
+      guardarPartida(estado.equipoId, estado.season);
+      const informe = estado.season.ojeos?.[0];
+      avisar(
+        `Informe recibido: ${informe?.candidatos.length ?? 0} candidatos · acierto ${informe?.aciertoPct ?? 0} %.`,
+      );
+    } else {
+      avisar(resultado.error ?? "No se pudo enviar al ojeador.");
+    }
+    mostrarVista();
+  },
+  ficharOjeado: (informeId, candidatoId) => {
+    if (!estado.season) {
+      return;
+    }
+    const resultado = JSON.parse(
+      sign_scout(JSON.stringify(estado.season), informeId, candidatoId),
+    ) as ResultadoAcademia;
+    if (resultado.ok && resultado.season) {
+      estado.season = resultado.season;
+      guardarPartida(estado.equipoId, estado.season);
+      avisar(
+        estado.season.noticias?.[0]?.texto ?? "Fichaje cerrado.",
+      );
+    } else {
+      avisar(resultado.error ?? "No se pudo fichar al candidato.");
     }
     mostrarVista();
   },

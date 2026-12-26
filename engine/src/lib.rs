@@ -204,6 +204,24 @@ pub fn loan_player(state_json: &str, player_id: &str) -> String {
     serde_json::to_string(&resultado).expect("no se pudo serializar el resultado")
 }
 
+/// Envía un ojeador con filtros de posición, edad máxima y potencial mínimo.
+#[wasm_bindgen]
+pub fn send_scout(state_json: &str, posicion: &str, edad_maxima: u32, potencial_minimo: u32) -> String {
+    let mut season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let resultado = academia::send_scout(&mut season, posicion, edad_maxima, potencial_minimo);
+    serde_json::to_string(&resultado).expect("no se pudo serializar el resultado")
+}
+
+/// Ficha a un candidato encontrado por un ojeador.
+#[wasm_bindgen]
+pub fn sign_scout(state_json: &str, scout_id: &str, candidate_id: &str) -> String {
+    let mut season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let resultado = academia::sign_scout(&mut season, scout_id, candidate_id);
+    serde_json::to_string(&resultado).expect("no se pudo serializar el resultado")
+}
+
 /// Parsea el JSON de equipos y devuelve cuántos equipos se han cargado.
 #[wasm_bindgen]
 pub fn parse_teams(json: &str) -> Result<usize, JsValue> {
