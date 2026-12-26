@@ -787,7 +787,7 @@ select {
   font-family: var(--fuente-titulos);
   font-size: 2rem;
   font-weight: 900;
-  color: #4b5563;
+  color: #9ca3af;
   letter-spacing: -0.03em;
 }
 
@@ -1822,7 +1822,7 @@ tbody tr.zona-descenso td:first-child {
   font-family: var(--fuente-titulos);
   font-size: 2.4rem;
   font-weight: 900;
-  color: #4b5563;
+  color: #9ca3af;
   letter-spacing: -0.03em;
   line-height: 1;
 }

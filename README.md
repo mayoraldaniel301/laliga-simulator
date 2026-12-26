@@ -30,10 +30,21 @@ Demo: https://mayoraldaniel301.github.io/laliga-simulator/
 - **Asistente IA opcional**: crónicas con plantillas locales por defecto;
   si pegas tu propia clave de API en Más → Ajustes (se guarda solo en tu
   navegador), se usa un modelo de lenguaje. Sin claves en el repositorio.
+- **Cantera y cesiones**: hornada de jóvenes con potencial cada temporada,
+  subida al primer equipo, cesión con tarifa y vuelta automática al
+  terminar la temporada.
+- **Ojeadores**: búsqueda de talentos por posición, edad máxima y
+  potencial mínimo; cuesta 2 M€, el informe tiene un porcentaje de acierto
+  y, si falla, el jugador llega peor de lo anunciado.
+- **Renovaciones**: oferta de salario y duración; el jugador puede negarse
+  según lo que espera cobrar, los años, la moral y una tirada determinista.
 - **Producto**: logros, sala de trofeos, récords históricos, comparador
   de jugadores, reto diario con semilla fija y ranking local, guardado
-  v2 con migración de partidas v1, español por defecto e inglés en la
-  navegación y la sección Más, escudos SVG procedurales.
+  v3 con migración de partidas v1 y v2 e idioma guardado en la partida,
+  español e inglés completos en todas las pantallas (los textos narrativos
+  generados por el motor siguen en español), escudos y camisetas SVG
+  procedurales, ficha PNG de fichaje y datos de jugadores cargados desde
+  un JSON externo actualizable (`public/data/teams.json`).
 - **Simulación en un Web Worker**: una temporada completa se calcula fuera del
   hilo principal (unos 100 ms en un portátil normal; el panel muestra el
   tiempo de la última simulación) con botón para simularla al instante.
@@ -75,9 +86,27 @@ El proyecto se divide en dos capas que se comunican con JSON:
   temporada), guarda la partida en `localStorage` y llama al motor WASM
   pasándole el estado de la temporada en JSON.
 
-Los datos de equipos y jugadores viven en `src/data/teams.json` (validadas
-con `npm run validate:data`) y, una vez empezada la partida, en el estado de
-la temporada que viaja entre TypeScript y Rust.
+Los datos de equipos y jugadores incluidos viven en `src/data/teams.json`
+(validadas con `npm run validate:data`). Al arrancar, la app intenta cargar
+`public/data/teams.json` (servido como `data/teams.json`); si existe y es
+válido, se usan esos datos, de modo que se pueden actualizar sin recompilar.
+`npm run sync:data` copia los datos incluidos al JSON externo. Una vez
+empezada la partida, los datos viven en el estado de la temporada que viaja
+entre TypeScript y Rust.
+
+## Lighthouse
+
+Puntuaciones medidas con Lighthouse 12 sobre la demo publicada
+(informes en `docs/lighthouse-mobile.json` y `docs/lighthouse-desktop.json`):
+
+| Categoría        | Móvil | Escritorio |
+| ---------------- | ----- | ---------- |
+| Rendimiento      | 98    | 100        |
+| Accesibilidad    | 96    | 96         |
+| Buenas prácticas | 100   | 100        |
+| SEO              | 100   | 100        |
+
+Todas las categorías están por encima de 90 en móvil y escritorio.
 
 ## Dependencias
 
@@ -134,6 +163,7 @@ En local la app se sirve desde `/`; para GitHub Pages se usa la variable
 | `npm run preview`       | Sirve `dist/` para probar la compilación.            |
 | `npm run test:e2e`      | Tests end-to-end con Playwright (requiere `dist/`).  |
 | `npm run icons`         | Regenera los iconos PNG de la PWA.                   |
+| `npm run sync:data`     | Copia `src/data/teams.json` a `public/data/teams.json`. |
 | `node scripts/auditoria.mjs` | Capturas de auditoría a 390, 768 y 1440 px.     |
 | `node scripts/medir.mjs` | Mide la simulación de una temporada en el worker.  |
 

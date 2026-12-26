@@ -110,7 +110,6 @@ export function pintarInicio(
     boton.className = "equipo-row";
     boton.dataset.equipoId = equipo.id;
     boton.setAttribute("aria-pressed", String(equipo.id === seleccionadoId));
-    boton.setAttribute("aria-label", `Elegir ${equipo.nombre}`);
 
     const numero = document.createElement("span");
     numero.className = "equipo-numero";
