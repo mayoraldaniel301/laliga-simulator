@@ -109,6 +109,12 @@ fn candidato_ojeo(
         forma: FORMA_INICIAL,
         cansancio: 0,
         lesion_jornadas_restantes: 0,
+        nacionalidad: String::new(),
+        dorsal: 0,
+        ficticio: false,
+        clausula_rescision: 0.0,
+        sancion_jornadas: 0,
+        amarillas_temporada: 0,
     };
     CandidatoOjeo {
         coste: coste_candidato(valoracion, potencial),
@@ -530,6 +536,12 @@ pub fn generar_cantera(equipo_id: &str, nivel: u32, seed: u32, temporada: u32) -
             forma: FORMA_INICIAL,
             cansancio: 0,
             lesion_jornadas_restantes: 0,
+            nacionalidad: String::new(),
+            dorsal: 0,
+            ficticio: false,
+            clausula_rescision: 0.0,
+            sancion_jornadas: 0,
+            amarillas_temporada: 0,
         };
         cantera.push(CanteraJugador { jugador, potencial });
     }
@@ -678,7 +690,7 @@ mod tests {
 
     fn temporada(seed: u32) -> Season {
         let mut season = create_season(equipos_reales(), seed);
-        season.equipo_usuario_id = "gir".to_string();
+        season.equipo_usuario_id = "bet".to_string();
         asegurar_cantera(&mut season);
         season
     }
@@ -707,7 +719,7 @@ mod tests {
         let r = renew_contract(&mut season, &jugador.id, oferta, 4);
         assert!(r.ok && r.aceptada, "{}", r.mensaje);
         let s = r.season.unwrap();
-        let j = s.equipos.iter().find(|t| t.id == "gir").unwrap().jugadores.iter().find(|j| j.id == jugador.id).unwrap();
+        let j = s.equipos.iter().find(|t| t.id == "bet").unwrap().jugadores.iter().find(|j| j.id == jugador.id).unwrap();
         assert_eq!(j.anos_contrato_restantes, 4);
         assert!((j.salario_anual - redondear_1(oferta)).abs() < 0.05);
     }
@@ -798,7 +810,7 @@ mod tests {
         );
         // Determinista: el mismo fichaje da el mismo jugador.
         let r_dos = sign_scout(&mut { season.clone() }, &informe.id, &candidato.jugador.id).season.unwrap();
-        let j_dos = r_dos.equipos.iter().find(|t| t.id == "gir").unwrap().jugadores.last().unwrap().clone();
+        let j_dos = r_dos.equipos.iter().find(|t| t.id == "bet").unwrap().jugadores.last().unwrap().clone();
         let r_uno = sign_scout(&mut season, &informe.id, &candidato.jugador.id).season.unwrap();
         let eq_uno = equipo_usuario_pos(&r_uno).unwrap();
         let j_uno = r_uno.equipos[eq_uno].jugadores.last().unwrap().clone();

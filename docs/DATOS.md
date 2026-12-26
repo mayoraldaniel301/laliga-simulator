@@ -1,0 +1,103 @@
+# Datos de LaLiga 2026-27: origen y fiabilidad
+
+Este documento dice de dónde sale cada dato de `src/data/teams.json` (y su
+copia `public/data/teams.json`) y si es **real** (con fuente), **estimado**
+(deducido o aproximado, sin fuente exacta) o **ficticio** (generado por el
+juego, marcado con `"ficticio": true`).
+
+## Equipos 2026-27 (real, con fuente)
+
+Los 20 equipos de LaLiga EA Sports 2026-27: Athletic Club, Atlético de
+Madrid, CA Osasuna, Celta de Vigo, Deportivo Alavés, Elche CF, FC
+Barcelona, Getafe CF, Levante UD, Málaga CF, Racing Santander, Rayo
+Vallecano, RC Deportivo, RCD Espanyol, Real Betis, Real Madrid, Real
+Sociedad, Sevilla FC, Valencia CF y Villarreal CF.
+
+- Fuentes: [LALIGA – Clubes 2026/27](https://www.laliga.com/en-US/laliga-easports/clubs),
+  [Wikipedia – 2026–27 La Liga](https://en.wikipedia.org/wiki/2026%E2%80%9327_La_Liga),
+  [ElDesmarque – Confirmados los 20 equipos 2026/27](https://www.eldesmarque.com/futbol/liga-1a-division/20260620/confirmados-laliga-ea-sports-hypermotion_18_019504221.html).
+- Ascendidos: **Málaga CF, Racing Santander y RC Deportivo**.
+- Descendidos: **RCD Mallorca, Girona FC y Real Oviedo** (sustituidos en los datos).
+
+## Fichajes de verano 2026 (real, con fuente)
+
+Fuente principal:
+[LALIGA – Repaso del mercado de fichajes 2026-27](https://www.laliga.com/en-GB/news/repasa-el-mercado-de-fichajes-de-laliga-ea-sports-2026-27),
+las fichas de traspasos de cada club en laliga.com y notas oficiales de los
+clubes (Real Betis: Dani Ceballos; Real Sociedad: Héctor Fort; Osasuna:
+Jonathan Dubasin; Sevilla: salida de Oso Martínez; Valencia: Aliou Dieng;
+Rayo: Pedrosa y Rayane Belaid; Elche: Javi Morcillo; Real Madrid: Carlos
+Espí). Se han añadido a las plantillas del proyecto los nombres y
+posiciones que constan en esas fuentes. Otras llegadas menores (por
+ejemplo Celta o Getafe) están tomadas de la ficha de traspasos de LALIGA.
+
+## Plantillas de los ascendidos (real, con fuente)
+
+- **Málaga CF**: [plantilla oficial del club](https://www.malagacf.com/malaga-club-de-futbol).
+- **Racing Santander**: [plantilla oficial del club](https://www.realracingclub.es/jugadores).
+- **RC Deportivo**: [plantilla oficial del club](https://www.rcdeportivo.es/es/depor).
+- LALIGA confirma los ascensos en su [nota oficial](https://www.laliga.com/noticias/laliga-da-la-bienvenida-a-los-siete-clubes-ascendidos-para-la-temporada-2026-27).
+
+De esas páginas salen **nombres, posición y dorsal**. La edad y la
+nacionalidad de la mayoría de esos jugadores no constan en la fuente
+primaria: se marcan como **estimadas** más abajo. Para completar 22
+jugadores por equipo (faltaban medios en Racing y Deportivo) se generó
+**un jugador ficticio por equipo** (marcado `"ficticio": true`).
+
+## Estadios y aforos (real, con fuente; alguno estimado)
+
+Fuente: [ElDesmarque – Estadios de LaLiga 2026-27](https://www.eldesmarque.com/futbol/liga-1a-division/20260623/clasificacion-estadios-laliga-2026-2027-capacidad_18_019517477.html),
+confirmada para Camp Nou (62.652), Metropolitano (70.692), San Mamés
+(53.331) y La Cartuja (70.000) por las web oficiales de los clubes.
+
+- **Real**: San Mamés 53.331, Riyadh Air Metropolitano 70.692, El Sadar
+  23.576, Mendizorrotza 19.840, Martínez Valero 31.388, Camp Nou 62.652,
+  Ciutat de València 26.354, La Rosaleda 30.044, El Sardinero 22.514,
+  Vallecas 14.708, Riazor 32.490, RCDE Stadium 40.500, La Cartuja 70.000,
+  Reale Arena 39.313, Sánchez-Pizjuán 43.883, Mestalla 49.430.
+- **Estimados** (la fuente da cifras aproximadas o cambiantes por obras):
+  Bernabéu 79.000, Balaídos 23.000, Coliseum 10.000, Cerámica 21.332.
+- **Getafe**: el Coliseum está en obras; el aforo puede variar.
+
+## Patrocinadores, camisetas, colores y escudos
+
+- **Patrocinadores**: los nombres son los patrocinadores principales
+  conocidos o estimados para 2026-27; **estimados**, sin fuente primaria
+  verificada para todos.
+- **Colores de camiseta local y visitante**: **estimados** a partir de los
+  colores tradicionales de cada club; no se usan escudos ni diseños
+  oficiales.
+- **Forma de escudo (`escudoForma`)**: **estimada**; el escudo es siempre
+  procedural (SVG generado por código).
+
+## Jugadores de los 17 equipos que siguen (mixto)
+
+- Los nombres de las plantillas anteriores del proyecto proceden de la
+  base de datos del simulador de fases previas. Una parte son jugadores
+  reales conocidos y otra parte eran nombres generados de relleno; no hay
+  una fuente única que separe ambos grupos con fiabilidad, así que se
+  tratan como **estimados** salvo los fichajes 2026 verificados.
+- **Valoraciones, atributos, edades, valores de mercado, salarios, años de
+  contrato y cláusulas**: **estimados** y ajustados por bloques
+  (estrellas 85-92, titulares 72-84, suplentes 60-72, cantera 50-65).
+- **Nacionalidad y dorsal** de los jugadores que siguen: **estimados**
+  (los dorsales se asignan sin repetir en cada plantilla).
+- **Jugadores ficticios**
+ y los generados por el juego (cantera, ojeos,
+  pretemporada y el relleno de Racing y Deportivo) llevan
+  `"ficticio": true`.
+
+## Resumen de fiabilidad
+
+| Dato | Tipo | Fuente |
+| --- | --- | --- |
+| 20 equipos y ascensos/descensos | Real | LALIGA / Wikipedia / ElDesmarque |
+| Fichajes de verano 2026 listados | Real | LALIGA / clubes |
+| Nombres, posiciones y dorsales de ascendidos | Real | Web oficial de cada club |
+| Estadios y aforos (16) | Real | ElDesmarque / clubes |
+| Estadios y aforos (4) | Estimado | ElDesmarque (cifras aproximadas) |
+| Edad y nacionalidad de ascendidos no confirmados | Estimado | — |
+| Nacionalidad y dorsal de los demás jugadores | Estimado | — |
+| Valoraciones, atributos, precios, salarios, cláusulas | Estimado | Reglas del juego |
+| Patrocinadores, camisetas y forma de escudo | Estimado | Colores tradicionales |
+| Jugadores de relleno generados | Ficticio | `"ficticio": true` |

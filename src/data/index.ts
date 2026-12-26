@@ -54,7 +54,10 @@ export function esListaEquiposValida(valor: unknown): valor is Team[] {
         !esNumero(jugador.fisico) ||
         !esNumero(jugador.valorMercado) ||
         !esNumero(jugador.salarioAnual) ||
-        !esNumero(jugador.anosContratoRestantes)
+        !esNumero(jugador.anosContratoRestantes) ||
+        (jugador.nacionalidad !== undefined && typeof jugador.nacionalidad !== "string") ||
+        (jugador.dorsal !== undefined && !esNumero(jugador.dorsal)) ||
+        (jugador.ficticio !== undefined && typeof jugador.ficticio !== "boolean")
       ) {
         return false;
       }

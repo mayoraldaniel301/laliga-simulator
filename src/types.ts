@@ -18,6 +18,18 @@ export interface Player {
   forma: number;
   cansancio: number;
   lesionJornadasRestantes: number;
+  /** Código ISO de 3 letras; "N/D" si no consta. */
+  nacionalidad?: string;
+  /** Dorsal; 0 si no consta. */
+  dorsal?: number;
+  /** Verdadero si el jugador es generado (no real). */
+  ficticio?: boolean;
+  /** Cláusula de rescisión en M€. */
+  clausulaRescision?: number;
+  /** Jornadas de sanción por tarjetas. */
+  sancionJornadas?: number;
+  /** Amarillas acumuladas en la temporada. */
+  amarillasTemporada?: number;
 }
 
 export interface PlayerCondition {
@@ -315,4 +327,16 @@ export interface Team {
   jugadores: Player[];
   formacion?: string;
   estilo?: string;
+  ciudad?: string;
+  colorSecundario?: string;
+  camisetaLocalPrincipal?: string;
+  camisetaLocalSecundaria?: string;
+  camisetaLocalPatron?: string;
+  camisetaVisitantePrincipal?: string;
+  camisetaVisitanteSecundaria?: string;
+  camisetaVisitantePatron?: string;
+  escudoForma?: string;
+  estadio?: string;
+  aforo?: number;
+  patrocinador?: string;
 }

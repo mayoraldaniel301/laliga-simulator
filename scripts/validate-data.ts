@@ -39,7 +39,33 @@ for (const equipo of equipos) {
   }
 
   const conteo: Record<Position, number> = { POR: 0, DEF: 0, MED: 0, DEL: 0 };
+  const dorsales = new Set<number>();
+  if (typeof equipo.colorSecundario !== "string" || !/^#[0-9a-fA-F]{6}$/.test(equipo.colorSecundario)) {
+    errores.push(`${equipo.id}: falta colorSecundario válido`);
+  }
+  if (typeof equipo.camisetaLocalPrincipal !== "string" || typeof equipo.camisetaVisitantePrincipal !== "string") {
+    errores.push(`${equipo.id}: faltan colores de camiseta local/visitante`);
+  }
+  if (typeof equipo.estadio !== "string" || typeof equipo.aforo !== "number" || equipo.aforo < 5000) {
+    errores.push(`${equipo.id}: estadio o aforo no válidos`);
+  }
+  if (typeof equipo.patrocinador !== "string" || equipo.patrocinador.trim() === "") {
+    errores.push(`${equipo.id}: falta patrocinador`);
+  }
   for (const jugador of equipo.jugadores) {
+    if (typeof jugador.nacionalidad !== "string" || !(jugador.nacionalidad === "N/D" || /^[A-Z]{3}$/.test(jugador.nacionalidad))) {
+      errores.push(`${jugador.id}: nacionalidad no válida (${String(jugador.nacionalidad)})`);
+    }
+    if (typeof jugador.dorsal !== "number" || jugador.dorsal < 1 || jugador.dorsal > 25) {
+      errores.push(`${jugador.id}: dorsal fuera de 1-25`);
+    } else if (dorsales.has(jugador.dorsal)) {
+      errores.push(`${equipo.id}: dorsal ${jugador.dorsal} repetido`);
+    } else {
+      dorsales.add(jugador.dorsal);
+    }
+    if (typeof jugador.ficticio !== "boolean") {
+      errores.push(`${jugador.id}: falta el indicador ficticio`);
+    }
     if (idsJugadores.has(jugador.id)) {
       errores.push(`Id de jugador duplicado: ${jugador.id}`);
     }

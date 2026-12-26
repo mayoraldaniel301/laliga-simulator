@@ -306,6 +306,12 @@ fn equipo_europeo(nombre: &str, nivel: u32) -> Team {
                 forma: 70,
                 cansancio: 0,
                 lesion_jornadas_restantes: 0,
+                nacionalidad: String::new(),
+                dorsal: 0,
+                ficticio: false,
+                clausula_rescision: 0.0,
+                sancion_jornadas: 0,
+                amarillas_temporada: 0,
             });
         }
     }
@@ -314,6 +320,18 @@ fn equipo_europeo(nombre: &str, nivel: u32) -> Team {
         nombre: nombre.to_string(),
         nombre_corto: nombre.chars().take(3).collect::<String>().to_uppercase(),
         color_principal: "#1f2937".to_string(),
+        ciudad: String::new(),
+        color_secundario: String::new(),
+        camiseta_local_principal: String::new(),
+        camiseta_local_secundaria: String::new(),
+        camiseta_local_patron: String::new(),
+        camiseta_visitante_principal: String::new(),
+        camiseta_visitante_secundaria: String::new(),
+        camiseta_visitante_patron: String::new(),
+        escudo_forma: String::new(),
+        estadio: String::new(),
+        aforo: 0,
+        patrocinador: String::new(),
         presupuesto_fichajes: 50.0,
         tope_salarial: 200.0,
         nivel_general: nivel,
@@ -817,10 +835,10 @@ mod tests {
     #[test]
     fn un_equipo_de_mitad_de_tabla_no_juega_europa() {
         let mut season = create_season(equipos_reales(), 3);
-        season.equipo_usuario_id = "ovi".to_string();
+        season.equipo_usuario_id = "lev".to_string();
         play_to_end(&mut season);
         let tabla = calculate_standings(&season);
-        let pos = tabla.iter().find(|f| f.equipo_id == "ovi").unwrap().posicion;
+        let pos = tabla.iter().find(|f| f.equipo_id == "lev").unwrap().posicion;
         if pos > 6 {
             assert!(season.continental.is_none());
         }

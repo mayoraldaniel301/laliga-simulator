@@ -41,6 +41,24 @@ pub struct Player {
     /// Jornadas de lesión restantes (0 si está sano).
     #[serde(default)]
     pub lesion_jornadas_restantes: u32,
+    /// Nacionalidad (código ISO de 3 letras; "N/D" si no consta).
+    #[serde(default)]
+    pub nacionalidad: String,
+    /// Dorsal (0 si no consta).
+    #[serde(default)]
+    pub dorsal: u32,
+    /// Verdadero si el jugador es generado (no real).
+    #[serde(default)]
+    pub ficticio: bool,
+    /// Cláusula de rescisión en M€ (0 si no tiene).
+    #[serde(default)]
+    pub clausula_rescision: f64,
+    /// Jornadas de sanción por tarjetas.
+    #[serde(default)]
+    pub sancion_jornadas: u32,
+    /// Tarjetas amarillas acumuladas en la temporada.
+    #[serde(default)]
+    pub amarillas_temporada: u32,
 }
 
 fn formacion_defecto() -> String {
@@ -82,6 +100,30 @@ pub struct Team {
     /// Estilo: equilibrado, presion, posesion o contraataque.
     #[serde(default = "estilo_defecto")]
     pub estilo: String,
+    #[serde(default)]
+    pub ciudad: String,
+    #[serde(default)]
+    pub color_secundario: String,
+    #[serde(default)]
+    pub camiseta_local_principal: String,
+    #[serde(default)]
+    pub camiseta_local_secundaria: String,
+    #[serde(default)]
+    pub camiseta_local_patron: String,
+    #[serde(default)]
+    pub camiseta_visitante_principal: String,
+    #[serde(default)]
+    pub camiseta_visitante_secundaria: String,
+    #[serde(default)]
+    pub camiseta_visitante_patron: String,
+    #[serde(default)]
+    pub escudo_forma: String,
+    #[serde(default)]
+    pub estadio: String,
+    #[serde(default)]
+    pub aforo: u32,
+    #[serde(default)]
+    pub patrocinador: String,
 }
 
 #[cfg(test)]

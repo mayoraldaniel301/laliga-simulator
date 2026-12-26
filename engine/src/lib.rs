@@ -258,6 +258,73 @@ mod tests {
     }
 
     #[test]
+    fn datos_2026_27_coherentes() {
+        let equipos: Vec<models::Team> =
+            serde_json::from_str(include_str!("../../src/data/teams.json")).unwrap();
+        assert_eq!(equipos.len(), 20);
+        let ids: Vec<&str> = equipos.iter().map(|t| t.id.as_str()).collect();
+        for id in ["mal", "rac", "dep"] {
+            assert!(ids.contains(&id), "falta el ascendido {id}");
+        }
+        for id in ["gir", "mll", "ovi"] {
+            assert!(!ids.contains(&id), "sigue el descendido {id}");
+        }
+        let mut total = 0;
+        let mut ficticios = 0;
+        let mut maximo = 0;
+        for equipo in &equipos {
+            assert_eq!(equipo.jugadores.len(), 22, "{}", equipo.id);
+            assert!(!equipo.estadio.is_empty(), "{}", equipo.id);
+            assert!(equipo.aforo >= 5000, "{}", equipo.id);
+            assert!(!equipo.patrocinador.is_empty(), "{}", equipo.id);
+            assert!(equipo.color_secundario.starts_with('#'), "{}", equipo.id);
+            assert!(!equipo.camiseta_local_principal.is_empty(), "{}", equipo.id);
+            assert!(!equipo.camiseta_visitante_principal.is_empty(), "{}", equipo.id);
+            let mut dorsales = std::collections::BTreeSet::new();
+            for j in &equipo.jugadores {
+                assert!(!j.nacionalidad.is_empty(), "{}", j.id);
+                assert!((1..=25).contains(&j.dorsal), "{} dorsal {}", j.id, j.dorsal);
+                assert!(dorsales.insert(j.dorsal), "{} dorsal repetido {}", equipo.id, j.dorsal);
+                assert!(
+                    (50..=92).contains(&j.valoracion_general),
+                    "{} valoración {}",
+                    j.id,
+                    j.valoracion_general
+                );
+                total += 1;
+                if j.ficticio {
+                    ficticios += 1;
+                }
+                maximo = maximo.max(j.valoracion_general);
+            }
+            let titulares = equipo
+                .jugadores
+                .iter()
+                .filter(|j| j.valoracion_general >= 72)
+                .count();
+            assert!(titulares >= 11, "{}: solo {titulares} titulares", equipo.id);
+        }
+        assert_eq!(total, 440);
+        assert!(ficticios >= 1);
+        assert!(maximo >= 90, "las estrellas deben llegar a 90-92: {maximo}");
+        let rma = equipos.iter().find(|t| t.id == "rma").unwrap();
+        assert!(rma
+            .jugadores
+            .iter()
+            .filter(|j| j.valoracion_general >= 85)
+            .count()
+            >= 3);
+        // Los ascendidos son los equipos más débiles.
+        let debiles: Vec<&str> = {
+            let mut orden: Vec<&models::Team> = equipos.iter().collect();
+            orden.sort_by_key(|t| t.nivel_general);
+            orden.iter().take(3).map(|t| t.id.as_str()).collect()
+        };
+        let ascendidos = ["mal", "rac", "dep"];
+        assert!(ascendidos.iter().all(|id| debiles.contains(id)));
+    }
+
+    #[test]
     fn parsea_un_equipo() {
         let json = r##"[{"id":"rma","nombre":"Real Madrid","nombreCorto":"RMA","colorPrincipal":"#FFFFFF","presupuestoFichajes":120,"topeSalarial":330,"nivelGeneral":91,"jugadores":[{"id":"rma-mbappe","nombre":"Mbappé","posicion":"DEL","edad":27,"valoracionGeneral":94,"ritmo":97,"tiro":95,"pase":86,"regate":95,"defensa":40,"fisico":82,"valorMercado":180,"salarioAnual":22,"anosContratoRestantes":4}]}]"##;
         assert_eq!(parse_teams(json), Ok(1));
