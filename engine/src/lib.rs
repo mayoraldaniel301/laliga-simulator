@@ -7,6 +7,7 @@ pub mod models;
 pub mod offseason;
 pub mod realism;
 pub mod directo;
+pub mod replay;
 pub mod season;
 pub mod tactica;
 pub mod temporada;
@@ -300,6 +301,15 @@ pub fn ajustar_partido_directo(
         serde_json::from_str(state_json).expect("state_json no es una temporada válida");
     let nueva = crate::directo::aplicar_ajuste_directo(&mut season, minuto, sale_id, entra_id, ajuste);
     serde_json::to_string(&nueva).expect("no se pudo serializar la temporada")
+}
+
+/// Devuelve la repetición 2D del último partido del usuario en JSON (o null).
+#[wasm_bindgen]
+pub fn replay_partido(state_json: &str) -> String {
+    let season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let replay = crate::replay::replay_partido(&season);
+    serde_json::to_string(&replay).expect("no se pudo serializar la repetición")
 }
 
 /// Paga la cláusula de rescisión de un jugador y lo ficha.

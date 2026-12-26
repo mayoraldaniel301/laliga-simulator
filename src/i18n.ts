@@ -408,7 +408,7 @@ const ES_EN: Record<string, string> = {
   "No hay próximo partido. El informe del rival aparece cuando hay jornada pendiente.":
     "There is no next match. The rival report appears when a matchday is pending.",
   // Bloque B: pizarra avanzada
-  "Pizarra avanzada": "Advanced tactics board",
+  "Pizarra avanzada": "Tactical board",
   "Ajusta el plan del equipo. 50 es neutro; los cambios se guardan y se aplican en los próximos partidos.":
     "Adjust the team plan. 50 is neutral; changes are saved and used in the next matches.",
   Presión: "Pressing",
@@ -457,6 +457,15 @@ const ES_EN: Record<string, string> = {
   "Elige un cambio o un ajuste táctico.": "Pick a substitution or a tactical adjustment.",
   "Un cambio necesita un jugador que sale y otro que entra.":
     "A substitution needs one player going out and another coming in.",
+  // Bloque B: repetición 2D
+  "Repetición 2D": "2D replay",
+  "Elige un momento y reproduce la jugada: trayectoria del balón, jugadores y marcador.":
+    "Pick a moment and play the move: ball path, players and score.",
+  "Momentos de la repetición": "Replay moments",
+  "No hay ocasiones clave para repetir en este partido.":
+    "There are no key chances to replay in this match.",
+  "Campo de fútbol con la repetición del momento elegido":
+    "Football pitch with the replay of the chosen moment",
 };
 
 /** Reglas para textos con números o nombres insertados. */

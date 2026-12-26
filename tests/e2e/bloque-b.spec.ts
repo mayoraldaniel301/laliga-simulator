@@ -217,6 +217,77 @@ test("B7: panel de cambios y ajustes en directo recalcula el resto", async ({
   expect(errores).toEqual([]);
 });
 
+test("B8: repetición 2D de goles y ocasiones con control de velocidad y reduced-motion", async ({
+  page,
+}) => {
+  const errores: string[] = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errores.push(m.text());
+  });
+
+  await empezar(page);
+  await page.locator("#simular-cabecera").click();
+  await expect(page.locator(".vs-split")).toBeVisible();
+  await page.getByRole("button", { name: "Saltar al final" }).click();
+
+  const replay = page.locator(".replay-2d");
+  await expect(replay).toBeVisible();
+  const momentos = replay.locator(".replay-momento");
+  await expect(momentos.first()).toBeVisible();
+  await expect(replay.locator("svg.replay-campo")).toBeVisible();
+  await expect(replay.locator(".replay-jugador")).toHaveCount(22);
+  await expect(replay.locator(".replay-marcador")).toContainText(/ - /);
+  await expect(replay.locator(".replay-info")).toContainText(/'/);
+  await expect(momentos.first()).toHaveAttribute("aria-pressed", "true");
+
+  // Cambiar de momento actualiza jugadores, trayectoria y marcador.
+  if ((await momentos.count()) > 1) {
+    await momentos.nth(1).click();
+    await expect(momentos.nth(1)).toHaveAttribute("aria-pressed", "true");
+    await expect(momentos.first()).toHaveAttribute("aria-pressed", "false");
+  }
+  await expect(replay.locator(".replay-jugador")).toHaveCount(22);
+
+  // Reproducción a 2x: el balón se mueve y vuelve a "Reproducir".
+  await replay.locator('.chip[data-vel="2"]').click();
+  await replay.getByRole("button", { name: "Reproducir" }).click();
+  await expect(replay.getByRole("button", { name: "Pausar" })).toBeVisible();
+  const pos0 = await replay.locator(".replay-balon").evaluate((el) => `${el.getAttribute("cx")},${el.getAttribute("cy")}`);
+  await page.waitForTimeout(260);
+  const pos1 = await replay.locator(".replay-balon").evaluate((el) => `${el.getAttribute("cx")},${el.getAttribute("cy")}`);
+  expect(pos1).not.toBe(pos0);
+  await expect(replay.getByRole("button", { name: "Reproducir" })).toBeVisible({ timeout: 4000 });
+
+  // Pausar durante la reproducción.
+  await replay.getByRole("button", { name: "Reproducir" }).click();
+  await expect(replay.getByRole("button", { name: "Pausar" })).toBeVisible();
+  await replay.getByRole("button", { name: "Pausar" }).click();
+  await expect(replay.getByRole("button", { name: "Reproducir" })).toBeVisible();
+
+  // Con prefers-reduced-motion no se anima: el balón queda al final.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await momentos.first().click();
+  const estado = await replay.locator(".replay-lienzo").evaluate((lienzo) => {
+    const balon = lienzo.querySelector(".replay-balon");
+    const puntos = (lienzo.querySelector(".replay-trayectoria")?.getAttribute("points") ?? "")
+      .trim()
+      .split(/\s+/);
+    const ultimo = puntos[puntos.length - 1] ?? "";
+    return {
+      balon: `${Number(balon?.getAttribute("cx")).toFixed(2)},${Number(balon?.getAttribute("cy")).toFixed(2)}`,
+      ultimo: ultimo
+        .split(",")
+        .map((n) => Number(n).toFixed(2))
+        .join(","),
+    };
+  });
+  expect(estado.balon).toBe(estado.ultimo);
+  await expect(replay.getByRole("button", { name: "Reproducir" })).toBeVisible();
+
+  expect(errores).toEqual([]);
+});
+
 test("B5: guardado v5 se migra a v6 con plan neutro", async ({ page }) => {
   await page.goto("/");
   await page.waitForSelector(".equipo-row");

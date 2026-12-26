@@ -157,3 +157,4 @@ marcadas como **estimadas** o **ficticias**.
 | Cambios y ajustes en directo | Ficticio | Regla del juego: conserva lo jugado hasta el minuto M y simula el tramo M+1 a 90 con el once sin el jugador que sale y la semilla del partido, minuto, ajuste y jugadores |
 | Ajuste táctico en directo (Ofensivo/Defensivo) | Estimado | Multiplicador de goles esperados del tramo restante: ataque y riesgo ×1,15 / ×0,85 |
 | Energía por jugador en el directo | Estimado | 100 − cansancio del jugador; la forma y las bajas salen de los datos del juego |
+| Repetición 2D (trayectoria, jugadores, marcador del momento) | Ficticio | Reconstrucción procedural determinista a partir de la narración del partido y de la semilla base; no es una traza física real |

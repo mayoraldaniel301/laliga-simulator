@@ -275,6 +275,44 @@ export interface Season {
   pizarra?: Pizarra | null;
 }
 
+export interface PuntoReplay {
+  x: number;
+  y: number;
+}
+
+export interface JugadorReplay {
+  x: number;
+  y: number;
+  equipo: number;
+  nombre: string;
+  dorsal: number;
+  posicion: string;
+}
+
+export interface MomentoReplay {
+  indice: number;
+  minuto: number;
+  tipo: string;
+  equipo: string;
+  jugador: string;
+  golesLocal: number;
+  golesVisitante: number;
+  descripcion: string;
+  camino: PuntoReplay[];
+  jugadores: JugadorReplay[];
+}
+
+export interface ReplayPartido {
+  jornada: number;
+  localNombre: string;
+  localCorto: string;
+  localColor: string;
+  visitanteNombre: string;
+  visitanteCorto: string;
+  visitanteColor: string;
+  momentos: MomentoReplay[];
+}
+
 export interface Pizarra {
   presion: number;
   anchura: number;

@@ -5,6 +5,7 @@ import { paletaPNG } from "../ui/png";
 import type { GoalEvent, MatchEvent, MatchdayResult, Team } from "../types";
 import { escudoEquipo } from "../ui/escudo";
 import { crearTarjeta } from "../ui/tarjeta";
+import { crearReplay2D } from "../ui/replay2d";
 import {
   actualizarCabecera,
   equipoPorId,
@@ -134,6 +135,9 @@ export function pintarPartido(
       ),
     );
   }
+
+  // Repetición 2D de goles y ocasiones clave (Bloque B, punto 8).
+  contenedor.append(crearReplay2D(estado));
 
   const equipoUsuario = equipoPorId(estado, estado.equipoId);
   const misLesionados = (equipoUsuario?.jugadores ?? []).filter((j) =>

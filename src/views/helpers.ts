@@ -3,6 +3,7 @@ import type {
   InformeRival,
   InjuryInfo,
   Pizarra,
+  ReplayPartido,
   MarketFilters,
   MarketPlayer,
   PlayerCondition,
@@ -116,6 +117,18 @@ export function obtenerPizarra(estado: AppState): Pizarra {
     balonParado: p.balonParado ?? 50,
     ordenes: { ...(p.ordenes ?? {}) },
   };
+}
+
+export function obtenerReplay(estado: AppState): ReplayPartido | null {
+  if (!estado.season) {
+    return null;
+  }
+  try {
+    const bruto = motorListo().replay_partido(JSON.stringify(estado.season));
+    return JSON.parse(bruto) as ReplayPartido | null;
+  } catch {
+    return null;
+  }
 }
 
 export function obtenerResumen(estado: AppState): SeasonSummary | null {

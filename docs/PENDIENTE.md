@@ -92,13 +92,14 @@ se anota aquí de forma honesta; nada de lo listado rompe partidas guardadas.
 - **Tema claro en móvil**: capturas `docs/auditoria/despues-claro-<vista>-390.png` de inicio, panel, plantilla, mercado, tabla, calendario, historial, Más, carrera y partido.
 - **Verificación**: 360/390/768/1440 px en ambos temas sin desbordes ni errores de consola (`scripts/capturas-fixes.mjs`).
 
-## Bloque B (partido y táctica) — en curso
+## Bloque B (partido y táctica) — hecho
 
 - **Guardado v6** (clave `laliga-simulator-save-v6`): lee y migra v5, v4, v3, v2 y v1; los campos nuevos tienen valores por defecto.
 - **Punto 5 · Informe del rival y plan específico (hecho)**: tarjeta en el panel con líneas comparadas (ataque, medio, defensa, portería), forma de los últimos 5, alineación probable desplegable, puntos débiles calculados del rival y 5 planes de partido que modifican los goles esperados solo en esa jornada (`engine/src/tactica.rs`, `informe_rival`, `set_plan_partido`). Tests Rust (5 nuevos) y E2E (`tests/e2e/bloque-b.spec.ts`); capturas `docs/auditoria/bloque-b-informe-rival-*`; axe 0 avisos.
 - **Punto 6 · Pizarra avanzada (hecho)**: tarjeta en Plantilla con 4 sliders (Presión, Anchura, Línea defensiva, Balón parado; 0-100, 50 neutro), órdenes individuales por jugador (Equilibrado/Atacar/Defender) y botón de valores neutros (`engine/src/tactica.rs`, `set_pizarra`). Efecto real en goles esperados (multiplicadores acotados a 0,85-1,15 y ±3 % por órdenes); la presión alta añade hasta +5 de cansancio al terminar el partido. Tests Rust (4 nuevos) y E2E; capturas `docs/auditoria/bloque-b-pizarra-*`; axe 0 avisos.
 - **Punto 7 · Cambios y ajustes en directo (hecho)**: botón "Abrir cambios y ajustes" en el directo que pausa el reloj y abre un panel inferior deslizante con energía (cansancio), forma y bajas de la plantilla, selección de jugador que sale y entra (solo disponibles) y ajuste táctico (Equilibrado/Ofensivo/Defensivo). Al aplicar, el motor conserva goles y narración hasta ese minuto y vuelve a simular solo el tramo restante con el once y el ajuste nuevos (`engine/src/directo.rs`, `ajustar_partido_directo`); el directo se re-sincroniza y el resultado se guarda. Tests Rust (4 nuevos) y E2E; capturas `docs/auditoria/bloque-b-cambios-directo-*`; axe 0 avisos.
-- Pendiente en este bloque: repetición 2D.
+- **Punto 8 · Repetición 2D (hecho)**: sección en la pantalla de partido con un selector de momentos (todos los goles y penaltis y hasta 4 ocasiones, máximo 10), campo SVG con 22 jugadores, trayectoria del balón, marcador del momento y controles de reproducción (Reproducir/Pausar y 1x/2x). Los datos son deterministas (`engine/src/replay.rs`, `replay_partido`) y `prefers-reduced-motion` muestra el fotograma final sin animar. Tests Rust (3 nuevos) y E2E; capturas `docs/auditoria/bloque-b-repeticion-2d-*`; axe 0 avisos.
+- Resumen del bloque: 95 tests Rust y 26 E2E en verde; guardado v6 migra v5, v4, v3, v2 y v1; capturas de los 4 puntos a 390 y 1440 px en ambos temas; axe 0 avisos; Lighthouse móvil 97/100/100/100 y escritorio 100/100/100/100.
 
 ## Bloques C a F — pendientes
 
@@ -108,9 +109,6 @@ No se han implementado en esta continuación. Quedan pendientes, con los mismos 
 - **Bloque E**: retos con semilla compartible, multijugador asíncrono, logros/cromos/álbum, exportar con código corto y QR, catalán/portugués/francés y modo mods.
 - **Bloque F**: auditoría visual, microinteracciones, cortinilla, personalización, atajos/búsqueda global, accesibilidad avanzada, ilustraciones, modo retransmisión y auditoría axe.
 
-## Bloque B — hecho
-
-- (se rellena al completar cada punto)
 
 ## Limitaciones que siguen
 
