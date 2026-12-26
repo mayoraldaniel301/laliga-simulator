@@ -59,6 +59,21 @@ se anota aquí de forma honesta; nada de lo listado rompe partidas guardadas.
 - **Guardado v4** (clave `laliga-simulator-save-v4`): lee y migra v3, v2 y v1; conserva estadio, aforo, patrocinador, camisetas, escudo, nacionalidad, dorsal, cláusula, sanciones y estadísticas de partido. Tests E2E de migración v1, v2 y v3.
 - Tests Rust de compatibilidad: una temporada antigua sin campos nuevos se deserializa con `#[serde(default)]`; casos límite de ofertas (oferta inexistente, plantilla en el mínimo). 73 tests Rust y 18 E2E en verde.
 
+## Fase 6 (diseño y producto)
+
+- **Tokens únicos** en  (color, tipografía, espaciado, radios, sombras) y capa de componentes en .
+- **Fuentes locales** sin conexión: Manrope (texto) y Barlow Condensed (títulos y cifras) en .
+- **Tema claro/oscuro** con botón en la cabecera y preferencia guardada en  (clave ).
+- **Inicio con identidad** (héroe estático también en  para el LCP).
+- **Panel manager**: próximo partido, forma de los últimos 5, mini clasificación, noticias, alertas de ofertas y decisión pendiente.
+- **Clasificación** con zonas, escudos y flechas de subida/bajada respecto a la jornada anterior.
+- **Campo táctico** con tarjetas arrastrables (orden por línea guardado en el navegador) y **radar** de atributos en la ficha.
+- **Partido en directo**: marcador grande, línea de tiempo con iconos SVG, posesión animada, mapa de calor y estadísticas.
+- **Animaciones**: cifras que cuentan, confeti si sales campeón; todo se reduce con . Iconos SVG en vez de emojis en logros, palmarés y narración.
+- **Móvil primero**: navegación inferior con objetivos >= 44 px, sin desbordes a 360/390/768/1440.
+- **WASM diferido**: el motor se carga al empezar o continuar la partida; el inicio pinta antes.
+- Lighthouse móvil 99/100/100/100 y escritorio 100/100/100/100.
+
 ## Limitaciones que siguen
 
 ### Motor y juego

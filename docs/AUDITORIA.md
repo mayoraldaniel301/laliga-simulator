@@ -111,3 +111,15 @@ terminar la temporada y empezar la siguiente).
 4. **Etapa 4**: logros y palmarés, récords y comparador, reto diario con
    ranking local, fichas PNG (temporada, fichaje, campeón), español/inglés,
    escudos y camisetas SVG procedurales, datos de jugadores actualizables.
+
+
+## Fase 6: rediseño y verificación (26/12/2026)
+
+- Capturas antes:  y .
+- Capturas después:  (inicio, panel, plantilla, tabla, partido) y  (tema claro).
+- Script de verificación: Ancho 360px: 0 errores de consola
+Ancho 390px: 0 errores de consola
+Ancho 768px: 0 errores de consola
+Ancho 1440px: 0 errores de consola
+VERIFICACIÓN OK recorre inicio, panel, plantilla, mercado, tabla, calendario, historial, más y partido en 360, 390, 768 y 1440 px: sin desbordes horizontales, botones de navegación >= 44 px y 0 errores de consola.
+- Lighthouse 12 sobre la demo publicada: móvil 99 / 100 / 100 / 100 y escritorio 100 / 100 / 100 / 100 (Rendimiento, Accesibilidad, Buenas prácticas, SEO). Informes:  y . Se cargó el WASM de forma diferida para no bloquear el primer pintado (antes 70 de rendimiento móvil).
