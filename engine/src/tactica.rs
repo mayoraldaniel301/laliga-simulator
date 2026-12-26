@@ -26,13 +26,127 @@ pub fn mods_plan(plan: &str) -> ModsEquipo {
     }
 }
 
-/// Modificadores activos del usuario para la jornada indicada.
+fn valor_neutro() -> u32 {
+    50
+}
+
+/// Pizarra avanzada del equipo del usuario (punto 6).
+/// Valores 0-100; 50 es neutro. `ordenes` asocia id de jugador a
+/// "equilibrado", "atacar" o "defender".
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Pizarra {
+    #[serde(default = "valor_neutro")]
+    pub presion: u32,
+    #[serde(default = "valor_neutro")]
+    pub anchura: u32,
+    #[serde(default = "valor_neutro")]
+    pub linea_defensiva: u32,
+    #[serde(default = "valor_neutro")]
+    pub balon_parado: u32,
+    #[serde(default)]
+    pub ordenes: std::collections::BTreeMap<String, String>,
+}
+
+impl Default for Pizarra {
+    fn default() -> Self {
+        Self {
+            presion: 50,
+            anchura: 50,
+            linea_defensiva: 50,
+            balon_parado: 50,
+            ordenes: std::collections::BTreeMap::new(),
+        }
+    }
+}
+
+pub const ORDENES: [&str; 3] = ["equilibrado", "atacar", "defender"];
+
+/// Limpia una pizarra: acota los valores a 0-100 y descarta órdenes
+/// de jugadores que no están en la plantilla o valores no válidos.
+pub fn sanear_pizarra(season: &Season, pizarra: &Pizarra) -> Pizarra {
+    let ids: std::collections::BTreeSet<String> = season
+        .equipos
+        .iter()
+        .find(|t| t.id == season.equipo_usuario_id)
+        .map(|t| t.jugadores.iter().map(|j| j.id.clone()).collect())
+        .unwrap_or_default();
+    let ordenes = pizarra
+        .ordenes
+        .iter()
+        .filter(|(id, orden)| ids.contains(*id) && ORDENES.contains(&orden.as_str()))
+        .map(|(id, orden)| (id.clone(), orden.clone()))
+        .collect();
+    Pizarra {
+        presion: pizarra.presion.min(100),
+        anchura: pizarra.anchura.min(100),
+        linea_defensiva: pizarra.linea_defensiva.min(100),
+        balon_parado: pizarra.balon_parado.min(100),
+        ordenes,
+    }
+}
+
+/// Efecto de la pizarra en los goles esperados.
+/// Presión alta: más ataque y más riesgo atrás. Anchura: más ataque y
+/// algo menos de riesgo. Línea adelantada: más ataque y más riesgo.
+/// Balón parado: más ataque. Órdenes individuales: ±0,2-0,3 % por jugador,
+/// limitadas en total a ±3 %.
+pub fn mods_pizarra(pizarra: &Pizarra) -> ModsEquipo {
+    let pr = pizarra.presion.min(100) as f64 - 50.0;
+    let an = pizarra.anchura.min(100) as f64 - 50.0;
+    let ld = pizarra.linea_defensiva.min(100) as f64 - 50.0;
+    let bp = pizarra.balon_parado.min(100) as f64 - 50.0;
+    let mut genera = 1.0 + pr * 0.0012 + an * 0.0006 + ld * 0.0004 + bp * 0.0008;
+    let mut concede = 1.0 + pr * 0.0010 - an * 0.0004 + ld * 0.0008 - bp * 0.0002;
+    let mut atacar = 0.0_f64;
+    let mut defender = 0.0_f64;
+    for orden in pizarra.ordenes.values() {
+        if orden == "atacar" {
+            atacar += 1.0;
+        } else if orden == "defender" {
+            defender += 1.0;
+        }
+    }
+    let efecto_ataque = (atacar * 0.003 - defender * 0.002).clamp(-0.03, 0.03);
+    let efecto_defensa = (atacar * 0.002 - defender * 0.003).clamp(-0.03, 0.03);
+    genera += efecto_ataque;
+    concede += efecto_defensa;
+    ModsEquipo {
+        genera: genera.clamp(0.85, 1.15),
+        concede: concede.clamp(0.85, 1.15),
+    }
+}
+
+/// Cansancio extra que deja la presión alta al terminar el partido.
+pub fn fatiga_extra_pizarra(season: &Season) -> u32 {
+    match &season.pizarra {
+        Some(p) if p.presion > 50 => (p.presion.min(100) - 50) / 10,
+        _ => 0,
+    }
+}
+
+/// Modificadores activos del usuario para la jornada indicada (plan y pizarra).
 pub fn mods_usuario(season: &Season, jornada: u32) -> ModsEquipo {
-    if season.plan_jornada == Some(jornada) {
+    let plan = if season.plan_jornada == Some(jornada) {
         mods_plan(season.plan_partido.as_deref().unwrap_or("equilibrado"))
     } else {
         ModsEquipo::default()
+    };
+    let pizarra = season
+        .pizarra
+        .as_ref()
+        .map(mods_pizarra)
+        .unwrap_or_default();
+    ModsEquipo {
+        genera: plan.genera * pizarra.genera,
+        concede: plan.concede * pizarra.concede,
     }
+}
+
+/// Guarda la pizarra saneada en la temporada y la devuelve.
+pub fn fijar_pizarra(season: &mut Season, pizarra: &Pizarra) -> Season {
+    season.pizarra = Some(sanear_pizarra(season, pizarra));
+    season.clone()
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -470,6 +584,99 @@ mod tests {
         assert_eq!(informe.lineas[0].nombre, "Attack");
         assert_eq!(informe.planes[0].etiqueta, "Balanced");
         assert!(informe.debilidades[0].titulo.contains("Weakest") || informe.debilidades[0].titulo.contains("Tired") || informe.debilidades[0].titulo.contains("Absences") || informe.debilidades[0].titulo.contains("Poor") || informe.debilidades[0].titulo.contains("Balanced"));
+    }
+
+    #[test]
+    fn pizarra_neutra_no_cambia_nada() {
+        let neutra = Pizarra::default();
+        let mods = mods_pizarra(&neutra);
+        assert!((mods.genera - 1.0).abs() < 1e-9);
+        assert!((mods.concede - 1.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn pizarra_presion_alta_sube_ataque_y_riesgo() {
+        let baja = Pizarra { presion: 0, ..Pizarra::default() };
+        let alta = Pizarra { presion: 100, ..Pizarra::default() };
+        let m_baja = mods_pizarra(&baja);
+        let m_alta = mods_pizarra(&alta);
+        assert!(m_alta.genera > m_baja.genera);
+        assert!(m_alta.concede > m_baja.concede);
+        assert!(m_alta.genera > 1.0 && m_baja.genera < 1.0);
+    }
+
+    #[test]
+    fn pizarra_ordenes_y_saneo() {
+        let mut s = temporada("rma", 5);
+        let ids: Vec<String> = s
+            .equipos
+            .iter()
+            .find(|t| t.id == "rma")
+            .unwrap()
+            .jugadores
+            .iter()
+            .take(4)
+            .map(|j| j.id.clone())
+            .collect();
+        let mut ordenes = std::collections::BTreeMap::new();
+        ordenes.insert(ids[0].clone(), "atacar".to_string());
+        ordenes.insert(ids[1].clone(), "defender".to_string());
+        ordenes.insert("no-existe".to_string(), "atacar".to_string());
+        ordenes.insert(ids[2].clone(), "inventado".to_string());
+        let p = Pizarra {
+            presion: 180,
+            anchura: 70,
+            linea_defensiva: 30,
+            balon_parado: 100,
+            ordenes,
+        };
+        let nueva = fijar_pizarra(&mut s, &p);
+        let guardada = nueva.pizarra.clone().unwrap();
+        assert_eq!(guardada.presion, 100);
+        assert_eq!(guardada.ordenes.len(), 2);
+        assert!(!guardada.ordenes.contains_key("no-existe"));
+        assert_eq!(guardada.ordenes.get(&ids[0]).map(String::as_str), Some("atacar"));
+        let ataque = mods_pizarra(&Pizarra { ordenes: guardada.ordenes.clone(), ..Pizarra::default() });
+        // Un atacante sube ataque y riesgo; un defensor baja ambos.
+        assert!(ataque.genera > 1.0);
+        let mut solo_atacar = std::collections::BTreeMap::new();
+        solo_atacar.insert(ids[0].clone(), "atacar".to_string());
+        let mut solo_defender = std::collections::BTreeMap::new();
+        solo_defender.insert(ids[1].clone(), "defender".to_string());
+        let m_atacar = mods_pizarra(&Pizarra { ordenes: solo_atacar, ..Pizarra::default() });
+        let m_defender = mods_pizarra(&Pizarra { ordenes: solo_defender, ..Pizarra::default() });
+        assert!(m_atacar.genera > 1.0 && m_atacar.concede > 1.0);
+        assert!(m_defender.genera < 1.0 && m_defender.concede < 1.0);
+        // Fatiga extra solo con presión alta.
+        let mut con_presion = temporada("rma", 5);
+        con_presion.pizarra = Some(Pizarra { presion: 100, ..Pizarra::default() });
+        assert_eq!(fatiga_extra_pizarra(&con_presion), 5);
+        assert_eq!(fatiga_extra_pizarra(&temporada("rma", 5)), 0);
+    }
+
+    #[test]
+    fn pizarra_afecta_goles_esperados_en_play_matchday() {
+        let mut base = temporada("rma", 6);
+        let mut con_pizarra = temporada("rma", 6);
+        con_pizarra.pizarra = Some(Pizarra { presion: 100, balon_parado: 100, anchura: 100, ..Pizarra::default() });
+        play_matchday(&mut base);
+        play_matchday(&mut con_pizarra);
+        let r_base = base
+            .resultados
+            .iter()
+            .find(|r| r.local_id == "rma" || r.visitante_id == "rma")
+            .unwrap();
+        let r_piz = con_pizarra
+            .resultados
+            .iter()
+            .find(|r| r.local_id == "rma" || r.visitante_id == "rma")
+            .unwrap();
+        let (xg_base, xg_piz) = if r_base.local_id == "rma" {
+            (r_base.resultado.goles_esperados_local, r_piz.resultado.goles_esperados_local)
+        } else {
+            (r_base.resultado.goles_esperados_visitante, r_piz.resultado.goles_esperados_visitante)
+        };
+        assert!(xg_piz > xg_base, "xg con pizarra {xg_piz} vs base {xg_base}");
     }
 
     #[test]

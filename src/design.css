@@ -2024,3 +2024,24 @@ a:hover {
   .rival-linea { grid-template-columns: 5.2rem 1fr; }
   .rival-planes { grid-template-columns: 1fr; }
 }
+
+/* Bloque B · Punto 6: pizarra avanzada */
+.pizarra { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 1rem; }
+.pizarra h3 { margin: 0; font-family: var(--fuente-titulos); }
+.pizarra-ayuda { margin: 0; font-size: 0.82rem; color: var(--texto-suave); }
+.pizarra-controles { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.7rem; }
+.pizarra-control { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.55rem 0.65rem; border: 1px solid var(--borde); border-radius: var(--radio-m); background: var(--superficie-2); }
+.pizarra-control-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.pizarra-control label { font-weight: 600; font-size: 0.9rem; }
+.pizarra-valor { font-family: var(--fuente-numeros); font-weight: 700; font-size: 1rem; min-width: 2.2rem; text-align: right; }
+.pizarra input[type="range"] { width: 100%; height: 44px; margin: 0; accent-color: var(--acento); cursor: pointer; background: transparent; touch-action: pan-y; }
+.pizarra-control-ayuda { margin: 0; font-size: 0.78rem; color: var(--texto-suave); }
+.pizarra-neutro { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; align-self: flex-start; min-height: 44px; }
+.pizarra-neutro svg { width: 18px; height: 18px; }
+.pizarra-ordenes { border: 1px solid var(--borde); border-radius: var(--radio-m); padding: 0.25rem 0.65rem; }
+.pizarra-ordenes summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; font-size: 0.9rem; }
+.pizarra-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.4rem; padding-bottom: 0.5rem; }
+.pizarra-jugador { display: flex; flex-direction: column; gap: 0.2rem; }
+.pizarra-jugador label { font-size: 0.82rem; }
+.pizarra-jugador select { min-height: 44px; width: 100%; padding: 0 0.6rem; font: inherit; font-size: 0.88rem; color: var(--texto); background: var(--superficie-2); border: 1px solid var(--borde); border-radius: var(--radio-m); }
+.pizarra-jugador select:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }

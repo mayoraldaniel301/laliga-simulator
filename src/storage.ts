@@ -397,7 +397,37 @@ function validarSaveData(valor: unknown): SaveData {
       planPartido:
         typeof seasonRaw.planPartido === "string" ? seasonRaw.planPartido : null,
       planJornada: numero(seasonRaw.planJornada),
+      // Pizarra avanzada (Bloque B): opcional dentro de v6.
+      pizarra: validarPizarra(seasonRaw.pizarra),
     },
+  };
+}
+
+function validarPizarra(valor: unknown): Season["pizarra"] {
+  if (!esRegistro(valor)) {
+    return null;
+  }
+  const acotar = (n: unknown): number => {
+    const v = numero(n);
+    return v === null ? 50 : Math.max(0, Math.min(100, v));
+  };
+  const ordenes: Record<string, string> = {};
+  if (esRegistro(valor.ordenes)) {
+    for (const [id, orden] of Object.entries(valor.ordenes)) {
+      if (
+        typeof orden === "string" &&
+        ["equilibrado", "atacar", "defender"].includes(orden)
+      ) {
+        ordenes[id] = orden;
+      }
+    }
+  }
+  return {
+    presion: acotar(valor.presion),
+    anchura: acotar(valor.anchura),
+    lineaDefensiva: acotar(valor.lineaDefensiva),
+    balonParado: acotar(valor.balonParado),
+    ordenes,
   };
 }
 

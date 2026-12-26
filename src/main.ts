@@ -808,6 +808,15 @@ const acciones: AccionesVista = {
     avisar("Has aceptado la oferta: ya entrenas a tu nuevo club.");
     mostrarVista();
   },
+  guardarPizarra: (pizarra) => {
+    if (!estado.season) {
+      return;
+    }
+    estado.season = JSON.parse(
+      motorListo().set_pizarra(JSON.stringify(estado.season), JSON.stringify(pizarra)),
+    ) as Season;
+    guardarPartida(estado.equipoId, estado.season, idiomaActual());
+  },
   elegirPlanPartido: (plan) => {
     if (!estado.season) {
       return;

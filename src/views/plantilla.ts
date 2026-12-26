@@ -5,6 +5,7 @@ import { cartaJugador, rangoCarta } from "../ui/cartaJugador";
 import { crearTarjeta } from "../ui/tarjeta";
 import { camisetaEquipo } from "../ui/escudo";
 import { radarJugador } from "../ui/radar";
+import { crearPizarra } from "../ui/pizarra";
 import { actualizarCabecera, miEquipo, millones } from "./helpers";
 
 const POSICIONES: Position[] = ["POR", "DEF", "MED", "DEL"];
@@ -283,6 +284,9 @@ export function pintarPlantilla(
   }
   seccionTactica.cuerpo.append(rejillaEstilo);
   contenedor.append(seccionTactica.tarjeta);
+
+  // Pizarra avanzada con efecto real en el motor (Bloque B, punto 6).
+  contenedor.append(crearPizarra(estado, equipo, acciones));
 
   const campoSeccion = document.createElement("section");
   campoSeccion.className = "campo-wrap";

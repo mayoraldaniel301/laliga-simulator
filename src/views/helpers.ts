@@ -2,6 +2,7 @@ import type { AccionesVista, AppState } from "../state";
 import type {
   InformeRival,
   InjuryInfo,
+  Pizarra,
   MarketFilters,
   MarketPlayer,
   PlayerCondition,
@@ -93,6 +94,28 @@ export function obtenerInformeRival(estado: AppState): InformeRival | null {
   } catch {
     return null;
   }
+}
+
+export const PIZARRA_NEUTRA: Pizarra = {
+  presion: 50,
+  anchura: 50,
+  lineaDefensiva: 50,
+  balonParado: 50,
+  ordenes: {},
+};
+
+export function obtenerPizarra(estado: AppState): Pizarra {
+  const p = estado.season?.pizarra;
+  if (!p) {
+    return { ...PIZARRA_NEUTRA, ordenes: {} };
+  }
+  return {
+    presion: p.presion ?? 50,
+    anchura: p.anchura ?? 50,
+    lineaDefensiva: p.lineaDefensiva ?? 50,
+    balonParado: p.balonParado ?? 50,
+    ordenes: { ...(p.ordenes ?? {}) },
+  };
 }
 
 export function obtenerResumen(estado: AppState): SeasonSummary | null {

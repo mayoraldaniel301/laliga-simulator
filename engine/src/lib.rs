@@ -274,6 +274,17 @@ pub fn set_plan_partido(state_json: &str, plan: &str) -> String {
     serde_json::to_string(&nueva).expect("no se pudo serializar la temporada")
 }
 
+/// Guarda la pizarra avanzada del equipo del usuario y devuelve la temporada.
+#[wasm_bindgen]
+pub fn set_pizarra(state_json: &str, pizarra_json: &str) -> String {
+    let mut season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let pizarra: crate::tactica::Pizarra =
+        serde_json::from_str(pizarra_json).expect("pizarra_json no es una pizarra válida");
+    let nueva = crate::tactica::fijar_pizarra(&mut season, &pizarra);
+    serde_json::to_string(&nueva).expect("no se pudo serializar la temporada")
+}
+
 /// Paga la cláusula de rescisión de un jugador y lo ficha.
 #[wasm_bindgen]
 pub fn buy_release_clause(state_json: &str, player_id: &str) -> String {

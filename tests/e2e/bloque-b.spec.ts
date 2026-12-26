@@ -72,6 +72,70 @@ test("B5: informe del rival, plan de partido y guardado v6", async ({ page }) =>
   expect(errores).toEqual([]);
 });
 
+test("B6: pizarra avanzada con sliders, órdenes y persistencia", async ({ page }) => {
+  const errores: string[] = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errores.push(m.text());
+  });
+
+  await empezar(page);
+  await page.locator('.nav-button[data-vista="plantilla"]').click();
+  const pizarra = page.locator(".pizarra");
+  await expect(pizarra).toBeVisible();
+  await expect(pizarra.locator('input[type="range"]')).toHaveCount(4);
+
+  // Slider de presión a 100.
+  await pizarra.locator("#pizarra-presion").evaluate((el) => {
+    const input = el as HTMLInputElement;
+    input.value = "100";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await expect(pizarra.locator('.pizarra-control:has(#pizarra-presion) output')).toHaveText("100");
+  let guardado = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("laliga-simulator-save-v6") ?? "{}"),
+  );
+  expect(guardado.season.pizarra.presion).toBe(100);
+  expect(guardado.season.pizarra.anchura).toBe(50);
+
+  // Orden individual para el primer jugador.
+  await pizarra.locator("summary").click();
+  const select = pizarra.locator(".pizarra-jugador select").first();
+  const idJugador = await select.getAttribute("data-jugador-id");
+  await select.selectOption("atacar");
+  guardado = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("laliga-simulator-save-v6") ?? "{}"),
+  );
+  expect(guardado.season.pizarra.ordenes[idJugador as string]).toBe("atacar");
+
+  // Persiste tras recargar.
+  await page.reload();
+  await page.waitForSelector(".equipo-row");
+  await page.getByRole("button", { name: "Continuar partida" }).click();
+  await expect(page.locator(".club-hero")).toBeVisible();
+  await page.locator('.nav-button[data-vista="plantilla"]').click();
+  await expect(page.locator(".pizarra #pizarra-presion")).toHaveValue("100");
+  await page.locator(".pizarra summary").click();
+  await expect(
+    page.locator(`.pizarra-jugador select[data-jugador-id="${idJugador}"]`),
+  ).toHaveValue("atacar");
+
+  // Volver a valores neutros.
+  await page.getByRole("button", { name: "Volver a valores neutros" }).click();
+  await expect(page.locator(".pizarra #pizarra-presion")).toHaveValue("50");
+  await expect(
+    page.locator(`.pizarra-jugador select[data-jugador-id="${idJugador}"]`),
+  ).toHaveValue("equilibrado");
+  guardado = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("laliga-simulator-save-v6") ?? "{}"),
+  );
+  expect(guardado.season.pizarra.presion).toBe(50);
+  expect(Object.keys(guardado.season.pizarra.ordenes)).toHaveLength(0);
+
+  expect(errores).toEqual([]);
+});
+
 test("B5: guardado v5 se migra a v6 con plan neutro", async ({ page }) => {
   await page.goto("/");
   await page.waitForSelector(".equipo-row");

@@ -272,6 +272,15 @@ export interface Season {
   camisetasRetiradas?: CamisetaRetirada[];
   planPartido?: string | null;
   planJornada?: number | null;
+  pizarra?: Pizarra | null;
+}
+
+export interface Pizarra {
+  presion: number;
+  anchura: number;
+  lineaDefensiva: number;
+  balonParado: number;
+  ordenes: Record<string, string>;
 }
 
 export interface LineaFuerza {

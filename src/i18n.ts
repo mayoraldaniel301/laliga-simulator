@@ -407,6 +407,29 @@ const ES_EN: Record<string, string> = {
     "The plan changes expected chances for this match only.",
   "No hay próximo partido. El informe del rival aparece cuando hay jornada pendiente.":
     "There is no next match. The rival report appears when a matchday is pending.",
+  // Bloque B: pizarra avanzada
+  "Pizarra avanzada": "Advanced tactics board",
+  "Ajusta el plan del equipo. 50 es neutro; los cambios se guardan y se aplican en los próximos partidos.":
+    "Adjust the team plan. 50 is neutral; changes are saved and used in the next matches.",
+  Presión: "Pressing",
+  Anchura: "Width",
+  "Línea defensiva": "Defensive line",
+  "Balón parado": "Set pieces",
+  "Presionar arriba suma ataque y riesgo atrás; también cansa más al equipo.":
+    "Pressing high adds attack and risk at the back; it also tires the squad more.",
+  "Abrir el campo da más ataque y algo menos de riesgo.":
+    "Opening up the pitch gives more attack and slightly less risk.",
+  "Adelantar la línea da más ataque y más riesgo.":
+    "Pushing the line up gives more attack and more risk.",
+  "Más trabajo de balón parado mejora el ataque y baja algo el riesgo.":
+    "More set-piece work improves the attack and slightly lowers the risk.",
+  "Volver a valores neutros": "Back to neutral values",
+  "Órdenes individuales": "Individual orders",
+  "Atacar suma ataque y riesgo; defender resta ambos. Equilibrado no cambia nada.":
+    "Attack adds attack and risk; defend reduces both. Balanced changes nothing.",
+  Atacar: "Attack",
+  Defender: "Defend",
+  " de 100": " of 100",
 };
 
 /** Reglas para textos con números o nombres insertados. */

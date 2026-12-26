@@ -133,6 +133,9 @@ pub struct Season {
     pub plan_partido: Option<String>,
     #[serde(default)]
     pub plan_jornada: Option<u32>,
+    /// Pizarra avanzada del equipo del usuario (Bloque B, punto 6).
+    #[serde(default)]
+    pub pizarra: Option<crate::tactica::Pizarra>,
 }
 
 fn aficion_inicial() -> i32 {
@@ -302,6 +305,7 @@ pub fn create_season(equipos: Vec<Team>, semilla_base: u32) -> Season {
         camisetas_retiradas: Vec::new(),
         plan_partido: None,
         plan_jornada: None,
+        pizarra: None,
     }
 }
 
@@ -445,6 +449,16 @@ pub fn play_matchday(season: &mut Season) {
         );
         resultado.lesiones.extend(lesionados_local.iter().cloned());
         resultado.lesiones.extend(lesionados_visitante.iter().cloned());
+        // Presión alta de la pizarra: cansancio extra al terminar.
+        let fatiga_extra = crate::tactica::fatiga_extra_pizarra(season);
+        if fatiga_extra > 0 {
+            let id_usuario = season.equipo_usuario_id.clone();
+            if let Some(equipo_usuario) = season.equipos.iter_mut().find(|t| t.id == id_usuario) {
+                for j in equipo_usuario.jugadores.iter_mut() {
+                    j.cansancio = (j.cansancio + fatiga_extra).min(100);
+                }
+            }
+        }
         // Añadir las lesiones nuevas a la narración del partido.
         for (equipo_idx, ids) in [
             (indice_local, &lesionados_local),

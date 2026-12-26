@@ -1,4 +1,4 @@
-import type { MarketFilters, Season } from "./types";
+import type { MarketFilters, Pizarra, Season } from "./types";
 
 export type Vista =
   | "inicio"
@@ -73,6 +73,7 @@ export interface AccionesVista {
   responderPrensa: (opcionId: string) => void;
   aceptarOfertaClub: (equipoId: string) => void;
   elegirPlanPartido: (plan: string) => void;
+  guardarPizarra: (pizarra: Pizarra) => void;
 }
 
 export function crearEstadoInicial(equipoId: string): AppState {

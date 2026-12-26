@@ -45,9 +45,10 @@ for (const ancho of [360, 390, 768, 1440]) {
     } else if (PUNTO === "b6") {
       await page.locator('.nav-button[data-vista="plantilla"]').click();
       await page.waitForSelector(".pizarra");
+      await page.locator(".pizarra summary").click();
       selector = ".pizarra";
       nombre = "pizarra";
-      tactilesSelector = ".pizarra input, .pizarra .opcion, .pizarra button";
+      tactilesSelector = ".pizarra input, .pizarra .opcion, .pizarra button, .pizarra select, .pizarra summary";
     } else if (PUNTO === "b7" || PUNTO === "b8") {
       await page.locator("#simular-cabecera").click();
       await page.waitForSelector(".vs-split");

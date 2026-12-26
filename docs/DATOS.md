@@ -151,3 +151,6 @@ marcadas como **estimadas** o **ficticias**.
 | Alineación probable del rival | Ficticio | Once que elige el motor (`choose_lineup`) |
 | Puntos débiles del rival | Ficticio | Regla del juego: línea más baja, cansancio ≥ 65, bajas y 2+ derrotas en 5 |
 | Plan de partido (equilibrado, presionar, bloque bajo, juego directo, controlar) | Estimado | Multiplicador de goles esperados por jornada: 1/1, 1,06/1,05, 0,94/0,94, 1,03/1,00, 1,00/0,97 (propios/contrarios) |
+| Pizarra avanzada (presión, anchura, línea defensiva, balón parado) | Estimado | Regla del juego: cada punto sobre 50 suma +0,12 %/+0,10 % (presión), +0,06 %/-0,04 % (anchura), +0,04 %/+0,08 % (línea), +0,08 %/-0,02 % (balón parado) a ataque/riesgo; multiplicador total acotado a 0,85-1,15 |
+| Órdenes individuales (Atacar/Defender) | Estimado | ±0,2-0,3 % por jugador, máximo ±3 % |
+| Cansancio extra por presión alta | Estimado | +1 por cada 10 puntos de presión sobre 50 (máximo +5) |

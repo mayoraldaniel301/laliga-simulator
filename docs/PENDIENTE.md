@@ -96,7 +96,8 @@ se anota aquí de forma honesta; nada de lo listado rompe partidas guardadas.
 
 - **Guardado v6** (clave `laliga-simulator-save-v6`): lee y migra v5, v4, v3, v2 y v1; los campos nuevos tienen valores por defecto.
 - **Punto 5 · Informe del rival y plan específico (hecho)**: tarjeta en el panel con líneas comparadas (ataque, medio, defensa, portería), forma de los últimos 5, alineación probable desplegable, puntos débiles calculados del rival y 5 planes de partido que modifican los goles esperados solo en esa jornada (`engine/src/tactica.rs`, `informe_rival`, `set_plan_partido`). Tests Rust (5 nuevos) y E2E (`tests/e2e/bloque-b.spec.ts`); capturas `docs/auditoria/bloque-b-informe-rival-*`; axe 0 avisos.
-- Pendiente en este bloque: pizarra avanzada, cambios y ajustes en directo y repetición 2D.
+- **Punto 6 · Pizarra avanzada (hecho)**: tarjeta en Plantilla con 4 sliders (Presión, Anchura, Línea defensiva, Balón parado; 0-100, 50 neutro), órdenes individuales por jugador (Equilibrado/Atacar/Defender) y botón de valores neutros (`engine/src/tactica.rs`, `set_pizarra`). Efecto real en goles esperados (multiplicadores acotados a 0,85-1,15 y ±3 % por órdenes); la presión alta añade hasta +5 de cansancio al terminar el partido. Tests Rust (4 nuevos) y E2E; capturas `docs/auditoria/bloque-b-pizarra-*`; axe 0 avisos.
+- Pendiente en este bloque: cambios y ajustes en directo y repetición 2D.
 
 ## Bloques C a F — pendientes
 
