@@ -2178,5 +2178,15 @@ a:hover {
   .inversion-svg .estadio-nivel, .inversion-svg .ciudad-nivel { transition: none; }
 }
 
+/* Bloque D · Punto D3: selección nacional */
+.seleccion h4 { margin: 0.7rem 0 0.3rem; font-size: 0.92rem; }
+.seleccion-proxima { margin: 0.3rem 0 0; font-family: var(--fuente-numeros); font-weight: 700; font-size: 0.86rem; }
+.seleccion-convocados { display: flex; flex-direction: column; gap: 0.4rem; }
+.convocado-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; padding: 0.45rem 0.6rem; border: 1px solid var(--borde); border-radius: var(--radio-m); background: var(--superficie-2); font-size: 0.86rem; }
+.convocado-pais { padding: 0.1rem 0.45rem; border-radius: 999px; border: 1px solid var(--borde); font-size: 0.76rem; }
+.convocado-riesgo { margin-left: auto; font-family: var(--fuente-numeros); font-size: 0.78rem; color: var(--texto-suave); }
+.convocado-lesionado { padding: 0.1rem 0.45rem; border-radius: 999px; background: color-mix(in srgb, var(--rojo) 20%, var(--superficie)); border: 1px solid var(--rojo); font-size: 0.74rem; font-weight: 700; }
+.seleccion-historial { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.82rem; color: var(--texto-suave); }
+
 /* Bloque C · Punto C3: cuerpo técnico y probabilidad estimada */
 .rival-probabilidad { margin: 0 0 0.6rem; padding: 0.4rem 0.6rem; border: 1px solid var(--borde); border-radius: var(--radio-m); background: var(--superficie-2); color: var(--texto); font-family: var(--fuente-numeros); font-weight: 700; font-size: 0.86rem; }

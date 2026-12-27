@@ -425,7 +425,52 @@ function validarSaveData(valor: unknown): SaveData {
         ? validarReventas(seasonRaw.reventas)
         : [],
       inversiones: validarInversiones(seasonRaw.inversiones),
+      seleccion: validarSeleccion(seasonRaw.seleccion),
     },
+  };
+}
+
+function validarConvocado(valor: unknown): NonNullable<Season["seleccion"]>["convocados"][number] | null {
+  if (!esRegistro(valor)) return null;
+  const jugadorId = texto(valor.jugadorId);
+  if (!jugadorId) return null;
+  return {
+    jugadorId,
+    nombre: texto(valor.nombre) ?? "",
+    pais: texto(valor.pais) ?? "",
+    riesgoPct: Math.max(0, Math.min(100, Math.round(numero(valor.riesgoPct) ?? 0))),
+    lesionado: valor.lesionado === true,
+  };
+}
+
+function validarSeleccion(valor: unknown): NonNullable<Season["seleccion"]> {
+  const convocados = (bruto: unknown): NonNullable<Season["seleccion"]>["convocados"] => {
+    if (!Array.isArray(bruto)) return [];
+    const lista: NonNullable<Season["seleccion"]>["convocados"] = [];
+    for (const item of bruto) {
+      const c = validarConvocado(item);
+      if (c) lista.push(c);
+    }
+    return lista;
+  };
+  if (!esRegistro(valor)) {
+    return { convocados: [], historial: [], ventanasProcesadas: [] };
+  }
+  const historial: NonNullable<Season["seleccion"]>["historial"] = [];
+  if (Array.isArray(valor.historial)) {
+    for (const item of valor.historial) {
+      if (!esRegistro(item)) continue;
+      const jornada = numero(item.jornada);
+      if (jornada === null) continue;
+      historial.push({ jornada, jugadores: convocados(item.jugadores) });
+    }
+  }
+  return {
+    convocados: convocados(valor.convocados),
+    historial,
+    ventanasProcesadas: Array.isArray(valor.ventanasProcesadas)
+      ? valor.ventanasProcesadas.filter((v): v is number => numero(v) !== null)
+      : [],
   };
 }
 

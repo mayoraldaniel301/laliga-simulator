@@ -1,10 +1,15 @@
 // Bloque C: tarjetas del club en la vista Plantilla.
 // C1: lesiones con tipo y recaída + cuerpo médico.
 import type { AccionesVista, AppState } from "../state";
-import type { InversionesVista, ObraVista, Team } from "../types";
+import type { Convocado, InversionesVista, ObraVista, Team } from "../types";
 import { idiomaActual } from "../i18n";
 import { crearTarjeta } from "./tarjeta";
-import { obtenerClub, obtenerInversiones, millones } from "../views/helpers";
+import {
+  obtenerClub,
+  obtenerInversiones,
+  obtenerSeleccion,
+  millones,
+} from "../views/helpers";
 
 export function etiquetaTipoLesion(tipo: string): string {
   const en = idiomaActual() === "en";
@@ -241,7 +246,131 @@ export function crearClub(
 
   bloques.push(crearInversiones(estado, acciones));
 
+  bloques.push(crearSeleccion(estado));
+
   return bloques;
+}
+
+function nombreSeleccionUI(pais: string, en: boolean): string {
+  const mapa: Record<string, [string, string]> = {
+    ESP: ["España", "Spain"],
+    FRA: ["Francia", "France"],
+    BRA: ["Brasil", "Brazil"],
+    ENG: ["Inglaterra", "England"],
+    GER: ["Alemania", "Germany"],
+    ALE: ["Alemania", "Germany"],
+    ARG: ["Argentina", "Argentina"],
+    POR: ["Portugal", "Portugal"],
+    URU: ["Uruguay", "Uruguay"],
+    BEL: ["Bélgica", "Belgium"],
+    NED: ["Países Bajos", "Netherlands"],
+    NLD: ["Países Bajos", "Netherlands"],
+    CRO: ["Croacia", "Croatia"],
+    MAR: ["Marruecos", "Morocco"],
+    SEN: ["Senegal", "Senegal"],
+    ITA: ["Italia", "Italy"],
+    COL: ["Colombia", "Colombia"],
+  };
+  const par = mapa[pais.toUpperCase()];
+  if (!par) return pais;
+  return en ? par[1] : par[0];
+}
+
+function crearSeleccion(estado: AppState): HTMLElement {
+  const en = idiomaActual() === "en";
+  const vista = obtenerSeleccion(estado);
+  const tarjeta = crearTarjeta("Selección nacional");
+  tarjeta.tarjeta.classList.add("seleccion");
+  if (!vista) {
+    return tarjeta.tarjeta;
+  }
+  const intro = document.createElement("p");
+  intro.className = "jugador-extra";
+  intro.textContent = en
+    ? "Four international windows each season (matchdays 8, 16, 26 and 34). Your best fit players can be called up and carry an estimated injury risk."
+    : "Cuatro ventanas internacionales por temporada (jornadas 8, 16, 26 y 34). Tus mejores jugadores disponibles pueden ser convocados y tienen un riesgo estimado de lesión.";
+  const proxima = document.createElement("p");
+  proxima.className = "seleccion-proxima";
+  if (vista.proxima !== null) {
+    proxima.textContent = en
+      ? `Next window: matchday ${vista.proxima}`
+      : `Próxima ventana: jornada ${vista.proxima}`;
+  } else {
+    proxima.textContent = en
+      ? "No international windows left this season."
+      : "No quedan ventanas de selección esta temporada.";
+  }
+  tarjeta.cuerpo.append(intro, proxima);
+
+  const titulo = document.createElement("h4");
+  titulo.textContent = en ? "Latest call-ups" : "Última convocatoria";
+  tarjeta.cuerpo.append(titulo);
+  const lista = document.createElement("div");
+  lista.className = "seleccion-convocados";
+  if (vista.convocados.length === 0) {
+    const vacio = document.createElement("p");
+    vacio.className = "estado-vacio";
+    vacio.textContent = en
+      ? "No players called up yet."
+      : "Sin convocados todavía.";
+    lista.append(vacio);
+  } else {
+    for (const c of vista.convocados) {
+      lista.append(filaConvocado(c, en));
+    }
+  }
+  tarjeta.cuerpo.append(lista);
+
+  if (vista.historial.length > 0) {
+    const tituloHistorial = document.createElement("h4");
+    tituloHistorial.textContent = en ? "Call-up history" : "Historial de convocatorias";
+    tarjeta.cuerpo.append(tituloHistorial);
+    const historial = document.createElement("ul");
+    historial.className = "seleccion-historial";
+    for (const convocatoria of vista.historial) {
+      const item = document.createElement("li");
+      item.className = "seleccion-historial-row";
+      item.dataset.jornada = String(convocatoria.jornada);
+      const nombres = convocatoria.jugadores
+        .map((c) => `${c.nombre} (${nombreSeleccionUI(c.pais, en)})`)
+        .join(", ");
+      const lesionados = convocatoria.jugadores.filter((c) => c.lesionado).length;
+      item.textContent =
+        `${en ? "Matchday" : "Jornada"} ${convocatoria.jornada}: ${nombres}` +
+        (lesionados > 0
+          ? en
+            ? ` · ${lesionados} injured`
+            : ` · ${lesionados} lesionado(s)`
+          : "");
+      historial.append(item);
+    }
+    tarjeta.cuerpo.append(historial);
+  }
+  return tarjeta.tarjeta;
+}
+
+function filaConvocado(c: Convocado, en: boolean): HTMLElement {
+  const fila = document.createElement("div");
+  fila.className = "convocado-row";
+  fila.dataset.jugadorId = c.jugadorId;
+  const nombre = document.createElement("strong");
+  nombre.textContent = c.nombre;
+  const pais = document.createElement("span");
+  pais.className = "convocado-pais";
+  pais.textContent = nombreSeleccionUI(c.pais, en);
+  const riesgo = document.createElement("span");
+  riesgo.className = "convocado-riesgo";
+  riesgo.textContent = en
+    ? `Injury risk: ${c.riesgoPct} %`
+    : `Riesgo de lesión: ${c.riesgoPct} %`;
+  fila.append(nombre, pais, riesgo);
+  if (c.lesionado) {
+    const lesionado = document.createElement("span");
+    lesionado.className = "convocado-lesionado";
+    lesionado.textContent = en ? "Injured" : "Lesionado";
+    fila.append(lesionado);
+  }
+  return fila;
 }
 
 const SVG_NS = "http://www.w3.org/2000/svg";

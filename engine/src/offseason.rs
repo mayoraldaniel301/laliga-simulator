@@ -928,6 +928,10 @@ pub fn start_next_season(season: &Season) -> Season {
         .collect();
     nueva.agentes_contratados.clear();
     crate::bloque_d::aplicar_mejoras_ciudad_cantera(&mut nueva);
+    // Bloque D (D3): la selección conserva solo el historial entre temporadas.
+    nueva.seleccion.historial = season.seleccion.historial.clone();
+    nueva.seleccion.convocados.clear();
+    nueva.seleccion.ventanas_procesadas.clear();
     nueva.aficion = (season.aficion + if resumen.objetivo_cumplido { 5 } else { -5 }).clamp(0, 100);
     nueva.objetivos = Some(crate::carrera::generar_objetivos(&nueva));
     // Logros sencillos y acumulativos.

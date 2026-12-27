@@ -438,6 +438,251 @@ pub fn ejecutar_trueque(
     ok(season, Some(dinero))
 }
 
+// ===== D3 · Selección nacional: convocatorias y riesgo de lesión =====
+
+/// Jornadas de la temporada con ventana de selección.
+pub const VENTANAS_SELECCION: [u32; 4] = [8, 16, 26, 34];
+/// Valoración mínima para entrar en la convocatoria.
+pub const VALORACION_MIN_SELECCION: u32 = 78;
+/// Máximo de convocados del equipo del usuario por ventana.
+pub const MAX_CONVOCADOS: usize = 3;
+/// Riesgo base de lesión en la selección y extra por cansancio.
+pub const RIESGO_BASE_SELECCION: f64 = 0.06;
+pub const RIESGO_POR_CANSANCIO: f64 = 0.001;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Convocado {
+    pub jugador_id: String,
+    pub nombre: String,
+    /// Código del país (nacionalidad del jugador).
+    pub pais: String,
+    /// Riesgo estimado de lesión durante la ventana (0-100).
+    pub riesgo_pct: u32,
+    pub lesionado: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Convocatoria {
+    pub jornada: u32,
+    pub jugadores: Vec<Convocado>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Seleccion {
+    #[serde(default)]
+    pub convocados: Vec<Convocado>,
+    #[serde(default)]
+    pub historial: Vec<Convocatoria>,
+    #[serde(default)]
+    pub ventanas_procesadas: Vec<u32>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SeleccionVista {
+    pub ventanas: Vec<u32>,
+    pub proxima: Option<u32>,
+    pub convocados: Vec<Convocado>,
+    pub historial: Vec<Convocatoria>,
+}
+
+/// Nombre de la selección a partir del código de nacionalidad.
+pub fn nombre_seleccion(pais: &str, idioma: &str) -> String {
+    let en = idioma == "en";
+    match pais.to_uppercase().as_str() {
+        "ESP" => if en { "Spain" } else { "España" }.to_string(),
+        "FRA" => if en { "France" } else { "Francia" }.to_string(),
+        "BRA" => if en { "Brazil" } else { "Brasil" }.to_string(),
+        "ENG" => if en { "England" } else { "Inglaterra" }.to_string(),
+        "GER" | "ALE" => if en { "Germany" } else { "Alemania" }.to_string(),
+        "ARG" => if en { "Argentina" } else { "Argentina" }.to_string(),
+        "POR" => if en { "Portugal" } else { "Portugal" }.to_string(),
+        "URU" => if en { "Uruguay" } else { "Uruguay" }.to_string(),
+        "BEL" => if en { "Belgium" } else { "Bélgica" }.to_string(),
+        "NED" | "NLD" => if en { "Netherlands" } else { "Países Bajos" }.to_string(),
+        "CRO" => if en { "Croatia" } else { "Croacia" }.to_string(),
+        "MAR" => if en { "Morocco" } else { "Marruecos" }.to_string(),
+        "SEN" => if en { "Senegal" } else { "Senegal" }.to_string(),
+        "ITA" => if en { "Italy" } else { "Italia" }.to_string(),
+        "COL" => if en { "Colombia" } else { "Colombia" }.to_string(),
+        otro => otro.to_string(),
+    }
+}
+
+fn siguiente_ventana(jornada: u32) -> Option<u32> {
+    VENTANAS_SELECCION
+        .iter()
+        .copied()
+        .find(|v| *v > jornada)
+}
+
+/// Riesgo de lesión en la selección según el cansancio del jugador.
+pub fn riesgo_lesion_seleccion(cansancio: u32) -> f64 {
+    (RIESGO_BASE_SELECCION + RIESGO_POR_CANSANCIO * cansancio as f64).clamp(0.01, 0.35)
+}
+
+/// Convocatoria y riesgo de lesión en una ventana de selección. Solo se
+/// procesa una vez por ventana y afecta a los mejores jugadores sanos del
+/// equipo del usuario (3 como máximo).
+pub fn procesar_seleccion(season: &mut Season, jornada: u32) {
+    if !VENTANAS_SELECCION.contains(&jornada) {
+        return;
+    }
+    if season.seleccion.ventanas_procesadas.contains(&jornada) {
+        return;
+    }
+    let Some(idx) = indice_usuario(season) else {
+        return;
+    };
+    season.seleccion.ventanas_procesadas.push(jornada);
+
+    let mut candidatos: Vec<(String, String, String, u32)> = season.equipos[idx]
+        .jugadores
+        .iter()
+        .filter(|j| {
+            j.valoracion_general >= VALORACION_MIN_SELECCION
+                && j.lesion_jornadas_restantes == 0
+                && !j.nacionalidad.is_empty()
+                && j.nacionalidad != "N/D"
+        })
+        .map(|j| {
+            (
+                j.id.clone(),
+                j.nombre.clone(),
+                j.nacionalidad.clone(),
+                j.cansancio,
+            )
+        })
+        .collect();
+    candidatos.sort_by(|a, b| {
+        let va = season.equipos[idx]
+            .jugadores
+            .iter()
+            .find(|j| j.id == a.0)
+            .map(|j| j.valoracion_general)
+            .unwrap_or(0);
+        let vb = season.equipos[idx]
+            .jugadores
+            .iter()
+            .find(|j| j.id == b.0)
+            .map(|j| j.valoracion_general)
+            .unwrap_or(0);
+        vb.cmp(&va).then_with(|| a.1.cmp(&b.1))
+    });
+    candidatos.truncate(MAX_CONVOCADOS);
+
+    let semilla = season.semilla_base ^ jornada.wrapping_mul(104_729);
+    let mut convocados: Vec<Convocado> = Vec::new();
+    let mut lesionados_nombres: Vec<String> = Vec::new();
+    let mut nuevos_detalles: Vec<crate::club::LesionDetalle> = Vec::new();
+    for (id, nombre, pais, cansancio) in candidatos {
+        let riesgo = riesgo_lesion_seleccion(cansancio);
+        let tira = crate::game::fraccion(semilla, &format!("seleccion:{id}:{jornada}"));
+        let lesionado = tira < riesgo;
+        if lesionado {
+            let duracion = 1 + (crate::game::hash_u64(
+                semilla,
+                &format!("seleccion-duracion:{id}:{jornada}"),
+            ) % 3) as u32;
+            if let Some(j) = season.equipos[idx]
+                .jugadores
+                .iter_mut()
+                .find(|j| j.id == id)
+            {
+                j.lesion_jornadas_restantes = j.lesion_jornadas_restantes.max(duracion);
+            }
+            let tipo = crate::club::tipo_lesion(season.semilla_base, &id, duracion).to_string();
+            nuevos_detalles.push(crate::club::LesionDetalle {
+                jugador_id: id.clone(),
+                jugador_nombre: nombre.clone(),
+                tipo,
+                jornadas_totales: duracion,
+                jornada_lesion: jornada,
+                recaida: false,
+            });
+            lesionados_nombres.push(nombre.clone());
+        } else {
+            // Un partido internacional deja algo de forma si no hay lesión.
+            if let Some(j) = season.equipos[idx]
+                .jugadores
+                .iter_mut()
+                .find(|j| j.id == id)
+            {
+                j.forma = (j.forma + 2).min(100);
+            }
+        }
+        convocados.push(Convocado {
+            jugador_id: id,
+            nombre,
+            pais,
+            riesgo_pct: (riesgo * 100.0).round() as u32,
+            lesionado,
+        });
+    }
+    for detalle in nuevos_detalles {
+        season.lesiones.retain(|l| l.jugador_id != detalle.jugador_id);
+        season.lesiones.push(detalle);
+    }
+    if !convocados.is_empty() {
+        season.seleccion.historial.push(Convocatoria {
+            jornada,
+            jugadores: convocados.clone(),
+        });
+        let ingles = season.idioma == "en";
+        let texto = if ingles {
+            format!(
+                "International window (matchday {}): {} player(s) called up.{}",
+                jornada,
+                convocados.len(),
+                if lesionados_nombres.is_empty() {
+                    String::new()
+                } else {
+                    format!(" Injured: {}.", lesionados_nombres.join(", "))
+                }
+            )
+        } else {
+            format!(
+                "Ventana de selección (jornada {}): {} convocado(s).{}",
+                jornada,
+                convocados.len(),
+                if lesionados_nombres.is_empty() {
+                    String::new()
+                } else {
+                    format!(" Lesionados: {}.", lesionados_nombres.join(", "))
+                }
+            )
+        };
+        season.noticias.insert(
+            0,
+            Noticia {
+                id: format!("seleccion-{jornada}"),
+                jornada,
+                titulo: if ingles {
+                    "International call-ups".to_string()
+                } else {
+                    "Convocatoria de la selección".to_string()
+                },
+                texto,
+            },
+        );
+    }
+    season.seleccion.convocados = convocados;
+}
+
+/// Vista de la selección para la interfaz.
+pub fn seleccion_vista(season: &Season) -> SeleccionVista {
+    SeleccionVista {
+        ventanas: VENTANAS_SELECCION.to_vec(),
+        proxima: siguiente_ventana(season.jornada_actual)
+            .filter(|v| !season.seleccion.ventanas_procesadas.contains(v)),
+        convocados: season.seleccion.convocados.clone(),
+        historial: season.seleccion.historial.clone(),
+    }
+}
+
 // ===== D2 · Inversión en estadio y ciudad deportiva a varias temporadas =====
 
 pub const NIVEL_MAX_INVERSION: u8 = 3;
@@ -901,5 +1146,80 @@ mod tests {
             .unwrap();
         assert_eq!(siguiente.inversiones.estadio_nivel, 1);
         assert_eq!(rma_nuevo.aforo, aforo + AFORO_POR_NIVEL[0]);
+    }
+
+    #[test]
+    fn d3_convocatoria_por_ventana_y_riesgo_real_de_lesion() {
+        let mut s = temporada(31, "rma");
+        s.jornada_actual = 8;
+        procesar_seleccion(&mut s, 8);
+        let convocados = &s.seleccion.convocados;
+        assert!(!convocados.is_empty(), "hay convocados");
+        assert!(convocados.len() <= MAX_CONVOCADOS);
+        for c in convocados {
+            let j = s.equipos[0]
+                .jugadores
+                .iter()
+                .find(|j| j.id == c.jugador_id)
+                .expect("el convocado existe");
+            assert!(j.valoracion_general >= VALORACION_MIN_SELECCION);
+            assert!(!c.pais.is_empty() && c.pais != "N/D");
+            assert!(c.riesgo_pct >= 6 && c.riesgo_pct <= 35);
+        }
+        assert_eq!(s.seleccion.historial.len(), 1);
+        assert_eq!(s.seleccion.historial[0].jornada, 8);
+        // La misma ventana no se repite.
+        let antes = s.seleccion.clone();
+        procesar_seleccion(&mut s, 8);
+        assert_eq!(s.seleccion, antes);
+        // En una jornada sin ventana no hay convocatoria.
+        let mut otro = temporada(31, "rma");
+        otro.jornada_actual = 7;
+        procesar_seleccion(&mut otro, 7);
+        assert!(otro.seleccion.convocados.is_empty());
+        // Próxima ventana y nombre de la selección.
+        assert_eq!(seleccion_vista(&otro).proxima, Some(8));
+        assert_eq!(nombre_seleccion("ESP", "es"), "España");
+        assert_eq!(nombre_seleccion("ESP", "en"), "Spain");
+
+        // Con muchas semillas, unas veces hay lesión y otras no (riesgo real y acotado).
+        let mut con_lesion = 0;
+        let mut total_convocados = 0;
+        for seed in 0..80u32 {
+            let mut x = temporada(seed, "rma");
+            x.jornada_actual = 8;
+            procesar_seleccion(&mut x, 8);
+            for c in &x.seleccion.convocados {
+                total_convocados += 1;
+                if c.lesionado {
+                    con_lesion += 1;
+                    let j = &x.equipos[0]
+                        .jugadores
+                        .iter()
+                        .find(|j| j.id == c.jugador_id)
+                        .unwrap();
+                    assert!(j.lesion_jornadas_restantes >= 1 && j.lesion_jornadas_restantes <= 3);
+                    assert!(x.lesiones.iter().any(|l| l.jugador_id == c.jugador_id));
+                }
+            }
+        }
+        assert!(total_convocados > 0);
+        assert!(con_lesion > 0, "debe haber lesiones en la selección");
+        assert!(
+            con_lesion < total_convocados,
+            "no todos los convocados se lesionan"
+        );
+    }
+
+    #[test]
+    fn d3_la_seleccion_pasa_al_siguiente_ano_solo_con_historial() {
+        let mut s = temporada(32, "rma");
+        s.jornada_actual = 8;
+        procesar_seleccion(&mut s, 8);
+        assert!(!s.seleccion.convocados.is_empty());
+        let siguiente = crate::offseason::start_next_season(&s);
+        assert!(siguiente.seleccion.convocados.is_empty());
+        assert!(siguiente.seleccion.ventanas_procesadas.is_empty());
+        assert_eq!(siguiente.seleccion.historial.len(), 1);
     }
 }

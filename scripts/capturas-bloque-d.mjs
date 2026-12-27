@@ -100,6 +100,41 @@ for (const ancho of [360, 390, 768, 1440]) {
       await page.waitForSelector(".inversiones .inversion-svg");
       capturas = [[".inversiones", "inversiones"]];
       tactilesSelector = ".inv-invertir";
+    } else if (PUNTO === "d3") {
+      await page.locator('.nav-button[data-vista="plantilla"]').click();
+      await page.waitForSelector(".seleccion");
+      await page.evaluate((clave) => {
+        const datos = JSON.parse(localStorage.getItem(clave) ?? "{}");
+        const rma = datos.season.equipos.find((e) => e.id === "rma");
+        const jugadores = rma.jugadores
+          .filter((j) => j.valoracionGeneral >= 78)
+          .slice(0, 3);
+        const convocados = jugadores.map((j, i) => ({
+          jugadorId: j.id,
+          nombre: j.nombre,
+          pais: j.nacionalidad || "ESP",
+          riesgoPct: [8, 12, 15][i] ?? 10,
+          lesionado: i === 0,
+        }));
+        datos.season.seleccion = {
+          convocados,
+          historial: [{ jornada: 8, jugadores: convocados }],
+          ventanasProcesadas: [8],
+        };
+        if (convocados[0]) {
+          const j0 = rma.jugadores.find((j) => j.id === convocados[0].jugadorId);
+          j0.lesionJornadasRestantes = 2;
+        }
+        localStorage.setItem(clave, JSON.stringify(datos));
+      }, CLAVE);
+      await page.reload();
+      await page.waitForSelector(".equipo-row");
+      await page.getByRole("button", { name: "Continuar partida" }).click();
+      await page.waitForSelector(".club-hero");
+      await page.locator('.nav-button[data-vista="plantilla"]').click();
+      await page.waitForSelector(".seleccion .convocado-row");
+      capturas = [[".seleccion", "seleccion"]];
+      tactilesSelector = ".seleccion button";
     }
 
     const desborde = await page.evaluate(

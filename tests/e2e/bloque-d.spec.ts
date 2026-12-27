@@ -207,6 +207,55 @@ test("D2: inversión en estadio y ciudad deportiva a varias temporadas con SVG q
   expect(errores).toEqual([]);
 });
 
+test("D3: selección nacional con convocatoria, riesgo de lesión e historial", async ({ page }) => {
+  const errores: string[] = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errores.push(m.text());
+  });
+  await empezar(page);
+  await page.locator('.nav-button[data-vista="plantilla"]').click();
+  await expect(page.locator(".seleccion")).toBeVisible();
+  await expect(page.locator(".seleccion .seleccion-proxima")).toContainText(
+    "Próxima ventana: jornada 8",
+  );
+  await expect(page.locator(".seleccion-convocados")).toContainText("Sin convocados");
+
+  // Coloca la partida en la jornada 8 y simula el partido: se procesa la ventana.
+  await page.evaluate((clave) => {
+    const datos = JSON.parse(localStorage.getItem(clave) ?? "{}");
+    datos.season.jornadaActual = 8;
+    localStorage.setItem(clave, JSON.stringify(datos));
+  }, CLAVE);
+  await recargarYContinuar(page);
+  await page.locator("#simular-cabecera").click();
+  await expect(page.locator(".vs-split")).toBeVisible();
+  await page.getByRole("button", { name: "Ver panel" }).click();
+  await page.locator('.nav-button[data-vista="plantilla"]').click();
+  const filas = page.locator(".seleccion .convocado-row");
+  expect(await filas.count()).toBeGreaterThan(0);
+  await expect(filas.first().locator(".convocado-riesgo")).toContainText(
+    /Riesgo de lesión: \d+ %/,
+  );
+  await expect(page.locator(".seleccion .seleccion-historial-row")).toHaveCount(1);
+  await expect(page.locator(".seleccion .seleccion-proxima")).toContainText(
+    "Próxima ventana: jornada 16",
+  );
+  const guardado = await page.evaluate((clave) => {
+    const datos = JSON.parse(localStorage.getItem(clave) ?? "{}");
+    const seleccion = datos.season.seleccion;
+    return {
+      convocados: seleccion.convocados.length as number,
+      historial: seleccion.historial.length as number,
+      ventanas: seleccion.ventanasProcesadas as number[],
+    };
+  }, CLAVE);
+  expect(guardado.convocados).toBeGreaterThan(0);
+  expect(guardado.historial).toBe(1);
+  expect(guardado.ventanas).toContain(8);
+  expect(errores).toEqual([]);
+});
+
 test("D1: guardado v7 se migra a v8 con las secciones nuevas vacías", async ({ page }) => {
   await empezar(page);
   await page.evaluate((clave) => {

@@ -515,6 +515,12 @@ const ES_EN: Record<string, string> = {
   "Estadio y ciudad deportiva": "Stadium and training ground",
   Inversiones: "Investments",
   "Obra iniciada por": "Work started for",
+  // Bloque D · D3: selección nacional
+  "Selección nacional": "National team",
+  "No international windows left this season.": "No international windows left this season.",
+  "Última convocatoria": "Latest call-ups",
+  "Sin convocados todavía.": "No players called up yet.",
+  "Historial de convocatorias": "Call-up history",
 };
 
 /** Reglas para textos con números o nombres insertados. */

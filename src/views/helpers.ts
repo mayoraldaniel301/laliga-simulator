@@ -5,6 +5,7 @@ import type {
   InjuryInfo,
   InversionesVista,
   MercadoExtraVista,
+  SeleccionVista,
   Pizarra,
   ReplayPartido,
   MarketFilters,
@@ -118,6 +119,18 @@ export function obtenerInversiones(estado: AppState): InversionesVista | null {
   try {
     const bruto = motorListo().get_inversiones(JSON.stringify(estado.season));
     return JSON.parse(bruto) as InversionesVista;
+  } catch {
+    return null;
+  }
+}
+
+export function obtenerSeleccion(estado: AppState): SeleccionVista | null {
+  if (!estado.season) {
+    return null;
+  }
+  try {
+    const bruto = motorListo().get_seleccion(JSON.stringify(estado.season));
+    return JSON.parse(bruto) as SeleccionVista;
   } catch {
     return null;
   }

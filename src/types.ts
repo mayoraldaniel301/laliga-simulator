@@ -287,6 +287,34 @@ export interface Season {
   reventas?: PorcentajeReventa[];
   /** Inversiones en estadio y ciudad deportiva (Bloque D, D2). */
   inversiones?: Inversiones;
+  /** Selección nacional: convocatorias (Bloque D, D3). */
+  seleccion?: Seleccion;
+}
+
+export interface Convocado {
+  jugadorId: string;
+  nombre: string;
+  pais: string;
+  riesgoPct: number;
+  lesionado: boolean;
+}
+
+export interface Convocatoria {
+  jornada: number;
+  jugadores: Convocado[];
+}
+
+export interface Seleccion {
+  convocados: Convocado[];
+  historial: Convocatoria[];
+  ventanasProcesadas: number[];
+}
+
+export interface SeleccionVista {
+  ventanas: number[];
+  proxima: number | null;
+  convocados: Convocado[];
+  historial: Convocatoria[];
 }
 
 export interface Obra {

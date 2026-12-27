@@ -166,6 +166,9 @@ pub struct Season {
     /// Inversiones en estadio y ciudad deportiva (Bloque D, D2).
     #[serde(default)]
     pub inversiones: crate::bloque_d::Inversiones,
+    /// Selección nacional: convocatorias y riesgo de lesión (Bloque D, D3).
+    #[serde(default)]
+    pub seleccion: crate::bloque_d::Seleccion,
 }
 
 fn aficion_inicial() -> i32 {
@@ -346,6 +349,7 @@ pub fn create_season(equipos: Vec<Team>, semilla_base: u32) -> Season {
         recompra: Vec::new(),
         reventas: Vec::new(),
         inversiones: crate::bloque_d::Inversiones::default(),
+        seleccion: crate::bloque_d::Seleccion::default(),
     }
 }
 
@@ -575,6 +579,8 @@ pub fn play_matchday(season: &mut Season) {
     crate::club::procesar_recuperacion(season, jornada);
     // Cuerpo técnico: entrenador de porteros y preparador físico (Bloque C).
     crate::club::aplicar_staff_partido(season);
+    // Selección nacional: convocatorias y riesgo de lesión (Bloque D, D3).
+    crate::bloque_d::procesar_seleccion(season, jornada);
 
     season.jornada_actual += 1;
     // Al abrirse la ventana de invierno se generan las ofertas de la IA.

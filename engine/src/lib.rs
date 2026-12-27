@@ -404,6 +404,15 @@ pub fn invertir_obra(state_json: &str, tipo: &str) -> String {
     serde_json::to_string(&resultado).expect("no se pudo serializar el resultado")
 }
 
+/// Vista de la selección nacional: convocatorias e historial (Bloque D, D3).
+#[wasm_bindgen]
+pub fn get_seleccion(state_json: &str) -> String {
+    let season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let vista = crate::bloque_d::seleccion_vista(&season);
+    serde_json::to_string(&vista).expect("no se pudo serializar la selección")
+}
+
 /// Paga la cláusula de rescisión de un jugador y lo ficha.
 #[wasm_bindgen]
 pub fn buy_release_clause(state_json: &str, player_id: &str) -> String {
