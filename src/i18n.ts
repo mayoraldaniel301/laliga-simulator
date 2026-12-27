@@ -494,6 +494,23 @@ const ES_EN: Record<string, string> = {
   "Sin mentor": "No mentor",
   "Campo de fútbol con la repetición del momento elegido":
     "Football pitch with the replay of the chosen moment",
+  // Bloque D · D1: mercado con agentes, recompra, reventa y trueques
+  "Agentes y trueques": "Agents and swaps",
+  Agentes: "Agents",
+  "Contrata a un agente por posición durante una temporada: sus jugadores cuestan un 10 % menos.":
+    "Hire one agent per position for a season: their players cost 10% less.",
+  Trueque: "Swap",
+  "Ofrece un jugador propio y dinero por un jugador rival. El rival acepta si recibe al menos el 95 % del valor.":
+    "Offer one of your players plus cash for a rival player. The rival accepts if it receives at least 95% of the value.",
+  Entregas: "You give",
+  Recibes: "You receive",
+  "Más dinero (M€)": "Plus cash (M€)",
+  "Proponer trueque": "Propose swap",
+  "Cláusulas de recompra": "Buyback clauses",
+  "Porcentajes de reventa": "Resale percentages",
+  "Agente contratado por": "Agent hired for",
+  "Recompra completada por": "Buyback completed for",
+  "Trueque aceptado por el club rival.": "Swap accepted by the rival club.",
 };
 
 /** Reglas para textos con números o nombres insertados. */

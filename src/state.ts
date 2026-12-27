@@ -83,6 +83,9 @@ export interface AccionesVista {
   mejorarStaff: (rol: string) => void;
   fijarEntrenamiento: (jugadorId: string, foco: string) => void;
   fijarMentor: (jugadorId: string, mentorId: string) => void;
+  contratarAgente: (agenteId: string) => void;
+  ejecutarRecompra: (jugadorId: string) => void;
+  ejecutarTrueque: (saleId: string, entraId: string, dinero: number) => void;
 }
 
 export function crearEstadoInicial(equipoId: string): AppState {

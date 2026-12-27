@@ -279,6 +279,43 @@ export interface Season {
   entrenamientos?: Record<string, string>;
   mentores?: Record<string, string>;
   sesionesEntrenamiento?: Record<string, number>;
+  /** Bloque D (v8): agentes contratados esta temporada. */
+  agentesContratados?: string[];
+  /** Cláusulas de recompra activas. */
+  recompra?: ClausulaRecompra[];
+  /** Porcentajes de reventa activos. */
+  reventas?: PorcentajeReventa[];
+}
+
+export interface ClausulaRecompra {
+  jugadorId: string;
+  jugadorNombre: string;
+  equipoId: string;
+  precio: number;
+  temporadaFin: number;
+}
+
+export interface PorcentajeReventa {
+  jugadorId: string;
+  jugadorNombre: string;
+  porcentaje: number;
+}
+
+export interface Agente {
+  id: string;
+  nombre: string;
+  posicion: string;
+  coste: number;
+  descuentoPct: number;
+  contratado: boolean;
+}
+
+export interface MercadoExtraVista {
+  agentes: Agente[];
+  recompra: ClausulaRecompra[];
+  reventas: PorcentajeReventa[];
+  presupuesto: number;
+  ventanaAbierta: boolean;
 }
 
 export interface Staff {

@@ -91,7 +91,7 @@ test("límites pendientes: arrastre táctil del campo y PNG según el tema", asy
   await expect(page.locator(".mensaje")).toContainText("Fichaje completado");
 
   await page.evaluate(() => {
-    const clave = "laliga-simulator-save-v7";
+    const clave = "laliga-simulator-save-v8";
     const datos = JSON.parse(localStorage.getItem(clave) ?? "{}");
     void datos;
     const original = HTMLCanvasElement.prototype.toBlob;

@@ -33,11 +33,11 @@ test("C1: cuerpo médico, lesiones con tipo y recaída, guardado v7", async ({ p
 
   // Contrata el cuerpo médico: nivel 1 y 2 M€ menos de presupuesto.
   const antes = await page.evaluate(() => {
-    const datos = JSON.parse(localStorage.getItem("laliga-simulator-save-v7") ?? "{}");
+    const datos = JSON.parse(localStorage.getItem("laliga-simulator-save-v8") ?? "{}");
     const rma = datos.season.equipos.find((e: { id: string }) => e.id === "rma");
     return { presupuesto: rma.presupuestoFichajes, version: datos.version };
   });
-  expect(antes.version).toBe(7);
+  expect(antes.version).toBe(8);
   const botonMedico = page.locator('.staff-contratar[data-rol="cuerpo_medico"]');
   await expect(botonMedico).toContainText("Contratar (2 M€)");
   await botonMedico.click();
@@ -46,7 +46,7 @@ test("C1: cuerpo médico, lesiones con tipo y recaída, guardado v7", async ({ p
     "Nivel 1/3",
   );
   const despues = await page.evaluate(() => {
-    const datos = JSON.parse(localStorage.getItem("laliga-simulator-save-v7") ?? "{}");
+    const datos = JSON.parse(localStorage.getItem("laliga-simulator-save-v8") ?? "{}");
     const rma = datos.season.equipos.find((e: { id: string }) => e.id === "rma");
     return {
       presupuesto: rma.presupuestoFichajes,
@@ -54,7 +54,7 @@ test("C1: cuerpo médico, lesiones con tipo y recaída, guardado v7", async ({ p
       version: datos.version,
     };
   });
-  expect(despues.version).toBe(7);
+  expect(despues.version).toBe(8);
   expect(despues.staff.cuerpoMedico).toBe(1);
   expect(antes.presupuesto - despues.presupuesto).toBeCloseTo(2, 5);
 
@@ -70,7 +70,7 @@ test("C1: cuerpo médico, lesiones con tipo y recaída, guardado v7", async ({ p
 
   // Inyecta una lesión con recaída y comprueba tarjeta y panel.
   await page.evaluate(() => {
-    const clave = "laliga-simulator-save-v7";
+    const clave = "laliga-simulator-save-v8";
     const datos = JSON.parse(localStorage.getItem(clave) ?? "{}");
     const rma = datos.season.equipos.find((e: { id: string }) => e.id === "rma");
     const jugador = rma.jugadores[0];
@@ -107,7 +107,7 @@ test("C1: cuerpo médico, lesiones con tipo y recaída, guardado v7", async ({ p
 test("C1: guardado v6 se migra a v7 con cuerpo técnico neutro", async ({ page }) => {
   await empezar(page);
   await page.evaluate(() => {
-    const clave = "laliga-simulator-save-v7";
+    const clave = "laliga-simulator-save-v8";
     const datos = JSON.parse(localStorage.getItem(clave) ?? "{}");
     datos.version = 6;
     delete datos.season.staff;
@@ -125,9 +125,9 @@ test("C1: guardado v6 se migra a v7 con cuerpo técnico neutro", async ({ page }
   // Al guardar (contratar cuerpo médico) se escribe en v7.
   await page.locator('.staff-contratar[data-rol="cuerpo_medico"]').click();
   const migrado = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem("laliga-simulator-save-v7") ?? "{}"),
+    JSON.parse(localStorage.getItem("laliga-simulator-save-v8") ?? "{}"),
   );
-  expect(migrado.version).toBe(7);
+  expect(migrado.version).toBe(8);
   expect(migrado.season.staff.cuerpoMedico).toBe(1);
   expect(migrado.season.lesiones).toEqual([]);
   expect(migrado.season.entrenamientos).toEqual({});
@@ -158,14 +158,14 @@ test("C2: entrenamiento individual con foco y mentor persiste", async ({ page })
   await page.waitForTimeout(150);
 
   const guardado = await page.evaluate(() => {
-    const datos = JSON.parse(localStorage.getItem("laliga-simulator-save-v7") ?? "{}");
+    const datos = JSON.parse(localStorage.getItem("laliga-simulator-save-v8") ?? "{}");
     return {
       version: datos.version,
       entrenamientos: datos.season.entrenamientos,
       mentores: datos.season.mentores,
     };
   });
-  expect(guardado.version).toBe(7);
+  expect(guardado.version).toBe(8);
   expect(guardado.entrenamientos[jugadorId as string]).toBe("ataque");
   expect(guardado.mentores[jugadorId as string]).toBe(mentorId);
 
@@ -180,7 +180,7 @@ test("C2: entrenamiento individual con foco y mentor persiste", async ({ page })
   await page.waitForTimeout(150);
   const tras = await page.evaluate(
     (id) => {
-      const datos = JSON.parse(localStorage.getItem("laliga-simulator-save-v7") ?? "{}");
+      const datos = JSON.parse(localStorage.getItem("laliga-simulator-save-v8") ?? "{}");
       return datos.season.entrenamientos[id] ?? null;
     },
     jugadorId,
@@ -202,7 +202,7 @@ test("C3: cuerpo técnico completo y probabilidad estimada de victoria", async (
   await page.locator('.nav-button[data-vista="plantilla"]').click();
   const roles = ["cuerpo_medico", "entrenador_porteros", "preparador_fisico", "analista"];
   const antes = await page.evaluate(() => {
-    const datos = JSON.parse(localStorage.getItem("laliga-simulator-save-v7") ?? "{}");
+    const datos = JSON.parse(localStorage.getItem("laliga-simulator-save-v8") ?? "{}");
     const rma = datos.season.equipos.find((e: { id: string }) => e.id === "rma");
     return rma.presupuestoFichajes as number;
   });
@@ -216,7 +216,7 @@ test("C3: cuerpo técnico completo y probabilidad estimada de victoria", async (
     ).toContainText("Nivel 1/3");
   }
   const tras = await page.evaluate(() => {
-    const datos = JSON.parse(localStorage.getItem("laliga-simulator-save-v7") ?? "{}");
+    const datos = JSON.parse(localStorage.getItem("laliga-simulator-save-v8") ?? "{}");
     const rma = datos.season.equipos.find((e: { id: string }) => e.id === "rma");
     return { presupuesto: rma.presupuestoFichajes as number, staff: datos.season.staff };
   });

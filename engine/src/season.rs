@@ -154,6 +154,15 @@ pub struct Season {
     /// Sesiones de entrenamiento completadas por jugador.
     #[serde(default)]
     pub sesiones_entrenamiento: std::collections::BTreeMap<String, u32>,
+    /// Agentes contratados esta temporada (Bloque D, punto D1).
+    #[serde(default)]
+    pub agentes_contratados: Vec<String>,
+    /// Cláusulas de recompra activas sobre jugadores vendidos (Bloque D, D1).
+    #[serde(default)]
+    pub recompra: Vec<crate::bloque_d::ClausulaRecompra>,
+    /// Porcentajes de reventa sobre jugadores vendidos (Bloque D, D1).
+    #[serde(default)]
+    pub reventas: Vec<crate::bloque_d::PorcentajeReventa>,
 }
 
 fn aficion_inicial() -> i32 {
@@ -330,6 +339,9 @@ pub fn create_season(equipos: Vec<Team>, semilla_base: u32) -> Season {
         entrenamientos: std::collections::BTreeMap::new(),
         mentores: std::collections::BTreeMap::new(),
         sesiones_entrenamiento: std::collections::BTreeMap::new(),
+        agentes_contratados: Vec::new(),
+        recompra: Vec::new(),
+        reventas: Vec::new(),
     }
 }
 

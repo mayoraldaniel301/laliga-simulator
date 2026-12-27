@@ -47,7 +47,7 @@ for (const ancho of [360, 390, 768, 1440]) {
       await page.getByRole("button", { name: "Ver último partido" }).click();
       await page.waitForSelector(".replay-2d");
       await page.evaluate(() => {
-        const clave = "laliga-simulator-save-v7";
+        const clave = "laliga-simulator-save-v8";
         const datos = JSON.parse(localStorage.getItem(clave) ?? "{}");
         const r = [...datos.season.resultados]
           .reverse()
@@ -81,7 +81,7 @@ for (const ancho of [360, 390, 768, 1440]) {
       await page.locator('.staff-contratar[data-rol="cuerpo_medico"]').click();
       await page.waitForSelector('.staff-rol[data-rol="cuerpo_medico"] .staff-nivel');
       await page.evaluate(() => {
-        const clave = "laliga-simulator-save-v7";
+        const clave = "laliga-simulator-save-v8";
         const datos = JSON.parse(localStorage.getItem(clave) ?? "{}");
         const rma = datos.season.equipos.find((e) => e.id === "rma");
         const jugador = rma.jugadores[0];

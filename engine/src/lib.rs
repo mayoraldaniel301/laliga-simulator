@@ -1,4 +1,5 @@
 pub mod academia;
+pub mod bloque_d;
 pub mod carrera;
 pub mod club;
 pub mod game;
@@ -347,6 +348,42 @@ pub fn fijar_mentor(state_json: &str, jugador_id: &str, mentor_id: &str) -> Stri
         serde_json::from_str(state_json).expect("state_json no es una temporada válida");
     let nueva = crate::club::fijar_mentor(&mut season, jugador_id, mentor_id);
     serde_json::to_string(&nueva).expect("no se pudo serializar la temporada")
+}
+
+/// Vista del mercado avanzado: agentes, recompra y reventas (Bloque D, D1).
+#[wasm_bindgen]
+pub fn get_mercado_extra(state_json: &str) -> String {
+    let season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let vista = crate::bloque_d::mercado_extra_vista(&season);
+    serde_json::to_string(&vista).expect("no se pudo serializar el mercado extra")
+}
+
+/// Contrata un agente (Bloque D, D1).
+#[wasm_bindgen]
+pub fn contratar_agente(state_json: &str, agente_id: &str) -> String {
+    let mut season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let resultado = crate::bloque_d::contratar_agente(&mut season, agente_id);
+    serde_json::to_string(&resultado).expect("no se pudo serializar el resultado")
+}
+
+/// Ejecuta una cláusula de recompra (Bloque D, D1).
+#[wasm_bindgen]
+pub fn ejecutar_recompra(state_json: &str, jugador_id: &str) -> String {
+    let mut season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let resultado = crate::bloque_d::ejecutar_recompra(&mut season, jugador_id);
+    serde_json::to_string(&resultado).expect("no se pudo serializar el resultado")
+}
+
+/// Propone un trueque: jugador propio + dinero por un jugador rival (Bloque D, D1).
+#[wasm_bindgen]
+pub fn ejecutar_trueque(state_json: &str, sale_id: &str, entra_id: &str, dinero: f64) -> String {
+    let mut season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let resultado = crate::bloque_d::ejecutar_trueque(&mut season, sale_id, entra_id, dinero);
+    serde_json::to_string(&resultado).expect("no se pudo serializar el resultado")
 }
 
 /// Paga la cláusula de rescisión de un jugador y lo ficha.

@@ -10,10 +10,11 @@ import type {
 import type { Idioma } from "./i18n";
 
 
-export const SAVE_VERSION = 7;
-const CLAVE_GUARDADO = "laliga-simulator-save-v7";
+export const SAVE_VERSION = 8;
+const CLAVE_GUARDADO = "laliga-simulator-save-v8";
 /// Claves anteriores: se leen para migrar partidas antiguas.
 const CLAVES_LEGACY = [
+  "laliga-simulator-save-v7",
   "laliga-simulator-save-v6",
   "laliga-simulator-save-v5",
   "laliga-simulator-save-v4",
@@ -411,8 +412,52 @@ function validarSaveData(valor: unknown): SaveData {
       entrenamientos: registroTextos(seasonRaw.entrenamientos),
       mentores: registroTextos(seasonRaw.mentores),
       sesionesEntrenamiento: registroNumeros(seasonRaw.sesionesEntrenamiento),
+      // Bloque D (guardado v8): mercado con agentes, inversiones y selección.
+      agentesContratados: Array.isArray(seasonRaw.agentesContratados)
+        ? (seasonRaw.agentesContratados as unknown[]).filter(
+            (a): a is string => typeof a === "string",
+          )
+        : [],
+      recompra: Array.isArray(seasonRaw.recompra)
+        ? validarRecompra(seasonRaw.recompra)
+        : [],
+      reventas: Array.isArray(seasonRaw.reventas)
+        ? validarReventas(seasonRaw.reventas)
+        : [],
     },
   };
+}
+
+function validarRecompra(valor: unknown[]): NonNullable<Season["recompra"]> {
+  const lista: NonNullable<Season["recompra"]> = [];
+  for (const item of valor) {
+    if (!esRegistro(item)) continue;
+    const jugadorId = texto(item.jugadorId);
+    if (!jugadorId) continue;
+    lista.push({
+      jugadorId,
+      jugadorNombre: texto(item.jugadorNombre) ?? "",
+      equipoId: texto(item.equipoId) ?? "",
+      precio: numero(item.precio) ?? 0,
+      temporadaFin: numero(item.temporadaFin) ?? 1,
+    });
+  }
+  return lista;
+}
+
+function validarReventas(valor: unknown[]): NonNullable<Season["reventas"]> {
+  const lista: NonNullable<Season["reventas"]> = [];
+  for (const item of valor) {
+    if (!esRegistro(item)) continue;
+    const jugadorId = texto(item.jugadorId);
+    if (!jugadorId) continue;
+    lista.push({
+      jugadorId,
+      jugadorNombre: texto(item.jugadorNombre) ?? "",
+      porcentaje: numero(item.porcentaje) ?? 10,
+    });
+  }
+  return lista;
 }
 
 function validarStaff(valor: unknown): NonNullable<Season["staff"]> {

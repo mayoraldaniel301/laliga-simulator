@@ -2137,5 +2137,20 @@ a:hover {
 .entreno-campo { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.78rem; color: var(--texto); flex: 1 1 160px; }
 .entreno-campo select { min-height: 44px; padding: 0.35rem 0.5rem; border-radius: var(--radio-s); border: 1px solid var(--borde); background: var(--superficie); color: var(--texto); font: inherit; font-size: 0.86rem; width: 100%; }
 
+/* Bloque D · Punto D1: mercado con agentes, trueques, recompra y reventa */
+.mercado-extra h3 { margin: 0.8rem 0 0.3rem; font-family: var(--fuente-titulos); font-size: 1rem; }
+.mercado-extra h3:first-child { margin-top: 0; }
+.agentes-mercado, .recompra, .reventas { display: flex; flex-direction: column; gap: 0.45rem; }
+.agente-row, .recompra-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.5rem 0.6rem; border: 1px solid var(--borde); border-radius: var(--radio-m); background: var(--superficie-2); font-size: 0.86rem; }
+.agente-row strong { margin-right: auto; }
+.agente-meta { font-family: var(--fuente-numeros); font-size: 0.78rem; color: var(--texto-suave); }
+.agente-contratar, .recompra-ejecutar { min-height: 44px; }
+.trueque { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: flex-end; }
+.trueque-campo { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.78rem; flex: 1 1 180px; color: var(--texto); }
+.trueque-campo select, .trueque-campo input { min-height: 44px; padding: 0.35rem 0.5rem; border-radius: var(--radio-s); border: 1px solid var(--borde); background: var(--superficie); color: var(--texto); font: inherit; font-size: 0.86rem; width: 100%; }
+.trueque-enviar { min-height: 44px; }
+.recompra-row span { flex: 1 1 200px; }
+.reventa-row { padding: 0.4rem 0.6rem; border: 1px solid var(--borde); border-radius: var(--radio-m); background: var(--superficie-2); font-size: 0.84rem; }
+
 /* Bloque C · Punto C3: cuerpo técnico y probabilidad estimada */
 .rival-probabilidad { margin: 0 0 0.6rem; padding: 0.4rem 0.6rem; border: 1px solid var(--borde); border-radius: var(--radio-m); background: var(--superficie-2); color: var(--texto); font-family: var(--fuente-numeros); font-weight: 700; font-size: 0.86rem; }

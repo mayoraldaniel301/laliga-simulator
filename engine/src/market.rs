@@ -335,11 +335,14 @@ pub fn aplicar_fichajes_ia(season: &mut Season) {
                 elegibles[elegir_indice(seed_ventana, &clave_jugador, elegibles.len())];
             let jugador = season.equipos[vendedor_idx].jugadores[jugador_idx].clone();
             let precio = precio_jugador(&jugador);
+            let jugador_id = jugador.id.clone();
 
             season.equipos[buyer_idx].presupuesto_fichajes -= precio;
             season.equipos[vendedor_idx].presupuesto_fichajes += precio;
             season.equipos[vendedor_idx].jugadores.remove(jugador_idx);
             season.equipos[buyer_idx].jugadores.push(jugador);
+            // Porcentaje de reventa si el usuario vendió antes a ese jugador.
+            crate::bloque_d::reclamar_reventa(season, &jugador_id, precio);
         }
     }
 }
@@ -379,7 +382,7 @@ pub fn list_market(season: &Season, filtros: &MarketFilters) -> Vec<MarketPlayer
                 continue;
             }
 
-            let precio = precio_jugador(jugador);
+            let precio = crate::bloque_d::precio_efectivo(season, jugador);
             if let Some(precio_maximo) = filtros.precio_maximo {
                 if precio > precio_maximo {
                     continue;
@@ -489,7 +492,7 @@ fn comprar_con_oferta(
     }
 
     let jugador = season.equipos[vendedor_idx].jugadores[jugador_idx].clone();
-    let precio = precio_jugador(&jugador);
+    let precio = crate::bloque_d::precio_efectivo(season, &jugador);
     if let Some(motivo) = motivo_no_puede_comprar(season, vendedor_idx, &jugador, precio) {
         return Err(motivo);
     }
@@ -638,7 +641,10 @@ fn vender_a_ia(season: &mut Season, player_id: &str) -> Result<f64, String> {
     season.equipos[usuario_idx].presupuesto_fichajes += oferta;
     season.equipos[comprador_idx].presupuesto_fichajes -= oferta;
     let jugador = season.equipos[usuario_idx].jugadores.remove(jugador_idx);
-    season.equipos[comprador_idx].jugadores.push(jugador);
+    let comprador_id = season.equipos[comprador_idx].id.clone();
+    season.equipos[comprador_idx].jugadores.push(jugador.clone());
+    // Bloque D (D1): recompra y porcentaje de reventa al vender.
+    crate::bloque_d::registrar_venta_jugador(season, &jugador, &comprador_id, oferta);
     Ok(oferta)
 }
 

@@ -212,8 +212,11 @@ pub fn accept_offer(season: &mut Season, offer_id: &str) -> TransferResult {
         .remove(jugador_idx);
     season.equipos[usuario_idx].presupuesto_fichajes += oferta.precio;
     season.equipos[comprador_idx].presupuesto_fichajes -= oferta.precio;
-    season.equipos[comprador_idx].jugadores.push(jugador);
+    season.equipos[comprador_idx].jugadores.push(jugador.clone());
     season.ofertas.remove(oferta_idx);
+    // Bloque D (D1): recompra y porcentaje de reventa al aceptar una oferta.
+    let comprador_id = season.equipos[comprador_idx].id.clone();
+    crate::bloque_d::registrar_venta_jugador(season, &jugador, &comprador_id, oferta.precio);
     TransferResult {
         ok: true,
         error: None,

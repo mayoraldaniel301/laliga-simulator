@@ -859,6 +859,59 @@ const acciones: AccionesVista = {
     ) as Season;
     guardarPartida(estado.equipoId, estado.season, idiomaActual());
   },
+  contratarAgente: (agenteId) => {
+    if (!estado.season) {
+      return;
+    }
+    const resultado = JSON.parse(
+      motorListo().contratar_agente(JSON.stringify(estado.season), agenteId),
+    ) as TransferResult;
+    if (resultado.ok && resultado.season) {
+      estado.season = resultado.season;
+      guardarPartida(estado.equipoId, estado.season, idiomaActual());
+      avisar(`Agente contratado por ${resultado.precio ?? 0} M€.`);
+    } else {
+      avisar(resultado.error ?? "No se pudo contratar al agente.");
+    }
+    mostrarVista();
+  },
+  ejecutarRecompra: (jugadorId) => {
+    if (!estado.season) {
+      return;
+    }
+    const resultado = JSON.parse(
+      motorListo().ejecutar_recompra(JSON.stringify(estado.season), jugadorId),
+    ) as TransferResult;
+    if (resultado.ok && resultado.season) {
+      estado.season = resultado.season;
+      guardarPartida(estado.equipoId, estado.season, idiomaActual());
+      avisar(`Recompra completada por ${resultado.precio ?? 0} M€.`);
+    } else {
+      avisar(resultado.error ?? "No se pudo ejecutar la recompra.");
+    }
+    mostrarVista();
+  },
+  ejecutarTrueque: (saleId, entraId, dinero) => {
+    if (!estado.season) {
+      return;
+    }
+    const resultado = JSON.parse(
+      motorListo().ejecutar_trueque(
+        JSON.stringify(estado.season),
+        saleId,
+        entraId,
+        dinero,
+      ),
+    ) as TransferResult;
+    if (resultado.ok && resultado.season) {
+      estado.season = resultado.season;
+      guardarPartida(estado.equipoId, estado.season, idiomaActual());
+      avisar("Trueque aceptado por el club rival.");
+    } else {
+      avisar(resultado.error ?? "No se pudo cerrar el trueque.");
+    }
+    mostrarVista();
+  },
   aplicarAjusteDirecto: (minuto, saleId, entraId, ajuste) => {
     if (!estado.season) {
       return;

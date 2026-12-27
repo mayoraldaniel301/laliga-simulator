@@ -14,6 +14,7 @@ import {
   miEquipo,
   millones,
   obtenerMercado,
+  obtenerMercadoExtra,
 } from "./helpers";
 import { ATRIBUTOS_JUGADOR } from "./plantilla";
 import { idiomaActual } from "../i18n";
@@ -211,6 +212,193 @@ function pintarFichaMercado(
   }
 }
 
+function pintarMercadoExtra(
+  contenedor: HTMLElement,
+  estado: AppState,
+  acciones: AccionesVista,
+): void {
+  const vista = obtenerMercadoExtra(estado);
+  const equipo = miEquipo(estado);
+  if (!vista || !equipo) {
+    return;
+  }
+  const en = idiomaActual() === "en";
+  const tarjeta = crearTarjeta("Agentes y trueques");
+  tarjeta.tarjeta.classList.add("mercado-extra");
+
+  const tituloAgentes = document.createElement("h3");
+  tituloAgentes.textContent = "Agentes";
+  const introAgentes = document.createElement("p");
+  introAgentes.className = "jugador-extra";
+  introAgentes.textContent =
+    "Contrata a un agente por posición durante una temporada: sus jugadores cuestan un 10 % menos.";
+  const listaAgentes = document.createElement("div");
+  listaAgentes.className = "agentes-mercado";
+  for (const agente of vista.agentes) {
+    const fila = document.createElement("div");
+    fila.className = "agente-row";
+    fila.dataset.agenteId = agente.id;
+    const nombre = document.createElement("strong");
+    nombre.textContent = agente.nombre;
+    const meta = document.createElement("span");
+    meta.className = "agente-meta";
+    meta.textContent =
+      `${agente.posicion} · −${agente.descuentoPct} % · ${millones(agente.coste)}`;
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "boton-secundario agente-contratar";
+    boton.dataset.agenteId = agente.id;
+    if (agente.contratado) {
+      boton.textContent = en ? "Hired" : "Contratado";
+      boton.disabled = true;
+    } else {
+      boton.textContent = `${en ? "Hire" : "Contratar"} (${millones(agente.coste)})`;
+      boton.disabled = vista.presupuesto + 1e-9 < agente.coste;
+      boton.setAttribute("aria-label", `${boton.textContent} · ${agente.nombre}`);
+      boton.addEventListener("click", () => acciones.contratarAgente(agente.id));
+    }
+    fila.append(nombre, meta, boton);
+    listaAgentes.append(fila);
+  }
+  tarjeta.cuerpo.append(tituloAgentes, introAgentes, listaAgentes);
+
+  const tituloTrueque = document.createElement("h3");
+  tituloTrueque.textContent = "Trueque";
+  const introTrueque = document.createElement("p");
+  introTrueque.className = "jugador-extra";
+  introTrueque.textContent =
+    "Ofrece un jugador propio y dinero por un jugador rival. El rival acepta si recibe al menos el 95 % del valor.";
+  const bloqueTrueque = document.createElement("div");
+  bloqueTrueque.className = "trueque";
+
+  const labelSale = document.createElement("label");
+  labelSale.className = "trueque-campo";
+  labelSale.htmlFor = "trueque-sale";
+  labelSale.textContent = en ? "You give" : "Entregas";
+  const selectSale = document.createElement("select");
+  selectSale.id = "trueque-sale";
+  selectSale.className = "trueque-sale";
+  for (const j of equipo.jugadores) {
+    const opcion = document.createElement("option");
+    opcion.value = j.id;
+    opcion.textContent = `${j.nombre} · ${j.posicion} · Val ${j.valoracionGeneral}`;
+    selectSale.append(opcion);
+  }
+  labelSale.append(selectSale);
+
+  const labelEntra = document.createElement("label");
+  labelEntra.className = "trueque-campo";
+  labelEntra.htmlFor = "trueque-entra";
+  labelEntra.textContent = en ? "You receive" : "Recibes";
+  const selectEntra = document.createElement("select");
+  selectEntra.id = "trueque-entra";
+  selectEntra.className = "trueque-entra";
+  for (const item of obtenerMercado(estado, FILTROS_VACIOS)) {
+    const opcion = document.createElement("option");
+    opcion.value = item.jugador.id;
+    opcion.textContent = `${item.jugador.nombre} · ${item.equipoNombre} · ${item.jugador.posicion} · ${millones(item.precio)}`;
+    selectEntra.append(opcion);
+  }
+  labelEntra.append(selectEntra);
+
+  const labelDinero = document.createElement("label");
+  labelDinero.className = "trueque-campo";
+  labelDinero.htmlFor = "trueque-dinero";
+  labelDinero.textContent = en ? "Plus cash (M€)" : "Más dinero (M€)";
+  const entradaDinero = document.createElement("input");
+  entradaDinero.id = "trueque-dinero";
+  entradaDinero.className = "trueque-dinero";
+  entradaDinero.type = "number";
+  entradaDinero.min = "0";
+  entradaDinero.step = "0.5";
+  entradaDinero.inputMode = "decimal";
+  entradaDinero.value = "0";
+  labelDinero.append(entradaDinero);
+
+  const botonTrueque = document.createElement("button");
+  botonTrueque.type = "button";
+  botonTrueque.className = "boton-principal trueque-enviar";
+  botonTrueque.textContent = en ? "Propose swap" : "Proponer trueque";
+  botonTrueque.disabled = !vista.ventanaAbierta;
+  botonTrueque.addEventListener("click", () => {
+    const dinero = Number(entradaDinero.value);
+    acciones.ejecutarTrueque(
+      selectSale.value,
+      selectEntra.value,
+      Number.isFinite(dinero) ? dinero : 0,
+    );
+  });
+  bloqueTrueque.append(labelSale, labelEntra, labelDinero, botonTrueque);
+  if (!vista.ventanaAbierta) {
+    const aviso = document.createElement("p");
+    aviso.className = "motivo-error";
+    aviso.textContent = en
+      ? "The transfer window is closed."
+      : "La ventana de fichajes está cerrada.";
+    bloqueTrueque.append(aviso);
+  }
+  tarjeta.cuerpo.append(tituloTrueque, introTrueque, bloqueTrueque);
+
+  const tituloRecompra = document.createElement("h3");
+  tituloRecompra.textContent = "Cláusulas de recompra";
+  const listaRecompra = document.createElement("div");
+  listaRecompra.className = "recompra";
+  if (vista.recompra.length === 0) {
+    const vacio = document.createElement("p");
+    vacio.className = "estado-vacio";
+    vacio.textContent = en
+      ? "No active buyback clauses. Selling a player aged 23 or under creates one."
+      : "Sin cláusulas de recompra activas. Al vender a un jugador de 23 años o menos se crea una.";
+    listaRecompra.append(vacio);
+  } else {
+    for (const clausula of vista.recompra) {
+      const fila = document.createElement("div");
+      fila.className = "recompra-row";
+      fila.dataset.jugadorId = clausula.jugadorId;
+      const texto = document.createElement("span");
+      texto.textContent = en
+        ? `${clausula.jugadorNombre} · buy back for ${millones(clausula.precio)} until season ${clausula.temporadaFin}`
+        : `${clausula.jugadorNombre} · recomprar por ${millones(clausula.precio)} hasta la temporada ${clausula.temporadaFin}`;
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = "boton-secundario recompra-ejecutar";
+      boton.dataset.jugadorId = clausula.jugadorId;
+      boton.textContent = `${en ? "Buy back" : "Recomprar"} (${millones(clausula.precio)})`;
+      boton.setAttribute("aria-label", `${boton.textContent} · ${clausula.jugadorNombre}`);
+      boton.disabled = !vista.ventanaAbierta;
+      boton.addEventListener("click", () => acciones.ejecutarRecompra(clausula.jugadorId));
+      fila.append(texto, boton);
+      listaRecompra.append(fila);
+    }
+  }
+  tarjeta.cuerpo.append(tituloRecompra, listaRecompra);
+
+  const tituloReventas = document.createElement("h3");
+  tituloReventas.textContent = "Porcentajes de reventa";
+  const listaReventas = document.createElement("div");
+  listaReventas.className = "reventas";
+  if (vista.reventas.length === 0) {
+    const vacio = document.createElement("p");
+    vacio.className = "estado-vacio";
+    vacio.textContent = en
+      ? "No active resale percentages. Selling a player aged 25 or under creates one."
+      : "Sin porcentajes de reventa activos. Al vender a un jugador de 25 años o menos se crea uno.";
+    listaReventas.append(vacio);
+  } else {
+    for (const reventa of vista.reventas) {
+      const fila = document.createElement("div");
+      fila.className = "reventa-row";
+      fila.dataset.jugadorId = reventa.jugadorId;
+      fila.textContent = en
+        ? `${reventa.jugadorNombre} · ${reventa.porcentaje} % of a future sale`
+        : `${reventa.jugadorNombre} · ${reventa.porcentaje} % de una futura venta`;
+      listaReventas.append(fila);
+    }
+  }
+  tarjeta.cuerpo.append(tituloReventas, listaReventas);
+  contenedor.append(tarjeta.tarjeta);
+}
+
 export function pintarMercado(
   contenedor: HTMLElement,
   estado: AppState,
@@ -258,6 +446,8 @@ export function pintarMercado(
     cabecera.cuerpo.append(texto);
   }
   contenedor.append(cabecera.tarjeta);
+
+  pintarMercadoExtra(contenedor, estado, acciones);
 
   const ofertas = estado.season.ofertas ?? [];
   if (ofertas.length > 0) {

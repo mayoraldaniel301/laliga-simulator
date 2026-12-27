@@ -1,0 +1,175 @@
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+const CLAVE = "laliga-simulator-save-v8";
+
+async function empezar(page: Page, equipoId = "rma"): Promise<void> {
+  await page.goto("/");
+  await page.waitForSelector(".equipo-row");
+  await page.locator(`.equipo-row[data-equipo-id="${equipoId}"]`).click();
+  await page.getByRole("button", { name: "Empezar temporada" }).click();
+  await expect(page.locator(".club-hero")).toBeVisible();
+}
+
+async function recargarYContinuar(page: Page): Promise<void> {
+  await page.reload();
+  await page.waitForSelector(".equipo-row");
+  await page.getByRole("button", { name: "Continuar partida" }).click();
+  await expect(page.locator(".club-hero")).toBeVisible();
+}
+
+test("D1: agentes, trueque, cláusula de recompra y porcentaje de reventa (guardado v8)", async ({
+  page,
+}) => {
+  const errores: string[] = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errores.push(m.text());
+  });
+
+  await empezar(page);
+  await page.locator('.nav-button[data-vista="mercado"]').click();
+  await expect(page.locator(".mercado-extra")).toBeVisible();
+  await expect(page.locator(".agentes-mercado .agente-row")).toHaveCount(4);
+  await expect(page.locator(".agente-row[data-agente-id=\"agente_atacantes\"]")).toBeVisible();
+  await expect(page.locator(".trueque")).toBeVisible();
+  await expect(page.locator(".recompra")).toContainText("Sin cláusulas de recompra");
+
+  const antes = await page.evaluate((clave) => {
+    const datos = JSON.parse(localStorage.getItem(clave) ?? "{}");
+    const rma = datos.season.equipos.find((e: { id: string }) => e.id === "rma");
+    return { version: datos.version, presupuesto: rma.presupuestoFichajes as number };
+  }, CLAVE);
+  expect(antes.version).toBe(8);
+
+  // Contrata un agente: cuesta 2 M€ y queda guardado.
+  await page.locator('.agente-contratar[data-agente-id="agente_atacantes"]').click();
+  await expect(page.locator(".mensaje")).toContainText("Agente contratado por");
+  await expect(
+    page.locator('.agente-row[data-agente-id="agente_atacantes"] .agente-contratar'),
+  ).toContainText("Contratado");
+  const trasAgente = await page.evaluate((clave) => {
+    const datos = JSON.parse(localStorage.getItem(clave) ?? "{}");
+    const rma = datos.season.equipos.find((e: { id: string }) => e.id === "rma");
+    return {
+      version: datos.version,
+      presupuesto: rma.presupuestoFichajes as number,
+      agentes: datos.season.agentesContratados as string[],
+    };
+  }, CLAVE);
+  expect(trasAgente.agentes).toContain("agente_atacantes");
+  expect(antes.presupuesto - trasAgente.presupuesto).toBeCloseTo(2, 5);
+
+  // Prepara una recompra y una reventa: vende un delantero al bar inyectando
+  // el estado como si la venta se hubiese cerrado.
+  await page.evaluate((clave) => {
+    const datos = JSON.parse(localStorage.getItem(clave) ?? "{}");
+    const rma = datos.season.equipos.find((e: { id: string }) => e.id === "rma");
+    const bar = datos.season.equipos.find((e: { id: string }) => e.id === "bar");
+    const jugador = rma.jugadores.find((j: { posicion: string }) => j.posicion === "DEL");
+    rma.jugadores = rma.jugadores.filter((j: { id: string }) => j.id !== jugador.id);
+    bar.jugadores.push(jugador);
+    datos.season.recompra = [
+      {
+        jugadorId: jugador.id,
+        jugadorNombre: jugador.nombre,
+        equipoId: "bar",
+        precio: 30,
+        temporadaFin: 3,
+      },
+    ];
+    datos.season.reventas = [
+      { jugadorId: jugador.id, jugadorNombre: jugador.nombre, porcentaje: 10 },
+    ];
+    rma.presupuestoFichajes = 5000;
+    rma.topeSalarial = 5000;
+    localStorage.setItem(clave, JSON.stringify(datos));
+  }, CLAVE);
+  await recargarYContinuar(page);
+  await page.locator('.nav-button[data-vista="mercado"]').click();
+  await expect(page.locator(".recompra .recompra-row")).toHaveCount(1);
+  await expect(page.locator(".reventas .reventa-row")).toContainText("10 %");
+  const recompraAntes = await page.evaluate((clave) => {
+    const datos = JSON.parse(localStorage.getItem(clave) ?? "{}");
+    const rma = datos.season.equipos.find((e: { id: string }) => e.id === "rma");
+    return rma.presupuestoFichajes as number;
+  }, CLAVE);
+  await page.locator(".recompra-ejecutar").click();
+  await expect(page.locator(".mensaje")).toContainText("Recompra completada");
+  await expect(page.locator(".recompra")).toContainText("Sin cláusulas de recompra");
+  const recompraDespues = await page.evaluate((clave) => {
+    const datos = JSON.parse(localStorage.getItem(clave) ?? "{}");
+    const rma = datos.season.equipos.find((e: { id: string }) => e.id === "rma");
+    return {
+      presupuesto: rma.presupuestoFichajes as number,
+      delanteros: rma.jugadores.filter((j: { posicion: string }) => j.posicion === "DEL").length,
+      recompra: datos.season.recompra.length,
+    };
+  }, CLAVE);
+  expect(recompraAntes - recompraDespues.presupuesto).toBeCloseTo(30, 5);
+  expect(recompraDespues.recompra).toBe(0);
+
+  // Trueque: jugador propio (primer defensa) + 500 M€ por un centrocampista rival.
+  const idsAntes = await page.evaluate((clave) => {
+    const datos = JSON.parse(localStorage.getItem(clave) ?? "{}");
+    const rma = datos.season.equipos.find((e: { id: string }) => e.id === "rma");
+    const bar = datos.season.equipos.find((e: { id: string }) => e.id === "bar");
+    return {
+      sale: rma.jugadores.find((j: { posicion: string }) => j.posicion === "DEF").id as string,
+      entra: bar.jugadores.find((j: { posicion: string }) => j.posicion === "MED").id as string,
+    };
+  }, CLAVE);
+  await page.locator(".trueque-sale").selectOption(idsAntes.sale);
+  await page.locator(".trueque-entra").selectOption(idsAntes.entra);
+  await page.locator(".trueque-dinero").fill("500");
+  await page.locator(".trueque-enviar").click();
+  await expect(page.locator(".mensaje")).toContainText("Trueque aceptado");
+  const trasTrueque = await page.evaluate(
+    ({ clave, ids }) => {
+      const datos = JSON.parse(localStorage.getItem(clave) ?? "{}");
+      const rma = datos.season.equipos.find((e: { id: string }) => e.id === "rma");
+      const bar = datos.season.equipos.find((e: { id: string }) => e.id === "bar");
+      return {
+        rmaTieneEntra: rma.jugadores.some((j: { id: string }) => j.id === ids.entra),
+        barTieneSale: bar.jugadores.some((j: { id: string }) => j.id === ids.sale),
+        presupuesto: rma.presupuestoFichajes as number,
+      };
+    },
+    { clave: CLAVE, ids: idsAntes },
+  );
+  expect(trasTrueque.rmaTieneEntra).toBe(true);
+  expect(trasTrueque.barTieneSale).toBe(true);
+  expect(recompraDespues.presupuesto - trasTrueque.presupuesto).toBeCloseTo(500, 5);
+  expect(errores).toEqual([]);
+});
+
+test("D1: guardado v7 se migra a v8 con las secciones nuevas vacías", async ({ page }) => {
+  await empezar(page);
+  await page.evaluate((clave) => {
+    const datos = JSON.parse(localStorage.getItem(clave) ?? "{}");
+    datos.version = 7;
+    delete datos.season.agentesContratados;
+    delete datos.season.recompra;
+    delete datos.season.reventas;
+    localStorage.removeItem(clave);
+    localStorage.setItem("laliga-simulator-save-v7", JSON.stringify(datos));
+  }, CLAVE);
+  await recargarYContinuar(page);
+  await page.locator('.nav-button[data-vista="mercado"]').click();
+  await expect(page.locator(".mercado-extra")).toBeVisible();
+  await expect(page.locator(".recompra")).toContainText("Sin cláusulas de recompra");
+  await page.locator('.agente-contratar[data-agente-id="agente_atacantes"]').click();
+  const migrado = await page.evaluate((clave) => {
+    const datos = JSON.parse(localStorage.getItem(clave) ?? "{}");
+    return {
+      version: datos.version as number,
+      agentes: datos.season.agentesContratados as string[],
+      recompra: datos.season.recompra,
+      reventas: datos.season.reventas,
+    };
+  }, CLAVE);
+  expect(migrado.version).toBe(8);
+  expect(migrado.agentes).toEqual(["agente_atacantes"]);
+  expect(migrado.recompra).toEqual([]);
+  expect(migrado.reventas).toEqual([]);
+});

@@ -906,6 +906,24 @@ pub fn start_next_season(season: &Season) -> Season {
     nueva.lesiones.clear();
     nueva.recaidas.clear();
     crate::club::sanear_mapas_temporada(&mut nueva);
+    // Bloque D (D1): las cláusulas de recompra caducan; las reventas siguen;
+    // los agentes se contratan por temporada.
+    nueva.recompra = season
+        .recompra
+        .iter()
+        .filter(|r| nueva.temporada_numero <= r.temporada_fin)
+        .cloned()
+        .collect();
+    nueva.reventas = season
+        .reventas
+        .iter()
+        .filter(|r| nueva
+            .equipos
+            .iter()
+            .any(|t| t.jugadores.iter().any(|j| j.id == r.jugador_id)))
+        .cloned()
+        .collect();
+    nueva.agentes_contratados.clear();
     nueva.aficion = (season.aficion + if resumen.objetivo_cumplido { 5 } else { -5 }).clamp(0, 100);
     nueva.objetivos = Some(crate::carrera::generar_objetivos(&nueva));
     // Logros sencillos y acumulativos.
