@@ -398,7 +398,7 @@ test("inglés: todas las pantallas traducidas y el idioma se guarda en la partid
   await page.locator('.nav-button[data-vista="panel"]').click();
   await expect(page.getByRole("heading", { name: "Board and finances" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Simulate season instantly/ })).toBeVisible();
-  await expect(page.getByText("Next match", { exact: true })).toBeVisible();
+  await expect(page.getByText("Next match", { exact: true }).first()).toBeVisible();
 
   await page.locator('.nav-button[data-vista="plantilla"]').click();
   await expect(page.getByRole("heading", { name: /Squad of/ })).toBeVisible();
@@ -502,21 +502,19 @@ test("producto: camisetas SVG, datos externos y ficha PNG de fichaje", async ({
 test("estética: escudos procedurales mejorados, camisetas local/visitante y escudos propios", async ({
   page,
 }) => {
-  // Simula un escudo propio para el Real Madrid (primer equipo de la lista).
-  await page.route("**/escudos/manifest.json", (route) =>
-    route.fulfill({
-      contentType: "application/json",
-      body: JSON.stringify({ escudos: ["rma.svg"] }),
-    }),
-  );
-  await page.route("**/escudos/rma.svg", (route) =>
-    route.fulfill({
-      contentType: "image/svg+xml",
-      body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#00529F"/></svg>',
-    }),
-  );
-
+  // Con los escudos reales del Bloque G P2, el procedural solo se ve si la
+  // imagen falla: primero desregistra el SW (su precache serviría el archivo
+  // sin red) y aborta todas las peticiones de escudos.
   await page.goto("/");
+  await page.waitForSelector(".equipo-row");
+  await page.evaluate(async () => {
+    const regs = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(regs.map((r) => r.unregister()));
+    const claves = await caches.keys();
+    await Promise.all(claves.map((c) => caches.delete(c)));
+  });
+  await page.route("**/escudos/**", (route) => route.abort());
+  await page.reload();
   await page.waitForSelector(".equipo-row");
   await expect(page.locator(".equipo-row .escudo")).toHaveCount(20);
 
@@ -541,13 +539,21 @@ test("estética: escudos procedurales mejorados, camisetas local/visitante y esc
     page.locator('.equipo-row[data-equipo-id="bar"] .escudo svg text'),
   ).toHaveText("BAR");
 
-  // Escudo propio para rma; los demás siguen con el procedural (respaldo).
+  // Sin red de escudos, todos quedan con el procedural (respaldo comprobado).
+  await expect(
+    page.locator('.equipo-row[data-equipo-id="bar"] .escudo svg'),
+  ).toBeVisible();
+
+  // Al volver la red, los 20 clubes usan su escudo real (Bloque G P2).
+  await page.unroute("**/escudos/**");
+  await page.reload();
+  await page.waitForSelector(".equipo-row");
   await expect(
     page.locator('.equipo-row[data-equipo-id="rma"] .escudo-propio img'),
   ).toHaveAttribute("src", /escudos\/rma\.svg$/);
   await expect(
-    page.locator('.equipo-row[data-equipo-id="bar"] .escudo svg'),
-  ).toBeVisible();
+    page.locator('.equipo-row[data-equipo-id="bar"] .escudo-propio img'),
+  ).toHaveAttribute("src", /escudos\/bar\.svg$/);
 
   // Camisetas local y visitante con los colores reales del club.
   await page.locator('.equipo-row[data-equipo-id="rma"]').click();
