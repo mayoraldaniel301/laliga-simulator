@@ -77,6 +77,29 @@ for (const ancho of [360, 390, 768, 1440]) {
       capturas = [[".mercado-extra", "mercado-agentes"]];
       tactilesSelector =
         ".agente-contratar, .trueque-enviar, .trueque select, .trueque input, .recompra-ejecutar";
+    } else if (PUNTO === "d2") {
+      await page.locator('.nav-button[data-vista="plantilla"]').click();
+      await page.waitForSelector(".inversiones");
+      await page.evaluate((clave) => {
+        const datos = JSON.parse(localStorage.getItem(clave) ?? "{}");
+        const rma = datos.season.equipos.find((e) => e.id === "rma");
+        rma.presupuestoFichajes = 100;
+        datos.season.inversiones = {
+          estadioNivel: 2,
+          ciudadNivel: 1,
+          estadioObra: null,
+          ciudadObra: { nivelObjetivo: 2, temporadasRestantes: 1 },
+        };
+        localStorage.setItem(clave, JSON.stringify(datos));
+      }, CLAVE);
+      await page.reload();
+      await page.waitForSelector(".equipo-row");
+      await page.getByRole("button", { name: "Continuar partida" }).click();
+      await page.waitForSelector(".club-hero");
+      await page.locator('.nav-button[data-vista="plantilla"]').click();
+      await page.waitForSelector(".inversiones .inversion-svg");
+      capturas = [[".inversiones", "inversiones"]];
+      tactilesSelector = ".inv-invertir";
     }
 
     const desborde = await page.evaluate(

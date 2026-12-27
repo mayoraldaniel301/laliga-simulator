@@ -1,10 +1,10 @@
 // Bloque C: tarjetas del club en la vista Plantilla.
 // C1: lesiones con tipo y recaída + cuerpo médico.
 import type { AccionesVista, AppState } from "../state";
-import type { Team } from "../types";
+import type { InversionesVista, ObraVista, Team } from "../types";
 import { idiomaActual } from "../i18n";
 import { crearTarjeta } from "./tarjeta";
-import { obtenerClub, millones } from "../views/helpers";
+import { obtenerClub, obtenerInversiones, millones } from "../views/helpers";
 
 export function etiquetaTipoLesion(tipo: string): string {
   const en = idiomaActual() === "en";
@@ -239,5 +239,200 @@ export function crearClub(
   }
   bloques.push(tarjetaEntreno.tarjeta);
 
+  bloques.push(crearInversiones(estado, acciones));
+
   return bloques;
+}
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function svgElemento(
+  etiqueta: string,
+  atributos: Record<string, string | number>,
+): SVGElement {
+  const el = document.createElementNS(SVG_NS, etiqueta);
+  for (const [clave, valor] of Object.entries(atributos)) {
+    el.setAttribute(clave, String(valor));
+  }
+  return el;
+}
+
+/** Ilustración SVG del estadio y la ciudad deportiva: cada nivel activo
+ * añade una grada o un edificio nuevo, así la imagen crece al invertir. */
+function crearIlustracionInversiones(
+  vista: InversionesVista,
+  en: boolean,
+): SVGSVGElement {
+  const svg = svgElemento("svg", {
+    viewBox: "0 0 320 150",
+    class: "inversion-svg",
+    role: "img",
+    "aria-label": en
+      ? "Illustration of the stadium and training ground, growing with each level"
+      : "Ilustración del estadio y la ciudad deportiva, que crece con cada nivel",
+    "data-estadio-nivel": vista.estadio.nivel,
+    "data-ciudad-nivel": vista.ciudad.nivel,
+  }) as SVGSVGElement;
+  svg.append(svgElemento("rect", { x: 0, y: 0, width: 320, height: 150, rx: 10, class: "inv-fondo" }));
+  svg.append(svgElemento("line", { x1: 8, y1: 122, x2: 312, y2: 122, class: "inv-suelo" }));
+  // Estadio (izquierda): tres gradas que se suman.
+  const estadio = svgElemento("g", { class: "inv-estadio" });
+  const gradas: Array<[number, number, number, number]> = [
+    [58, 98, 104, 16],
+    [44, 80, 132, 18],
+    [30, 62, 160, 18],
+  ];
+  gradas.forEach(([x, y, w, h], i) => {
+    const nivel = i + 1;
+    const g = svgElemento("g", {
+      class: `estadio-nivel estadio-nivel-${nivel}${vista.estadio.nivel >= nivel ? " activo" : ""}`,
+      "data-nivel": nivel,
+    });
+    g.append(svgElemento("rect", { x, y, width: w, height: h, rx: 4, class: "inv-grada" }));
+    if (nivel >= 2) {
+      g.append(svgElemento("line", { x1: x, y1: y, x2: x + w, y2: y, class: "inv-techo" }));
+      g.append(svgElemento("rect", { x: x + 6, y: y - 12, width: 4, height: 12, class: "inv-foco" }));
+      g.append(svgElemento("rect", { x: x + w - 10, y: y - 12, width: 4, height: 12, class: "inv-foco" }));
+    }
+    if (nivel === 3) {
+      g.append(svgElemento("rect", { x: x + w / 2 - 3, y: y - 20, width: 6, height: 20, class: "inv-foco" }));
+    }
+    estadio.append(g);
+  });
+  estadio.append(
+    svgElemento("rect", { x: 84, y: 116, width: 52, height: 4, class: "inv-cesped" }),
+  );
+  svg.append(estadio);
+  // Ciudad deportiva (derecha): edificios, campos y árboles que se suman.
+  const ciudad = svgElemento("g", { class: "inv-ciudad" });
+  const edificios: Array<{ x: number; y: number; w: number; h: number }> = [
+    { x: 222, y: 92, w: 34, h: 28 },
+    { x: 188, y: 76, w: 26, h: 44 },
+    { x: 264, y: 64, w: 30, h: 56 },
+  ];
+  edificios.forEach((b, i) => {
+    const nivel = i + 1;
+    const g = svgElemento("g", {
+      class: `ciudad-nivel ciudad-nivel-${nivel}${vista.ciudad.nivel >= nivel ? " activo" : ""}`,
+      "data-nivel": nivel,
+    });
+    g.append(
+      svgElemento("rect", { x: b.x, y: b.y, width: b.w, height: b.h, rx: 3, class: "inv-edificio" }),
+    );
+    for (let fila = 0; fila < 2; fila++) {
+      for (let col = 0; col < 2; col++) {
+        g.append(
+          svgElemento("rect", {
+            x: b.x + 5 + col * 12,
+            y: b.y + 7 + fila * 12,
+            width: 6,
+            height: 6,
+            class: "inv-ventana",
+          }),
+        );
+      }
+    }
+    if (nivel >= 2) {
+      g.append(svgElemento("circle", { cx: 178, cy: 110, r: 8, class: "inv-arbol" }));
+      g.append(svgElemento("line", { x1: 178, y1: 118, x2: 178, y2: 122, class: "inv-tronco" }));
+    }
+    if (nivel === 3) {
+      g.append(svgElemento("rect", { x: 246, y: 106, width: 22, height: 16, rx: 2, class: "inv-campo" }));
+      g.append(svgElemento("circle", { cx: 302, cy: 108, r: 7, class: "inv-arbol" }));
+    }
+    ciudad.append(g);
+  });
+  svg.append(ciudad);
+  return svg;
+}
+
+function crearInversiones(
+  estado: AppState,
+  acciones: AccionesVista,
+): HTMLElement {
+  const en = idiomaActual() === "en";
+  const vista = obtenerInversiones(estado);
+  const tarjeta = crearTarjeta("Estadio y ciudad deportiva");
+  tarjeta.tarjeta.classList.add("inversiones");
+  if (!vista) {
+    return tarjeta.tarjeta;
+  }
+  const intro = document.createElement("p");
+  intro.className = "jugador-extra";
+  intro.textContent = en
+    ? "Invest your transfer budget in multi-season works. Each finished level grows the stadium capacity or the training ground."
+    : "Invierte el presupuesto de fichajes en obras de varias temporadas. Cada nivel terminado amplía el aforo del estadio o mejora la ciudad deportiva.";
+  tarjeta.cuerpo.append(intro, crearIlustracionInversiones(vista, en));
+
+  const pintarObra = (obra: ObraVista, etiqueta: string): HTMLElement => {
+    const bloque = document.createElement("div");
+    bloque.className = "inversion-bloque";
+    bloque.dataset.tipo = obra.tipo;
+    const titulo = document.createElement("h4");
+    titulo.textContent = etiqueta;
+    const nivel = document.createElement("p");
+    nivel.className = "inv-nivel";
+    nivel.textContent = en
+      ? `Level ${obra.nivel}/${obra.maxNivel}`
+      : `Nivel ${obra.nivel}/${obra.maxNivel}`;
+    const efecto = document.createElement("p");
+    efecto.className = "inv-efecto";
+    efecto.textContent = obra.efecto;
+    if (obra.tipo === "estadio") {
+      const aforo = document.createElement("p");
+      aforo.className = "inv-aforo";
+      aforo.textContent = en
+        ? `Capacity: ${obra.aforoActual.toLocaleString("es-ES")} → ${obra.aforoSiguiente.toLocaleString("es-ES")}`
+        : `Aforo: ${obra.aforoActual.toLocaleString("es-ES")} → ${obra.aforoSiguiente.toLocaleString("es-ES")}`;
+      bloque.append(titulo, nivel, aforo, efecto);
+    } else {
+      bloque.append(titulo, nivel, efecto);
+    }
+
+    const obraEnCurso = obra.temporadasRestantes > 0;
+    if (obraEnCurso) {
+      const curso = document.createElement("p");
+      curso.className = "inv-obra";
+      curso.textContent = en
+        ? `Work in progress: level ${obra.nivelObjetivo} in ${obra.temporadasRestantes} season(s).`
+        : `Obra en marcha: nivel ${obra.nivelObjetivo} en ${obra.temporadasRestantes} temporada(s).`;
+      bloque.append(curso);
+    }
+
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "boton-secundario inv-invertir";
+    boton.dataset.tipo = obra.tipo;
+    const maximo = obra.nivel >= obra.maxNivel;
+    const sinDinero = !maximo && vista.presupuesto + 1e-9 < obra.costeSiguiente;
+    if (maximo) {
+      boton.textContent = en ? "Max level" : "Nivel máximo";
+      boton.disabled = true;
+    } else if (obraEnCurso) {
+      boton.textContent = en ? "Work in progress" : "Obra en marcha";
+      boton.disabled = true;
+    } else {
+      boton.textContent = `${en ? "Invest" : "Invertir"} (${millones(obra.costeSiguiente)})`;
+      boton.disabled = sinDinero;
+      boton.setAttribute("aria-label", `${boton.textContent} · ${etiqueta}`);
+      boton.addEventListener("click", () => acciones.invertirObra(obra.tipo));
+    }
+    bloque.append(boton);
+    if (sinDinero && !obraEnCurso) {
+      const aviso = document.createElement("p");
+      aviso.className = "staff-aviso";
+      aviso.textContent = en ? "Not enough budget." : "Presupuesto insuficiente.";
+      bloque.append(aviso);
+    }
+    return bloque;
+  };
+
+  const lista = document.createElement("div");
+  lista.className = "inversiones-lista";
+  lista.append(
+    pintarObra(vista.estadio, en ? "Stadium" : "Estadio"),
+    pintarObra(vista.ciudad, en ? "Training ground" : "Ciudad deportiva"),
+  );
+  tarjeta.cuerpo.append(lista);
+  return tarjeta.tarjeta;
 }

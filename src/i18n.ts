@@ -511,6 +511,10 @@ const ES_EN: Record<string, string> = {
   "Agente contratado por": "Agent hired for",
   "Recompra completada por": "Buyback completed for",
   "Trueque aceptado por el club rival.": "Swap accepted by the rival club.",
+  // Bloque D · D2: estadio y ciudad deportiva
+  "Estadio y ciudad deportiva": "Stadium and training ground",
+  Inversiones: "Investments",
+  "Obra iniciada por": "Work started for",
 };
 
 /** Reglas para textos con números o nombres insertados. */

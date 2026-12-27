@@ -2152,5 +2152,31 @@ a:hover {
 .recompra-row span { flex: 1 1 200px; }
 .reventa-row { padding: 0.4rem 0.6rem; border: 1px solid var(--borde); border-radius: var(--radio-m); background: var(--superficie-2); font-size: 0.84rem; }
 
+/* Bloque D · Punto D2: inversiones en estadio y ciudad deportiva */
+.inversion-svg { display: block; width: 100%; max-width: 560px; height: auto; margin: 0.5rem auto; }
+.inversion-svg .inv-fondo { fill: var(--superficie-2); stroke: var(--borde); }
+.inversion-svg .inv-suelo { stroke: var(--borde); stroke-width: 1.5; }
+.inversion-svg .inv-grada { fill: var(--acento); opacity: 0.85; }
+.inversion-svg .inv-techo { stroke: var(--texto); stroke-width: 2; }
+.inversion-svg .inv-foco { fill: var(--texto); }
+.inversion-svg .inv-cesped { fill: var(--campo-oscuro); }
+.inversion-svg .inv-edificio { fill: var(--acento); opacity: 0.85; }
+.inversion-svg .inv-ventana { fill: var(--superficie); }
+.inversion-svg .inv-arbol { fill: var(--verde, var(--acento)); }
+.inversion-svg .inv-tronco { stroke: var(--texto); stroke-width: 2; }
+.inversion-svg .inv-campo { fill: var(--campo-oscuro); stroke: var(--borde); }
+.inversion-svg .estadio-nivel, .inversion-svg .ciudad-nivel { display: none; }
+.inversion-svg .estadio-nivel.activo, .inversion-svg .ciudad-nivel.activo { display: inline; }
+.inversiones-lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.7rem; margin-top: 0.6rem; }
+.inversion-bloque { border: 1px solid var(--borde); border-radius: var(--radio-m); padding: 0.6rem 0.7rem; display: flex; flex-direction: column; gap: 0.3rem; background: var(--superficie-2); }
+.inversion-bloque h4 { margin: 0; font-size: 0.95rem; }
+.inv-nivel { margin: 0; font-family: var(--fuente-numeros); font-weight: 700; font-size: 0.86rem; }
+.inv-aforo, .inv-efecto, .inv-obra { margin: 0; font-size: 0.8rem; color: var(--texto-suave); }
+.inv-obra { color: var(--texto); font-weight: 600; }
+.inv-invertir { align-self: flex-start; min-height: 44px; }
+@media (prefers-reduced-motion: reduce) {
+  .inversion-svg .estadio-nivel, .inversion-svg .ciudad-nivel { transition: none; }
+}
+
 /* Bloque C · Punto C3: cuerpo técnico y probabilidad estimada */
 .rival-probabilidad { margin: 0 0 0.6rem; padding: 0.4rem 0.6rem; border: 1px solid var(--borde); border-radius: var(--radio-m); background: var(--superficie-2); color: var(--texto); font-family: var(--fuente-numeros); font-weight: 700; font-size: 0.86rem; }

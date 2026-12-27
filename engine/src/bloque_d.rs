@@ -438,6 +438,264 @@ pub fn ejecutar_trueque(
     ok(season, Some(dinero))
 }
 
+// ===== D2 · Inversión en estadio y ciudad deportiva a varias temporadas =====
+
+pub const NIVEL_MAX_INVERSION: u8 = 3;
+pub const COSTES_ESTADIO: [f64; 3] = [15.0, 25.0, 40.0];
+pub const COSTES_CIUDAD: [f64; 3] = [10.0, 18.0, 28.0];
+/// Temporadas que tarda cada nivel de obra.
+pub const OBRAS_ESTADIO: [u32; 3] = [1, 2, 2];
+pub const OBRAS_CIUDAD: [u32; 3] = [1, 2, 2];
+/// Aforo extra que aporta cada nivel terminado de estadio.
+pub const AFORO_POR_NIVEL: [u32; 3] = [4000, 9000, 16000];
+/// Probabilidad extra de sesión de entrenamiento por nivel de ciudad.
+pub const CIUDAD_MEJORA_ENTRENO: f64 = 0.02;
+/// Potencial extra de los canteranos por nivel de ciudad.
+pub const CIUDAD_MEJORA_POTENCIAL: u32 = 2;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Obra {
+    pub nivel_objetivo: u8,
+    pub temporadas_restantes: u32,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Inversiones {
+    #[serde(default)]
+    pub estadio_nivel: u8,
+    #[serde(default)]
+    pub ciudad_nivel: u8,
+    #[serde(default)]
+    pub estadio_obra: Option<Obra>,
+    #[serde(default)]
+    pub ciudad_obra: Option<Obra>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ObraVista {
+    pub tipo: String,
+    pub nivel: u8,
+    pub max_nivel: u8,
+    pub nivel_objetivo: u8,
+    pub temporadas_restantes: u32,
+    pub coste_siguiente: f64,
+    pub aforo_actual: u32,
+    pub aforo_siguiente: u32,
+    pub efecto: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InversionesVista {
+    pub estadio: ObraVista,
+    pub ciudad: ObraVista,
+    pub presupuesto: f64,
+}
+
+fn coste_inversion(tipo: &str, nivel: u8) -> Option<f64> {
+    let tabla = match tipo {
+        "estadio" => COSTES_ESTADIO,
+        "ciudad" => COSTES_CIUDAD,
+        _ => return None,
+    };
+    tabla.get(nivel as usize).copied()
+}
+
+fn temporadas_obra(tipo: &str, nivel: u8) -> u32 {
+    let tabla = match tipo {
+        "estadio" => OBRAS_ESTADIO,
+        _ => OBRAS_CIUDAD,
+    };
+    tabla.get(nivel as usize).copied().unwrap_or(1)
+}
+
+/// Inicia una obra de estadio o ciudad deportiva. Se paga al empezar y
+/// termina tras varias temporadas (`avanzar_inversiones`).
+pub fn invertir_obra(season: &mut Season, tipo: &str) -> TransferResult {
+    if tipo != "estadio" && tipo != "ciudad" {
+        return error("Tipo de inversión no válido.".to_string());
+    }
+    let Some(idx) = indice_usuario(season) else {
+        return error("No hay un equipo de usuario elegido en el estado.".to_string());
+    };
+    let (nivel, obra_en_curso) = if tipo == "estadio" {
+        (
+            season.inversiones.estadio_nivel,
+            season.inversiones.estadio_obra.is_some(),
+        )
+    } else {
+        (
+            season.inversiones.ciudad_nivel,
+            season.inversiones.ciudad_obra.is_some(),
+        )
+    };
+    if nivel >= NIVEL_MAX_INVERSION {
+        return error("Ya está en el nivel máximo.".to_string());
+    }
+    if obra_en_curso {
+        return error("Ya hay una obra en marcha en esa instalación.".to_string());
+    }
+    let Some(coste) = coste_inversion(tipo, nivel) else {
+        return error("No hay más niveles disponibles.".to_string());
+    };
+    if season.equipos[idx].presupuesto_fichajes + 1e-9 < coste {
+        return error(format!(
+            "Presupuesto insuficiente: la obra cuesta {} M€ y tienes {} M€.",
+            coste, season.equipos[idx].presupuesto_fichajes
+        ));
+    }
+    season.equipos[idx].presupuesto_fichajes =
+        redondear_1(season.equipos[idx].presupuesto_fichajes - coste);
+    let obra = Obra {
+        nivel_objetivo: nivel + 1,
+        temporadas_restantes: temporadas_obra(tipo, nivel),
+    };
+    if tipo == "estadio" {
+        season.inversiones.estadio_obra = Some(obra);
+    } else {
+        season.inversiones.ciudad_obra = Some(obra);
+    }
+    ok(season, Some(coste))
+}
+
+/// Avanza las obras al cambiar de temporada: descuenta una temporada y,
+/// al terminar, suma el nivel y aplica su efecto (aforo o ciudad).
+pub fn avanzar_inversiones(season: &mut Season) {
+    let mut estreno_estadio: Option<u8> = None;
+    let mut estreno_ciudad: Option<u8> = None;
+    if let Some(obra) = season.inversiones.estadio_obra.clone() {
+        if obra.temporadas_restantes <= 1 {
+            season.inversiones.estadio_nivel = obra.nivel_objetivo.min(NIVEL_MAX_INVERSION);
+            season.inversiones.estadio_obra = None;
+            estreno_estadio = Some(season.inversiones.estadio_nivel);
+        } else {
+            season.inversiones.estadio_obra = Some(Obra {
+                nivel_objetivo: obra.nivel_objetivo,
+                temporadas_restantes: obra.temporadas_restantes - 1,
+            });
+        }
+    }
+    if let Some(obra) = season.inversiones.ciudad_obra.clone() {
+        if obra.temporadas_restantes <= 1 {
+            season.inversiones.ciudad_nivel = obra.nivel_objetivo.min(NIVEL_MAX_INVERSION);
+            season.inversiones.ciudad_obra = None;
+            estreno_ciudad = Some(season.inversiones.ciudad_nivel);
+        } else {
+            season.inversiones.ciudad_obra = Some(Obra {
+                nivel_objetivo: obra.nivel_objetivo,
+                temporadas_restantes: obra.temporadas_restantes - 1,
+            });
+        }
+    }
+    if estreno_estadio.is_some() || estreno_ciudad.is_some() {
+        if let Some(idx) = indice_usuario(season) {
+            if let Some(nivel) = estreno_estadio {
+                let extra = AFORO_POR_NIVEL
+                    .get((nivel - 1) as usize)
+                    .copied()
+                    .unwrap_or(0);
+                season.equipos[idx].aforo = season.equipos[idx].aforo.saturating_add(extra);
+            }
+        }
+    }
+}
+
+/// Suma el potencial extra de la ciudad deportiva a los canteranos nuevos.
+pub fn aplicar_mejoras_ciudad_cantera(season: &mut Season) {
+    let nivel = season.inversiones.ciudad_nivel.min(NIVEL_MAX_INVERSION) as u32;
+    if nivel == 0 {
+        return;
+    }
+    let extra = nivel * CIUDAD_MEJORA_POTENCIAL;
+    for c in season.cantera.iter_mut() {
+        c.potencial = (c.potencial + extra).min(99);
+    }
+}
+
+/// Vista de las inversiones para la interfaz.
+pub fn inversiones_vista(season: &Season) -> InversionesVista {
+    let en = season.idioma == "en";
+    let idx = indice_usuario(season);
+    let presupuesto = idx
+        .map(|i| season.equipos[i].presupuesto_fichajes)
+        .unwrap_or(0.0);
+    let aforo_actual = idx.map(|i| season.equipos[i].aforo).unwrap_or(0);
+    let nivel_estadio = season.inversiones.estadio_nivel.min(NIVEL_MAX_INVERSION);
+    let nivel_ciudad = season.inversiones.ciudad_nivel.min(NIVEL_MAX_INVERSION);
+    let extra_siguiente = AFORO_POR_NIVEL
+        .get(nivel_estadio as usize)
+        .copied()
+        .unwrap_or(0);
+    let obra_estadio = season.inversiones.estadio_obra.clone();
+    let obra_ciudad = season.inversiones.ciudad_obra.clone();
+    let estadio = ObraVista {
+        tipo: "estadio".to_string(),
+        nivel: nivel_estadio,
+        max_nivel: NIVEL_MAX_INVERSION,
+        nivel_objetivo: obra_estadio.as_ref().map(|o| o.nivel_objetivo).unwrap_or(nivel_estadio),
+        temporadas_restantes: obra_estadio.as_ref().map(|o| o.temporadas_restantes).unwrap_or(0),
+        coste_siguiente: coste_inversion("estadio", nivel_estadio).unwrap_or(0.0),
+        aforo_actual,
+        aforo_siguiente: if nivel_estadio < NIVEL_MAX_INVERSION {
+            aforo_actual + extra_siguiente
+        } else {
+            aforo_actual
+        },
+        efecto: if en {
+            format!(
+                "Level {} of {}: +{} seats per level (next level adds {}).",
+                nivel_estadio,
+                NIVEL_MAX_INVERSION,
+                AFORO_POR_NIVEL[0],
+                extra_siguiente
+            )
+        } else {
+            format!(
+                "Nivel {} de {}: +{} asientos por nivel (el siguiente añade {}).",
+                nivel_estadio,
+                NIVEL_MAX_INVERSION,
+                AFORO_POR_NIVEL[0],
+                extra_siguiente
+            )
+        },
+    };
+    let ciudad = ObraVista {
+        tipo: "ciudad".to_string(),
+        nivel: nivel_ciudad,
+        max_nivel: NIVEL_MAX_INVERSION,
+        nivel_objetivo: obra_ciudad.as_ref().map(|o| o.nivel_objetivo).unwrap_or(nivel_ciudad),
+        temporadas_restantes: obra_ciudad.as_ref().map(|o| o.temporadas_restantes).unwrap_or(0),
+        coste_siguiente: coste_inversion("ciudad", nivel_ciudad).unwrap_or(0.0),
+        aforo_actual: 0,
+        aforo_siguiente: 0,
+        efecto: if en {
+            format!(
+                "Level {} of {}: +{:.0} % training sessions and +{} potential for academy players.",
+                nivel_ciudad,
+                NIVEL_MAX_INVERSION,
+                nivel_ciudad as f64 * CIUDAD_MEJORA_ENTRENO * 100.0,
+                nivel_ciudad as u32 * CIUDAD_MEJORA_POTENCIAL
+            )
+        } else {
+            format!(
+                "Nivel {} de {}: +{:.0} % de sesiones de entrenamiento y +{} de potencial para los canteranos.",
+                nivel_ciudad,
+                NIVEL_MAX_INVERSION,
+                nivel_ciudad as f64 * CIUDAD_MEJORA_ENTRENO * 100.0,
+                nivel_ciudad as u32 * CIUDAD_MEJORA_POTENCIAL
+            )
+        },
+    };
+    InversionesVista {
+        estadio,
+        ciudad,
+        presupuesto,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -564,5 +822,84 @@ mod tests {
             .clone();
         let r2 = ejecutar_trueque(&mut s, &sale2.id, &cara.id, 0.0);
         assert!(!r2.ok);
+    }
+
+    #[test]
+    fn d2_inversion_estadio_y_ciudad_a_varias_temporadas() {
+        let mut s = temporada(21, "rma");
+        let rma_idx = s.equipos.iter().position(|t| t.id == "rma").unwrap();
+        s.equipos[rma_idx].presupuesto_fichajes = 200.0;
+        let presupuesto = s.equipos[rma_idx].presupuesto_fichajes;
+        let aforo_inicial = s.equipos[rma_idx].aforo;
+
+        // Estadio nivel 1: cuesta 15 M€ y tarda 1 temporada.
+        let r = invertir_obra(&mut s, "estadio");
+        assert!(r.ok, "{:?}", r.error);
+        assert_eq!(r.precio, Some(COSTES_ESTADIO[0]));
+        assert!((s.equipos[rma_idx].presupuesto_fichajes - (presupuesto - 15.0)).abs() < 0.001);
+        assert!(s.inversiones.estadio_obra.is_some());
+        // No se puede empezar otra obra en el mismo estadio.
+        let r2 = invertir_obra(&mut s, "estadio");
+        assert!(!r2.ok);
+        // La obra avanza y termina: sube el nivel y el aforo.
+        avanzar_inversiones(&mut s);
+        assert_eq!(s.inversiones.estadio_nivel, 1);
+        assert!(s.inversiones.estadio_obra.is_none());
+        assert_eq!(s.equipos[rma_idx].aforo, aforo_inicial + AFORO_POR_NIVEL[0]);
+
+        // Estadio nivel 2: cuesta 25 M€ y tarda 2 temporadas.
+        let r3 = invertir_obra(&mut s, "estadio");
+        assert!(r3.ok, "{:?}", r3.error);
+        assert_eq!(s.inversiones.estadio_obra.as_ref().unwrap().temporadas_restantes, 2);
+        avanzar_inversiones(&mut s);
+        assert_eq!(s.inversiones.estadio_nivel, 1);
+        assert_eq!(s.inversiones.estadio_obra.as_ref().unwrap().temporadas_restantes, 1);
+        avanzar_inversiones(&mut s);
+        assert_eq!(s.inversiones.estadio_nivel, 2);
+        assert_eq!(
+            s.equipos[rma_idx].aforo,
+            aforo_inicial + AFORO_POR_NIVEL[0] + AFORO_POR_NIVEL[1]
+        );
+
+        // Ciudad deportiva: nivel 1 cuesta 10 M€, tarda 1 temporada.
+        let r4 = invertir_obra(&mut s, "ciudad");
+        assert!(r4.ok, "{:?}", r4.error);
+        assert_eq!(r4.precio, Some(COSTES_CIUDAD[0]));
+        avanzar_inversiones(&mut s);
+        assert_eq!(s.inversiones.ciudad_nivel, 1);
+        let vista = inversiones_vista(&s);
+        assert_eq!(vista.estadio.nivel, 2);
+        assert_eq!(vista.ciudad.nivel, 1);
+        assert!(vista.estadio.coste_siguiente > 0.0);
+
+        // La ciudad mejora el potencial de los canteranos nuevos.
+        s.cantera = vec![crate::academia::CanteraJugador {
+            jugador: s.equipos[rma_idx].jugadores[0].clone(),
+            potencial: 70,
+        }];
+        aplicar_mejoras_ciudad_cantera(&mut s);
+        assert_eq!(s.cantera[0].potencial, 70 + CIUDAD_MEJORA_POTENCIAL);
+
+        // Sin presupuesto no se puede invertir.
+        s.equipos[rma_idx].presupuesto_fichajes = 0.0;
+        let r5 = invertir_obra(&mut s, "ciudad");
+        assert!(!r5.ok);
+    }
+
+    #[test]
+    fn d2_las_inversiones_pasan_de_temporada_y_aplican_la_obra() {
+        let mut s = temporada(22, "rma");
+        let rma_idx = s.equipos.iter().position(|t| t.id == "rma").unwrap();
+        s.equipos[rma_idx].presupuesto_fichajes = 100.0;
+        let aforo = s.equipos[rma_idx].aforo;
+        assert!(invertir_obra(&mut s, "estadio").ok);
+        let siguiente = crate::offseason::start_next_season(&s);
+        let rma_nuevo = siguiente
+            .equipos
+            .iter()
+            .find(|t| t.id == "rma")
+            .unwrap();
+        assert_eq!(siguiente.inversiones.estadio_nivel, 1);
+        assert_eq!(rma_nuevo.aforo, aforo + AFORO_POR_NIVEL[0]);
     }
 }

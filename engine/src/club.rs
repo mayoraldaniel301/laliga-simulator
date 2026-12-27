@@ -533,11 +533,12 @@ pub fn aplicar_entrenamientos(season: &mut Season, jornada: u32) {
                         .any(|v| &v.id == m && v.edad >= EDAD_MIN_MENTOR)
             })
             .unwrap_or(false);
-        let prob = if mentor_ok {
+        let prob = (if mentor_ok {
             PROB_SESION_BASE + PROB_SESION_MENTOR
         } else {
             PROB_SESION_BASE
-        };
+        }) + crate::bloque_d::CIUDAD_MEJORA_ENTRENO
+            * season.inversiones.ciudad_nivel.min(crate::bloque_d::NIVEL_MAX_INVERSION) as f64;
         let clave = format!("entreno:{foco}:{id}:{jornada}");
         if fraccion(semilla ^ jornada.wrapping_mul(7919), &clave) >= prob {
             continue;

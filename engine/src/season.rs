@@ -163,6 +163,9 @@ pub struct Season {
     /// Porcentajes de reventa sobre jugadores vendidos (Bloque D, D1).
     #[serde(default)]
     pub reventas: Vec<crate::bloque_d::PorcentajeReventa>,
+    /// Inversiones en estadio y ciudad deportiva (Bloque D, D2).
+    #[serde(default)]
+    pub inversiones: crate::bloque_d::Inversiones,
 }
 
 fn aficion_inicial() -> i32 {
@@ -342,6 +345,7 @@ pub fn create_season(equipos: Vec<Team>, semilla_base: u32) -> Season {
         agentes_contratados: Vec::new(),
         recompra: Vec::new(),
         reventas: Vec::new(),
+        inversiones: crate::bloque_d::Inversiones::default(),
     }
 }
 

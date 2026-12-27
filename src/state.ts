@@ -86,6 +86,7 @@ export interface AccionesVista {
   contratarAgente: (agenteId: string) => void;
   ejecutarRecompra: (jugadorId: string) => void;
   ejecutarTrueque: (saleId: string, entraId: string, dinero: number) => void;
+  invertirObra: (tipo: string) => void;
 }
 
 export function crearEstadoInicial(equipoId: string): AppState {

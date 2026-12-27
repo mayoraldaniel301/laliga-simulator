@@ -3,6 +3,7 @@ import type {
   ClubVista,
   InformeRival,
   InjuryInfo,
+  InversionesVista,
   MercadoExtraVista,
   Pizarra,
   ReplayPartido,
@@ -105,6 +106,18 @@ export function obtenerMercadoExtra(estado: AppState): MercadoExtraVista | null 
   try {
     const bruto = motorListo().get_mercado_extra(JSON.stringify(estado.season));
     return JSON.parse(bruto) as MercadoExtraVista;
+  } catch {
+    return null;
+  }
+}
+
+export function obtenerInversiones(estado: AppState): InversionesVista | null {
+  if (!estado.season) {
+    return null;
+  }
+  try {
+    const bruto = motorListo().get_inversiones(JSON.stringify(estado.season));
+    return JSON.parse(bruto) as InversionesVista;
   } catch {
     return null;
   }

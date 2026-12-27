@@ -285,6 +285,38 @@ export interface Season {
   recompra?: ClausulaRecompra[];
   /** Porcentajes de reventa activos. */
   reventas?: PorcentajeReventa[];
+  /** Inversiones en estadio y ciudad deportiva (Bloque D, D2). */
+  inversiones?: Inversiones;
+}
+
+export interface Obra {
+  nivelObjetivo: number;
+  temporadasRestantes: number;
+}
+
+export interface Inversiones {
+  estadioNivel: number;
+  ciudadNivel: number;
+  estadioObra: Obra | null;
+  ciudadObra: Obra | null;
+}
+
+export interface ObraVista {
+  tipo: string;
+  nivel: number;
+  maxNivel: number;
+  nivelObjetivo: number;
+  temporadasRestantes: number;
+  costeSiguiente: number;
+  aforoActual: number;
+  aforoSiguiente: number;
+  efecto: string;
+}
+
+export interface InversionesVista {
+  estadio: ObraVista;
+  ciudad: ObraVista;
+  presupuesto: number;
 }
 
 export interface ClausulaRecompra {

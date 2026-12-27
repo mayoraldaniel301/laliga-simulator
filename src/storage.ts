@@ -424,7 +424,40 @@ function validarSaveData(valor: unknown): SaveData {
       reventas: Array.isArray(seasonRaw.reventas)
         ? validarReventas(seasonRaw.reventas)
         : [],
+      inversiones: validarInversiones(seasonRaw.inversiones),
     },
+  };
+}
+
+function validarObra(valor: unknown): { nivelObjetivo: number; temporadasRestantes: number } | null {
+  if (!esRegistro(valor)) return null;
+  const objetivo = numero(valor.nivelObjetivo);
+  const restantes = numero(valor.temporadasRestantes);
+  if (objetivo === null || restantes === null) return null;
+  return {
+    nivelObjetivo: Math.max(1, Math.min(3, Math.round(objetivo))),
+    temporadasRestantes: Math.max(1, Math.round(restantes)),
+  };
+}
+
+function validarInversiones(valor: unknown): NonNullable<Season["inversiones"]> {
+  const nivel = (n: unknown): number => {
+    const v = numero(n);
+    return v === null ? 0 : Math.max(0, Math.min(3, Math.round(v)));
+  };
+  if (!esRegistro(valor)) {
+    return {
+      estadioNivel: 0,
+      ciudadNivel: 0,
+      estadioObra: null,
+      ciudadObra: null,
+    };
+  }
+  return {
+    estadioNivel: nivel(valor.estadioNivel),
+    ciudadNivel: nivel(valor.ciudadNivel),
+    estadioObra: validarObra(valor.estadioObra),
+    ciudadObra: validarObra(valor.ciudadObra),
   };
 }
 

@@ -912,6 +912,22 @@ const acciones: AccionesVista = {
     }
     mostrarVista();
   },
+  invertirObra: (tipo) => {
+    if (!estado.season) {
+      return;
+    }
+    const resultado = JSON.parse(
+      motorListo().invertir_obra(JSON.stringify(estado.season), tipo),
+    ) as TransferResult;
+    if (resultado.ok && resultado.season) {
+      estado.season = resultado.season;
+      guardarPartida(estado.equipoId, estado.season, idiomaActual());
+      avisar(`Obra iniciada por ${resultado.precio ?? 0} M€.`);
+    } else {
+      avisar(resultado.error ?? "No se pudo iniciar la obra.");
+    }
+    mostrarVista();
+  },
   aplicarAjusteDirecto: (minuto, saleId, entraId, ajuste) => {
     if (!estado.season) {
       return;

@@ -386,6 +386,24 @@ pub fn ejecutar_trueque(state_json: &str, sale_id: &str, entra_id: &str, dinero:
     serde_json::to_string(&resultado).expect("no se pudo serializar el resultado")
 }
 
+/// Vista de inversiones en estadio y ciudad deportiva (Bloque D, D2).
+#[wasm_bindgen]
+pub fn get_inversiones(state_json: &str) -> String {
+    let season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let vista = crate::bloque_d::inversiones_vista(&season);
+    serde_json::to_string(&vista).expect("no se pudo serializar las inversiones")
+}
+
+/// Inicia una obra de estadio o ciudad deportiva (Bloque D, D2).
+#[wasm_bindgen]
+pub fn invertir_obra(state_json: &str, tipo: &str) -> String {
+    let mut season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let resultado = crate::bloque_d::invertir_obra(&mut season, tipo);
+    serde_json::to_string(&resultado).expect("no se pudo serializar el resultado")
+}
+
 /// Paga la cláusula de rescisión de un jugador y lo ficha.
 #[wasm_bindgen]
 pub fn buy_release_clause(state_json: &str, player_id: &str) -> String {

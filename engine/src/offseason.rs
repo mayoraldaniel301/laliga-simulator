@@ -863,6 +863,9 @@ pub fn start_next_season(season: &Season) -> Season {
         .unwrap_or(70);
     let mut nueva = create_season(equipos_nuevos, semilla_siguiente);
     nueva.equipo_usuario_id = season.equipo_usuario_id.clone();
+    // Bloque D (D2): las obras de estadio y ciudad siguen y avanzan una temporada.
+    nueva.inversiones = season.inversiones.clone();
+    crate::bloque_d::avanzar_inversiones(&mut nueva);
     nueva.cantera = crate::academia::generar_cantera(
         &nueva.equipo_usuario_id,
         nivel_usuario,
@@ -924,6 +927,7 @@ pub fn start_next_season(season: &Season) -> Season {
         .cloned()
         .collect();
     nueva.agentes_contratados.clear();
+    crate::bloque_d::aplicar_mejoras_ciudad_cantera(&mut nueva);
     nueva.aficion = (season.aficion + if resumen.objetivo_cumplido { 5 } else { -5 }).clamp(0, 100);
     nueva.objetivos = Some(crate::carrera::generar_objetivos(&nueva));
     // Logros sencillos y acumulativos.

@@ -143,6 +143,70 @@ test("D1: agentes, trueque, cláusula de recompra y porcentaje de reventa (guard
   expect(errores).toEqual([]);
 });
 
+test("D2: inversión en estadio y ciudad deportiva a varias temporadas con SVG que crece", async ({
+  page,
+}) => {
+  const errores: string[] = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errores.push(m.text());
+  });
+  await empezar(page);
+  await page.locator('.nav-button[data-vista="plantilla"]').click();
+  await expect(page.locator(".inversiones")).toBeVisible();
+  const svg = page.locator(".inversion-svg");
+  await expect(svg).toHaveAttribute("data-estadio-nivel", "0");
+  await expect(svg).toHaveAttribute("data-ciudad-nivel", "0");
+  await expect(svg.locator(".estadio-nivel.activo")).toHaveCount(0);
+  const botonEstadio = page.locator('.inv-invertir[data-tipo="estadio"]');
+  await expect(botonEstadio).toContainText("Invertir (15 M€)");
+  const antes = await page.evaluate((clave) => {
+    const datos = JSON.parse(localStorage.getItem(clave) ?? "{}");
+    const rma = datos.season.equipos.find((e: { id: string }) => e.id === "rma");
+    return { presupuesto: rma.presupuestoFichajes as number, aforo: rma.aforo as number };
+  }, CLAVE);
+  await botonEstadio.click();
+  await expect(page.locator(".mensaje")).toContainText("Obra iniciada por");
+  await expect(page.locator('.inv-invertir[data-tipo="estadio"]')).toBeDisabled();
+  await expect(page.locator('.inversion-bloque[data-tipo="estadio"] .inv-obra')).toContainText(
+    "nivel 1 en 1 temporada",
+  );
+  const tras = await page.evaluate((clave) => {
+    const datos = JSON.parse(localStorage.getItem(clave) ?? "{}");
+    const rma = datos.season.equipos.find((e: { id: string }) => e.id === "rma");
+    return {
+      presupuesto: rma.presupuestoFichajes as number,
+      inversiones: datos.season.inversiones,
+    };
+  }, CLAVE);
+  expect(antes.presupuesto - tras.presupuesto).toBeCloseTo(15, 5);
+  expect(tras.inversiones.estadioObra).toEqual({ nivelObjetivo: 1, temporadasRestantes: 1 });
+
+  // La ilustración crece con los niveles ya terminados.
+  await page.evaluate((clave) => {
+    const datos = JSON.parse(localStorage.getItem(clave) ?? "{}");
+    datos.season.inversiones = {
+      estadioNivel: 2,
+      ciudadNivel: 1,
+      estadioObra: null,
+      ciudadObra: null,
+    };
+    localStorage.setItem(clave, JSON.stringify(datos));
+  }, CLAVE);
+  await recargarYContinuar(page);
+  await page.locator('.nav-button[data-vista="plantilla"]').click();
+  await expect(page.locator(".inversion-svg")).toHaveAttribute("data-estadio-nivel", "2");
+  await expect(page.locator(".inversion-svg .estadio-nivel.activo")).toHaveCount(2);
+  await expect(page.locator(".inversion-svg .ciudad-nivel.activo")).toHaveCount(1);
+  await expect(page.locator('.inv-invertir[data-tipo="estadio"]')).toContainText(
+    "Invertir (40 M€)",
+  );
+  await expect(page.locator('.inv-invertir[data-tipo="ciudad"]')).toContainText(
+    "Invertir (18 M€)",
+  );
+  expect(errores).toEqual([]);
+});
+
 test("D1: guardado v7 se migra a v8 con las secciones nuevas vacías", async ({ page }) => {
   await empezar(page);
   await page.evaluate((clave) => {
