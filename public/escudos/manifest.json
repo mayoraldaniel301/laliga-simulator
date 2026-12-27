@@ -1,3 +1,24 @@
 {
-  "escudos": []
+  "escudos": [
+    "ala.svg",
+    "ath.svg",
+    "atm.svg",
+    "bar.svg",
+    "bet.png",
+    "cel.svg",
+    "dep.svg",
+    "elc.svg",
+    "esp.svg",
+    "get.png",
+    "lev.svg",
+    "mal.svg",
+    "osa.svg",
+    "rac.svg",
+    "ray.svg",
+    "rma.svg",
+    "rso.svg",
+    "sev.png",
+    "val.svg",
+    "vil.svg"
+  ]
 }

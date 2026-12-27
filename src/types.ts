@@ -819,6 +819,8 @@ export interface Team {
   camisetaVisitanteSecundaria?: string;
   camisetaVisitantePatron?: string;
   escudoForma?: string;
+  /** Archivo en public/escudos/ (p. ej. "rma.svg"); vacío = procedural. */
+  escudoArchivo?: string;
   estadio?: string;
   aforo?: number;
   patrocinador?: string;

@@ -85,6 +85,42 @@ async function revisarRaiz(page: Page, selector: string): Promise<Hallazgo[]> {
   }, selector);
 }
 
+test("G2: escudos reales visibles con alt, lazy y tamaño fijo; si fallan vuelve el procedural", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await empezar(page);
+  await expect(page.locator("img.escudo-propio-img").first()).toBeVisible();
+  const imagenes = page.locator("img.escudo-propio-img");
+  const total = await imagenes.count();
+  expect(total).toBeGreaterThan(0);
+  for (let i = 0; i < Math.min(total, 5); i++) {
+    const img = imagenes.nth(i);
+    expect(await img.getAttribute("alt")).toBeTruthy();
+    expect(await img.getAttribute("loading")).toBe("lazy");
+    expect(await img.getAttribute("src")).toContain("/escudos/");
+    const caja = await img.boundingBox();
+    expect(caja?.width ?? 0).toBeGreaterThan(0);
+    expect(caja?.height ?? 0).toBeGreaterThan(0);
+  }
+
+  // Fallo de carga: el escudo procedural regresa en vez de dejar un hueco.
+  // Sin service worker: si no, la precache serviría el escudo igualmente.
+  await page.evaluate(async () => {
+    const regs = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(regs.map((r) => r.unregister()));
+    const claves = await caches.keys();
+    await Promise.all(claves.map((c) => caches.delete(c)));
+  });
+  await page.route("**/escudos/rma.svg", (ruta) => ruta.abort());
+  await page.goto("/");
+  await page.waitForSelector(".equipo-row");
+  await expect(
+    page.locator('.escudo[data-escudo-equipo="rma"] svg').first(),
+  ).toBeVisible();
+  await page.unroute("**/escudos/rma.svg");
+});
+
 test("G0: tablas y listas sin texto cortado ni solapes a 360, 390, 768 y 1440 px", async ({
   page,
 }) => {

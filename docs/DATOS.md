@@ -102,6 +102,20 @@ confirmada para Camp Nou (62.652), Metropolitano (70.692), San Mamés
 | Patrocinadores, camisetas y forma de escudo | Estimado | Colores tradicionales |
 | Jugadores de relleno generados | Ficticio | `"ficticio": true` |
 
+## Escudos reales (Bloque G, Punto 2)
+
+- Los 20 escudos de LaLiga 2026-27 se descargaron de Wikimedia Commons el
+  27/12/2026. Origen, URL y licencia que indica Wikimedia por club en
+  `docs/ESCUDOS.md`. La mayoría son **uso legítimo/fair use** según Wikimedia
+  (marca de cada club); dos se marcan PD. No se afirma ninguna licencia libre
+  que no conste: se reproduce la que devuelve la API de Wikimedia. Es un
+  proyecto personal sin ánimo de lucro; si un club pide retirarlo, basta
+  quitar su archivo del manifiesto.
+- Formato: SVG en 17 clubes; PNG de 256×256 con transparencia en Betis,
+  Getafe y Sevilla (SVG originales demasiado pesados).
+- Los 22 clubes de Segunda del motor **no** tienen escudo real descargado:
+  usan el procedural y están listados como faltantes en `docs/ESCUDOS.md`.
+
 ## Segunda División (Fase 4)
 
 - **Clubes de Segunda División 2026-27**: los 22 clubes de `SEGUNDA` en

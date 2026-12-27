@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from "node:fs";
 import { loadTeams } from "../src/data/index";
 import type { Player, Position } from "../src/types";
 
@@ -80,6 +81,17 @@ for (const equipo of equipos) {
     }
   }
 
+  // Bloque G P2: el escudo real referenciado debe existir en disco.
+  if (equipo.escudoArchivo) {
+    const ruta = `public/escudos/${equipo.escudoArchivo}`;
+    if (!existsSync(ruta)) {
+      errores.push(`${equipo.id}: escudoArchivo no existe (${ruta})`);
+    }
+    if (!equipo.escudoArchivo.startsWith(`${equipo.id}.`)) {
+      errores.push(`${equipo.id}: escudoArchivo no lleva el id del equipo (${equipo.escudoArchivo})`);
+    }
+  }
+
   for (const posicion of Object.keys(MINIMOS) as Position[]) {
     if (conteo[posicion] < MINIMOS[posicion]) {
       errores.push(
@@ -87,6 +99,36 @@ for (const equipo of equipos) {
       );
     }
   }
+}
+
+// Bloque G P2: el manifiesto de escudos debe coincidir con los teams.json.
+try {
+  const manifiesto = JSON.parse(
+    readFileSync("public/escudos/manifest.json", "utf-8"),
+  ) as { escudos?: unknown };
+  const enManifiesto = new Set(
+    Array.isArray(manifiesto.escudos)
+      ? manifiesto.escudos.filter((x): x is string => typeof x === "string")
+      : [],
+  );
+  for (const equipo of equipos) {
+    if (equipo.escudoArchivo && !enManifiesto.has(equipo.escudoArchivo)) {
+      errores.push(`${equipo.id}: ${equipo.escudoArchivo} falta en public/escudos/manifest.json`);
+    }
+  }
+  const referenciados = new Set(
+    equipos.map((e) => e.escudoArchivo).filter(Boolean) as string[],
+  );
+  for (const archivo of enManifiesto) {
+    if (!referenciados.has(archivo)) {
+      errores.push(`manifest.json: ${archivo} no está referenciado en teams.json`);
+    }
+    if (!existsSync(`public/escudos/${archivo}`)) {
+      errores.push(`manifest.json: ${archivo} no existe en public/escudos/`);
+    }
+  }
+} catch {
+  errores.push(`manifest.json: no se pudo leer public/escudos/manifest.json`);
 }
 
 if (errores.length > 0) {

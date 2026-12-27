@@ -160,6 +160,7 @@ function validarEquipo(valor: unknown, indice: number): Team {
     camisetaVisitanteSecundaria: texto(valor.camisetaVisitanteSecundaria) ?? "",
     camisetaVisitantePatron: texto(valor.camisetaVisitantePatron) ?? "",
     escudoForma: texto(valor.escudoForma) ?? "",
+    escudoArchivo: texto(valor.escudoArchivo) ?? "",
     estadio: texto(valor.estadio) ?? "",
     aforo: numero(valor.aforo) ?? 0,
     patrocinador: texto(valor.patrocinador) ?? "",

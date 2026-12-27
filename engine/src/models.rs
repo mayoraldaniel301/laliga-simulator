@@ -118,6 +118,9 @@ pub struct Team {
     pub camiseta_visitante_patron: String,
     #[serde(default)]
     pub escudo_forma: String,
+    /// Archivo en `public/escudos/` (p. ej. `rma.svg`); vacío = procedural.
+    #[serde(default)]
+    pub escudo_archivo: String,
     #[serde(default)]
     pub estadio: String,
     #[serde(default)]
@@ -160,6 +163,14 @@ mod tests {
             teams.iter().map(|t| t.jugadores.len()).sum::<usize>(),
             440
         );
+    }
+
+    #[test]
+    fn escudo_archivo_se_deserializa_y_tiene_defecto_vacio() {
+        // Sin escudoArchivo (partidas/datos antiguos): cadena vacía, sin romper.
+        let teams: Vec<Team> = serde_json::from_str(JSON_EJEMPLO).unwrap();
+        assert_eq!(teams[0].escudo_archivo, "");
+        assert_eq!(teams.len(), 1);
     }
 
     #[test]

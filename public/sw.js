@@ -1,8 +1,18 @@
 // Service worker de la PWA: caché del shell y de los recursos con hash.
 // Estrategia: navegación network-first con respaldo en caché; recursos
 // estáticos cache-first y se guardan al vuelo la primera vez.
-const CACHE = "laliga-sim-v3";
-const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./favicon.svg", "./icons/icon-192.png", "./icons/icon-512.png", "./data/teams.json", "./escudos/manifest.json"];
+const CACHE = "laliga-sim-v4";
+// Los escudos reales se precargan para que la app funcione sin conexión
+// (Bloque G, Punto 2). Si falta alguno, addAll falla entero: se precargan
+// en un segundo intento sin el que falle.
+const ESCUDOS = [
+  "./escudos/ala.svg", "./escudos/ath.svg", "./escudos/atm.svg", "./escudos/bar.svg",
+  "./escudos/bet.png", "./escudos/cel.svg", "./escudos/dep.svg", "./escudos/elc.svg",
+  "./escudos/esp.svg", "./escudos/get.png", "./escudos/lev.svg", "./escudos/mal.svg",
+  "./escudos/osa.svg", "./escudos/rac.svg", "./escudos/ray.svg", "./escudos/rma.svg",
+  "./escudos/rso.svg", "./escudos/sev.png", "./escudos/val.svg", "./escudos/vil.svg",
+];
+const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./favicon.svg", "./icons/icon-192.png", "./icons/icon-512.png", "./data/teams.json", "./escudos/manifest.json", ...ESCUDOS];
 
 self.addEventListener("install", (evento) => {
   evento.waitUntil(
@@ -10,7 +20,17 @@ self.addEventListener("install", (evento) => {
       .open(CACHE)
       .then((cache) => cache.addAll(SHELL))
       .then(() => self.skipWaiting())
-      .catch(() => undefined),
+      .catch(() =>
+        // Si un escudo falla al precargar, se cachea el shell sin escudos y
+        // los escudos entrarán en caché al verse (cache-first del fetch).
+        caches
+          .open(CACHE)
+          .then((cache) =>
+            cache.addAll(SHELL.filter((u) => !ESCUDOS.includes(u))),
+          )
+          .then(() => self.skipWaiting())
+          .catch(() => undefined),
+      ),
   );
 });
 
@@ -34,8 +54,8 @@ self.addEventListener("fetch", (evento) => {
   if (url.origin !== self.location.origin) {
     return;
   }
-  // Datos externos actualizables: red primero con respaldo en caché.
-  if (url.pathname.includes("/data/")) {
+  // Datos externos y escudos: red primero con respaldo en caché.
+  if (url.pathname.includes("/data/") || url.pathname.includes("/escudos/")) {
     evento.respondWith(
       fetch(peticion)
         .then((respuesta) => {

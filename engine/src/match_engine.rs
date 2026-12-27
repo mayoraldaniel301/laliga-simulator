@@ -928,6 +928,7 @@ mod tests {
             camiseta_visitante_secundaria: String::new(),
             camiseta_visitante_patron: String::new(),
             escudo_forma: String::new(),
+            escudo_archivo: String::new(),
             estadio: String::new(),
             aforo: 0,
             patrocinador: String::new(),

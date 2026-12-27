@@ -39,6 +39,7 @@ type EquipoEscudo = Pick<
   | "colorPrincipal"
   | "colorSecundario"
   | "escudoForma"
+  | "escudoArchivo"
   | "nivelGeneral"
   | "camisetaLocalPrincipal"
   | "camisetaLocalSecundaria"
@@ -151,6 +152,10 @@ export function escudoEquipo(equipo: EquipoEscudo): HTMLSpanElement {
   const escudo = document.createElement("span");
   escudo.className = "escudo escudo-svg";
   escudo.dataset.escudoEquipo = equipo.id;
+  const archivo = equipo.escudoArchivo;
+  if (archivo) {
+    escudo.dataset.escudoArchivo = archivo;
+  }
   escudo.innerHTML = escudoSvg(equipo);
   escudo.setAttribute("aria-hidden", "true");
   escudo.title = equipo.nombre;
@@ -230,6 +235,9 @@ export function camisetaSvg(
 
 let escudosPropios = new Map<string, string>();
 let manifiestoPedido = false;
+let baseEscudos = "/";
+/** SVG procedural de cada elemento, para restaurarlo si la imagen falla. */
+const procedurales = new WeakMap<HTMLElement, string>();
 
 interface ManifiestoEscudos {
   escudos?: unknown;
@@ -241,6 +249,7 @@ interface ManifiestoEscudos {
  * mantiene el escudo procedural. Un fallo de red no rompe nada.
  */
 export async function cargarEscudosPropios(base: string = "/"): Promise<void> {
+  baseEscudos = base;
   if (manifiestoPedido) {
     return;
   }
@@ -272,27 +281,35 @@ export async function cargarEscudosPropios(base: string = "/"): Promise<void> {
 
 /** Sustituye los escudos de los equipos que tengan archivo propio. */
 export function aplicarEscudosPropios(raiz: ParentNode = document): void {
-  if (escudosPropios.size === 0) {
-    return;
-  }
   raiz.querySelectorAll<HTMLElement>(".escudo[data-escudo-equipo]").forEach((elemento) => {
     const id = elemento.dataset.escudoEquipo;
-    const url = id ? escudosPropios.get(id) : undefined;
+    // Primero el manifiesto; si no está, el archivo indicado en teams.json
+    // (campo escudoArchivo guardado en el dataset al crear el escudo).
+    const desdeDatos = elemento.dataset.escudoArchivo
+      ? `${baseEscudos}escudos/${elemento.dataset.escudoArchivo}`
+      : undefined;
+    const url = (id ? escudosPropios.get(id) : undefined) ?? desdeDatos;
     if (!url || elemento.classList.contains("escudo-propio")) {
       return;
+    }
+    // reservar el tamaño fijo del contenedor (.escudo) evita saltos al cargar
+    if (!procedurales.has(elemento)) {
+      procedurales.set(elemento, elemento.innerHTML);
     }
     elemento.innerHTML = "";
     const imagen = document.createElement("img");
     imagen.src = url;
-    imagen.alt = "";
+    imagen.alt = elemento.title || id || "";
     imagen.loading = "lazy";
+    imagen.width = 64;
+    imagen.height = 72;
     imagen.className = "escudo-propio-img";
     imagen.addEventListener("error", () => {
-      // Si el archivo falla, se vuelve al escudo procedural.
+      // Si el archivo falla, se vuelve al escudo procedural (nunca se borra
+      // el elemento: sin escudo, el hueco rompería la fila).
       elemento.classList.remove("escudo-propio");
-      elemento.innerHTML = "";
+      elemento.innerHTML = procedurales.get(elemento) ?? "";
       elemento.dispatchEvent(new CustomEvent("escudo-fallo", { bubbles: true }));
-      elemento.remove();
     });
     elemento.append(imagen);
     elemento.classList.add("escudo-propio");

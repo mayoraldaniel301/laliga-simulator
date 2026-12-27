@@ -78,6 +78,19 @@ for (const ancho of [360, 390, 768, 1440]) {
     await page.goto(URL);
     await page.waitForSelector(".equipo-row");
 
+    if (PUNTO === "g2") {
+      await page.locator('.equipo-row[data-equipo-id="rma"]').click();
+      await page.getByRole("button", { name: "Empezar temporada" }).click();
+      await page.waitForSelector(".manager-home");
+      await page.waitForSelector("img.escudo-propio-img");
+      await page.waitForTimeout(600);
+      await capturar("bloque-g-escudos", [".manager-home"]);
+      await page.locator('.nav-button[data-vista="tabla"]').click();
+      await page.waitForSelector(".tabla-container");
+      await page.waitForTimeout(400);
+      await capturar("bloque-g-escudos-tabla", [".tabla-container"]);
+    }
+
     if (PUNTO === "g0") {
       await page.locator('.equipo-row[data-equipo-id="rma"]').click();
       await page.getByRole("button", { name: "Empezar temporada" }).click();

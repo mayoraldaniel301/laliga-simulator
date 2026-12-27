@@ -162,7 +162,7 @@ function mostrarVista(): void {
   traducirDOM(document.body);
   actualizarBotonTema();
   // Escudos propios de public/escudos/ (si los hay); si no, queda el procedural.
-  aplicarEscudosPropios(contenedorVista);
+  aplicarEscudosPropios(document.body);
   animarCifras(contenedorVista);
 
   // En la pantalla de inicio no se roba el foco: el primer Tab debe llegar
