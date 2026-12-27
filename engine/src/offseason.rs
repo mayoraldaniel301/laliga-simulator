@@ -897,6 +897,15 @@ pub fn start_next_season(season: &Season) -> Season {
         nueva.confianza_directiva = (season.confianza_directiva + cambio_confianza).clamp(0, 100);
     }
     nueva.camisetas_retiradas = season.camisetas_retiradas.clone();
+    // Bloque C: el club conserva cuerpo técnico y entrenamientos; las
+    // lesiones y recaídas de la temporada pasada no pasan.
+    nueva.staff = season.staff.clone();
+    nueva.entrenamientos = season.entrenamientos.clone();
+    nueva.mentores = season.mentores.clone();
+    nueva.sesiones_entrenamiento = season.sesiones_entrenamiento.clone();
+    nueva.lesiones.clear();
+    nueva.recaidas.clear();
+    crate::club::sanear_mapas_temporada(&mut nueva);
     nueva.aficion = (season.aficion + if resumen.objetivo_cumplido { 5 } else { -5 }).clamp(0, 100);
     nueva.objetivos = Some(crate::carrera::generar_objetivos(&nueva));
     // Logros sencillos y acumulativos.

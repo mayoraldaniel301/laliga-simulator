@@ -331,6 +331,24 @@ pub fn mejorar_staff(state_json: &str, rol: &str) -> String {
     serde_json::to_string(&nueva).expect("no se pudo serializar la temporada")
 }
 
+/// Fija o quita el foco de entrenamiento de un jugador joven.
+#[wasm_bindgen]
+pub fn fijar_entrenamiento(state_json: &str, jugador_id: &str, foco: &str) -> String {
+    let mut season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let nueva = crate::club::fijar_entrenamiento(&mut season, jugador_id, foco);
+    serde_json::to_string(&nueva).expect("no se pudo serializar la temporada")
+}
+
+/// Fija o quita el mentor de un jugador joven.
+#[wasm_bindgen]
+pub fn fijar_mentor(state_json: &str, jugador_id: &str, mentor_id: &str) -> String {
+    let mut season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let nueva = crate::club::fijar_mentor(&mut season, jugador_id, mentor_id);
+    serde_json::to_string(&nueva).expect("no se pudo serializar la temporada")
+}
+
 /// Paga la cláusula de rescisión de un jugador y lo ficha.
 #[wasm_bindgen]
 pub fn buy_release_clause(state_json: &str, player_id: &str) -> String {

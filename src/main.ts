@@ -833,6 +833,32 @@ const acciones: AccionesVista = {
     );
     mostrarVista();
   },
+  fijarEntrenamiento: (jugadorId, foco) => {
+    if (!estado.season) {
+      return;
+    }
+    estado.season = JSON.parse(
+      motorListo().fijar_entrenamiento(
+        JSON.stringify(estado.season),
+        jugadorId,
+        foco,
+      ),
+    ) as Season;
+    guardarPartida(estado.equipoId, estado.season, idiomaActual());
+  },
+  fijarMentor: (jugadorId, mentorId) => {
+    if (!estado.season) {
+      return;
+    }
+    estado.season = JSON.parse(
+      motorListo().fijar_mentor(
+        JSON.stringify(estado.season),
+        jugadorId,
+        mentorId,
+      ),
+    ) as Season;
+    guardarPartida(estado.equipoId, estado.season, idiomaActual());
+  },
   aplicarAjusteDirecto: (minuto, saleId, entraId, ajuste) => {
     if (!estado.season) {
       return;

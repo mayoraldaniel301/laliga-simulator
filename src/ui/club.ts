@@ -131,5 +131,113 @@ export function crearClub(
   tarjetaStaff.cuerpo.append(listaStaff);
   bloques.push(tarjetaStaff.tarjeta);
 
+  // Entrenamiento individual de jóvenes (sub-24) con foco y mentor.
+  const tarjetaEntreno = crearTarjeta("Entrenamiento individual");
+  tarjetaEntreno.tarjeta.classList.add("entrenamiento");
+  const introEntreno = document.createElement("p");
+  introEntreno.className = "jugador-extra";
+  introEntreno.textContent =
+    "Elige un foco de entrenamiento y, si quieres, un mentor veterano (28 años o más) para cada joven (sub-24). Cada jornada puede sumar una sesión y mejorar sus atributos.";
+  tarjetaEntreno.cuerpo.append(introEntreno);
+  const entrenos = vista?.entrenamientos ?? [];
+  const mentores = vista?.mentores ?? [];
+  if (entrenos.length === 0) {
+    const vacio = document.createElement("p");
+    vacio.className = "estado-vacio";
+    vacio.textContent = "No hay jugadores jóvenes (sub-23) en la plantilla.";
+    tarjetaEntreno.cuerpo.append(vacio);
+  } else {
+    const listaE = document.createElement("div");
+    listaE.className = "entreno-lista";
+    for (const j of entrenos) {
+      const fila = document.createElement("div");
+      fila.className = "entreno-jugador";
+      fila.dataset.jugadorId = j.jugadorId;
+      const cabecera = document.createElement("div");
+      cabecera.className = "entreno-cabecera";
+      const nombre = document.createElement("strong");
+      nombre.textContent = j.nombre;
+      const meta = document.createElement("span");
+      meta.className = "entreno-meta";
+      meta.textContent = `${j.posicion} · ${j.edad} ${en ? "yrs" : "años"}`;
+      const valor = document.createElement("span");
+      valor.className = "entreno-val";
+      valor.textContent = `Val ${j.valoracion}`;
+      const sesiones = document.createElement("span");
+      sesiones.className = "entreno-sesiones";
+      sesiones.textContent = `${en ? "Sessions" : "Sesiones"}: ${j.sesiones}`;
+      cabecera.append(nombre, meta, valor, sesiones);
+
+      const controles = document.createElement("div");
+      controles.className = "entreno-controles";
+
+      const campoFoco = document.createElement("label");
+      campoFoco.className = "entreno-campo";
+      campoFoco.htmlFor = `entreno-foco-${j.jugadorId}`;
+      campoFoco.textContent = "Foco";
+      const selectFoco = document.createElement("select");
+      selectFoco.className = "entreno-foco";
+      selectFoco.id = `entreno-foco-${j.jugadorId}`;
+      selectFoco.setAttribute("aria-label", `${j.nombre}: ${en ? "Focus" : "Foco"}`);
+      const focos: Array<[string, string]> = [
+        ["", "Sin foco"],
+        ["ataque", "Ataque"],
+        ["defensa", "Defensa"],
+        ["fisico", "Físico"],
+      ];
+      if (j.posicion === "POR") {
+        focos.push(["porteria", "Portería"]);
+      }
+      for (const [valorFoco, etiqueta] of focos) {
+        const opcion = document.createElement("option");
+        opcion.value = valorFoco;
+        opcion.textContent = etiqueta;
+        if ((j.foco ?? "") === valorFoco) {
+          opcion.selected = true;
+        }
+        selectFoco.append(opcion);
+      }
+      selectFoco.addEventListener("change", () =>
+        acciones.fijarEntrenamiento(j.jugadorId, selectFoco.value),
+      );
+
+      const campoMentor = document.createElement("label");
+      campoMentor.className = "entreno-campo";
+      campoMentor.htmlFor = `entreno-mentor-${j.jugadorId}`;
+      campoMentor.textContent = "Mentor";
+      const selectMentor = document.createElement("select");
+      selectMentor.className = "entreno-mentor";
+      selectMentor.id = `entreno-mentor-${j.jugadorId}`;
+      selectMentor.setAttribute("aria-label", `${j.nombre}: Mentor`);
+      const sinMentor = document.createElement("option");
+      sinMentor.value = "";
+      sinMentor.textContent = "Sin mentor";
+      if (!j.mentorId) {
+        sinMentor.selected = true;
+      }
+      selectMentor.append(sinMentor);
+      for (const m of mentores) {
+        const opcion = document.createElement("option");
+        opcion.value = m.id;
+        opcion.textContent = `${m.nombre} (${m.edad})`;
+        if (j.mentorId === m.id) {
+          opcion.selected = true;
+        }
+        selectMentor.append(opcion);
+      }
+      selectMentor.addEventListener("change", () =>
+        acciones.fijarMentor(j.jugadorId, selectMentor.value),
+      );
+
+      campoFoco.append(selectFoco);
+      campoMentor.append(selectMentor);
+      controles.append(campoFoco, campoMentor);
+      fila.append(cabecera, controles);
+      listaE.append(fila);
+    }
+    tarjetaEntreno.cuerpo.append(listaE);
+  }
+  bloques.push(tarjetaEntreno.tarjeta);
+
   return bloques;
 }

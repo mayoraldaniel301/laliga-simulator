@@ -481,6 +481,17 @@ const ES_EN: Record<string, string> = {
     "Could not upgrade: not enough budget or already at max.",
   "Una nueva lesión poco después de volver es una recaída: dura más jornadas. El cuerpo médico reduce la baja y el riesgo.":
     "A new injury shortly after returning is a relapse: it lasts more matchdays. The medical staff reduces the time out and the risk.",
+  "Entrenamiento individual": "Individual training",
+  "Elige un foco de entrenamiento y, si quieres, un mentor veterano (28 años o más) para cada joven (sub-24). Cada jornada puede sumar una sesión y mejorar sus atributos.":
+    "Pick a training focus and, if you want, a veteran mentor (28 or older) for each young player (under 24). Each matchday may add a session and improve their attributes.",
+  "No hay jugadores jóvenes (sub-23) en la plantilla.":
+    "There are no young players (under 24) in the squad.",
+  Foco: "Focus",
+  Mentor: "Mentor",
+  "Sin foco": "No focus",
+  Ataque: "Attack",
+  Portería: "Goalkeeping",
+  "Sin mentor": "No mentor",
   "Campo de fútbol con la repetición del momento elegido":
     "Football pitch with the replay of the chosen moment",
 };

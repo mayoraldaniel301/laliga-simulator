@@ -569,6 +569,8 @@ pub fn play_matchday(season: &mut Season) {
             jornada,
         );
     }
+    // Entrenamiento individual de jóvenes con foco y mentor (Bloque C).
+    crate::club::aplicar_entrenamientos(season, jornada);
 
     // Capitán: el mejor jugador del equipo del usuario si aún no hay uno.
     if season.capitan.is_empty() {

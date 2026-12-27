@@ -169,3 +169,4 @@ marcadas como **estimadas** o **ficticias**.
 | Tipo de lesión (golpe, muscular, esguince, rotura fibrilar) | Ficticio | Determinista según la duración base de la lesión y la semilla del jugador (no es un diagnóstico médico real) |
 | Recaída | Ficticio | Regla del juego: nueva lesión del mismo jugador dentro de la ventana (4 jornadas − nivel del cuerpo médico, mínimo 1); conserva el tipo y suma 2 jornadas (1 con cuerpo médico nivel 2 o 3) |
 | Cuerpo médico (nivel 0-3, coste 2/4/7 M€) | Estimado | Acorta la baja un 10 % por nivel, 10 % de opciones de recuperación extra por jornada y ventana de recaída de 4 − nivel jornadas (mínimo 1) |
+| Entrenamiento individual y mentor | Ficticio | Regla del juego: jóvenes sub-24 sanos con foco suman una sesión por jornada con probabilidad 18 % (32 % con mentor de 28 años o más); +1 al atributo del foco (tope 99), +1 de valoración cada 2 sesiones y +3 % de valor de mercado por subida de valoración |

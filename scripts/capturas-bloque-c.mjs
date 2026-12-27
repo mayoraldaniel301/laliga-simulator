@@ -29,7 +29,7 @@ for (const ancho of [360, 390, 768, 1440]) {
       if (m.type() === "error") errores.push(m.text());
     });
 
-    const equipoId = PUNTO === "c2" ? "bar" : "rma";
+    const equipoId = "rma";
     await page.goto(URL);
     await page.waitForSelector(".equipo-row");
     await page.locator(`.equipo-row[data-equipo-id="${equipoId}"]`).click();

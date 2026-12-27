@@ -1,11 +1,19 @@
 // Bloque C: club, lesiones, entrenamiento y cuerpo técnico.
 // Punto C1: lesiones por tipo, recaídas y cuerpo médico.
 use crate::game::Noticia;
+use crate::models::Position;
 use crate::season::Season;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 pub const MAX_NIVEL_STAFF: u8 = 3;
+/// Edad máxima (incluida) para entrar en el entrenamiento individual.
+pub const EDAD_MAX_JOVEN: u32 = 23;
+/// Edad mínima para ser mentor.
+pub const EDAD_MIN_MENTOR: u32 = 28;
+/// Probabilidad de sesión por jornada sin mentor y bonus con mentor.
+pub const PROB_SESION_BASE: f64 = 0.18;
+pub const PROB_SESION_MENTOR: f64 = 0.14;
 pub const COSTES_MEDICO: [f64; 3] = [2.0, 4.0, 7.0];
 pub const COSTES_PORTEROS: [f64; 3] = [2.0, 4.0, 6.0];
 pub const COSTES_FISICO: [f64; 3] = [2.0, 4.0, 6.0];
@@ -372,6 +380,215 @@ pub fn procesar_recuperacion(season: &mut Season, jornada: u32) {
     }
 }
 
+fn foco_valido(foco: &str) -> bool {
+    matches!(foco, "ataque" | "defensa" | "fisico" | "porteria")
+}
+
+/// Elimina asignaciones de entrenamiento o mentor que ya no son válidas
+/// (por ejemplo tras un ascenso, descenso o cambio de plantilla).
+pub fn sanear_mapas_temporada(season: &mut Season) {
+    let Some(idx) = indice_usuario(season) else {
+        return;
+    };
+    let (jovenes, veteranos): (Vec<String>, Vec<String>) = {
+        let equipo = &season.equipos[idx];
+        (
+            equipo
+                .jugadores
+                .iter()
+                .filter(|j| j.edad <= EDAD_MAX_JOVEN)
+                .map(|j| j.id.clone())
+                .collect(),
+            equipo
+                .jugadores
+                .iter()
+                .filter(|j| j.edad >= EDAD_MIN_MENTOR)
+                .map(|j| j.id.clone())
+                .collect(),
+        )
+    };
+    season
+        .entrenamientos
+        .retain(|id, foco| jovenes.contains(id) && foco_valido(foco));
+    season
+        .mentores
+        .retain(|id, mentor| jovenes.contains(id) && veteranos.contains(mentor) && mentor != id);
+    season
+        .sesiones_entrenamiento
+        .retain(|id, _| jovenes.contains(id));
+}
+
+/// Fija o quita el foco de entrenamiento de un jugador joven del equipo del usuario.
+pub fn fijar_entrenamiento(season: &mut Season, jugador_id: &str, foco: &str) -> Season {
+    let Some(idx) = indice_usuario(season) else {
+        return season.clone();
+    };
+    let Some(jugador) = season.equipos[idx]
+        .jugadores
+        .iter()
+        .find(|j| j.id == jugador_id)
+    else {
+        return season.clone();
+    };
+    if jugador.edad > EDAD_MAX_JOVEN {
+        return season.clone();
+    }
+    if foco.is_empty() || foco == "ninguno" {
+        season.entrenamientos.remove(jugador_id);
+        return season.clone();
+    }
+    if !foco_valido(foco) || (foco == "porteria" && jugador.posicion != Position::POR) {
+        return season.clone();
+    }
+    season
+        .entrenamientos
+        .insert(jugador_id.to_string(), foco.to_string());
+    season.clone()
+}
+
+/// Fija o quita el mentor de un jugador joven: otro jugador de la plantilla
+/// con al menos 28 años.
+pub fn fijar_mentor(season: &mut Season, jugador_id: &str, mentor_id: &str) -> Season {
+    let Some(idx) = indice_usuario(season) else {
+        return season.clone();
+    };
+    let Some(jugador) = season.equipos[idx]
+        .jugadores
+        .iter()
+        .find(|j| j.id == jugador_id)
+    else {
+        return season.clone();
+    };
+    if jugador.edad > EDAD_MAX_JOVEN {
+        return season.clone();
+    }
+    if mentor_id.is_empty() || mentor_id == "ninguno" {
+        season.mentores.remove(jugador_id);
+        return season.clone();
+    }
+    let mentor_valido = mentor_id != jugador_id
+        && season.equipos[idx]
+            .jugadores
+            .iter()
+            .any(|m| m.id == mentor_id && m.edad >= EDAD_MIN_MENTOR);
+    if !mentor_valido {
+        return season.clone();
+    }
+    season
+        .mentores
+        .insert(jugador_id.to_string(), mentor_id.to_string());
+    season.clone()
+}
+
+fn subir(campo: &mut u32) -> bool {
+    if *campo < 99 {
+        *campo += 1;
+        true
+    } else {
+        false
+    }
+}
+
+/// Entrenamiento individual de jóvenes: cada jornada, un joven sano con foco
+/// tiene una probabilidad de sumar una sesión (mayor con mentor válido) que
+/// mejora un atributo según el foco y, cada dos sesiones, su valoración.
+pub fn aplicar_entrenamientos(season: &mut Season, jornada: u32) {
+    let Some(idx) = indice_usuario(season) else {
+        return;
+    };
+    if season.entrenamientos.is_empty() {
+        return;
+    }
+    let semilla = season.semilla_base;
+    let asignaciones: Vec<(String, String)> = season
+        .entrenamientos
+        .iter()
+        .map(|(id, foco)| (id.clone(), foco.clone()))
+        .collect();
+    for (id, foco) in asignaciones {
+        if !foco_valido(&foco) {
+            continue;
+        }
+        let Some(pos) = season.equipos[idx]
+            .jugadores
+            .iter()
+            .position(|j| j.id == id)
+        else {
+            continue;
+        };
+        let jugador = &season.equipos[idx].jugadores[pos];
+        if jugador.edad > EDAD_MAX_JOVEN || jugador.lesion_jornadas_restantes > 0 {
+            continue;
+        }
+        if foco == "porteria" && jugador.posicion != Position::POR {
+            continue;
+        }
+        let mentor_ok = season
+            .mentores
+            .get(&id)
+            .map(|m| {
+                m != &id
+                    && season.equipos[idx]
+                        .jugadores
+                        .iter()
+                        .any(|v| &v.id == m && v.edad >= EDAD_MIN_MENTOR)
+            })
+            .unwrap_or(false);
+        let prob = if mentor_ok {
+            PROB_SESION_BASE + PROB_SESION_MENTOR
+        } else {
+            PROB_SESION_BASE
+        };
+        let clave = format!("entreno:{foco}:{id}:{jornada}");
+        if fraccion(semilla ^ jornada.wrapping_mul(7919), &clave) >= prob {
+            continue;
+        }
+        let sesiones_previas = *season.sesiones_entrenamiento.get(&id).unwrap_or(&0);
+        let sesiones_nuevas = sesiones_previas + 1;
+        let mut nuevo = season.equipos[idx].jugadores[pos].clone();
+        let mut subido = false;
+        match foco.as_str() {
+            "ataque" => {
+                let orden: [&mut u32; 2] = if sesiones_previas % 2 == 0 {
+                    [&mut nuevo.tiro, &mut nuevo.regate]
+                } else {
+                    [&mut nuevo.regate, &mut nuevo.tiro]
+                };
+                for campo in orden {
+                    if subir(campo) {
+                        subido = true;
+                        break;
+                    }
+                }
+            }
+            "defensa" => subido = subir(&mut nuevo.defensa),
+            "fisico" => {
+                let orden: [&mut u32; 2] = if sesiones_previas % 2 == 0 {
+                    [&mut nuevo.fisico, &mut nuevo.ritmo]
+                } else {
+                    [&mut nuevo.ritmo, &mut nuevo.fisico]
+                };
+                for campo in orden {
+                    if subir(campo) {
+                        subido = true;
+                        break;
+                    }
+                }
+            }
+            "porteria" => subido = subir(&mut nuevo.valoracion_general),
+            _ => {}
+        }
+        if !subido {
+            continue;
+        }
+        if sesiones_nuevas % 2 == 0 && subir(&mut nuevo.valoracion_general) {
+            nuevo.valor_mercado = ((nuevo.valor_mercado * 1.03) * 1000.0).round() / 1000.0;
+        }
+        season.equipos[idx].jugadores[pos] = nuevo;
+        season.sesiones_entrenamiento.insert(id, sesiones_nuevas);
+    }
+}
+
 /// Contrata o mejora un rol del cuerpo técnico pagando de presupuesto de fichajes.
 pub fn mejorar_staff(season: &mut Season, rol: &str) -> Season {
     if rol != "cuerpo_medico" {
@@ -444,12 +661,59 @@ pub fn club_vista(season: &Season) -> ClubVista {
     }];
     let mut lesiones = season.lesiones.clone();
     lesiones.sort_by(|a, b| b.jornada_lesion.cmp(&a.jornada_lesion));
-    let _ = BTreeMap::<String, String>::new();
+    let mut entrenamientos = Vec::new();
+    let mut mentores = Vec::new();
+    if let Some(i) = idx {
+        let equipo = &season.equipos[i];
+        let mut jovenes: Vec<_> = equipo
+            .jugadores
+            .iter()
+            .filter(|j| j.edad <= EDAD_MAX_JOVEN)
+            .collect();
+        jovenes.sort_by(|a, b| a.edad.cmp(&b.edad).then(a.nombre.cmp(&b.nombre)));
+        for j in jovenes {
+            let foco = season.entrenamientos.get(&j.id).cloned().unwrap_or_default();
+            let mentor_id = season.mentores.get(&j.id).cloned().unwrap_or_default();
+            let mentor_nombre = equipo
+                .jugadores
+                .iter()
+                .find(|m| m.id == mentor_id && m.edad >= EDAD_MIN_MENTOR)
+                .map(|m| m.nombre.clone())
+                .unwrap_or_default();
+            entrenamientos.push(EntrenamientoVista {
+                jugador_id: j.id.clone(),
+                nombre: j.nombre.clone(),
+                edad: j.edad,
+                posicion: format!("{:?}", j.posicion),
+                valoracion: j.valoracion_general,
+                foco,
+                mentor_id: if mentor_nombre.is_empty() {
+                    String::new()
+                } else {
+                    mentor_id
+                },
+                mentor_nombre,
+                sesiones: *season.sesiones_entrenamiento.get(&j.id).unwrap_or(&0),
+            });
+        }
+        mentores = equipo
+            .jugadores
+            .iter()
+            .filter(|j| j.edad >= EDAD_MIN_MENTOR)
+            .map(|j| MentorVista {
+                id: j.id.clone(),
+                nombre: j.nombre.clone(),
+                edad: j.edad,
+                valoracion: j.valoracion_general,
+            })
+            .collect();
+        mentores.sort_by(|a, b| b.valoracion.cmp(&a.valoracion).then(a.nombre.cmp(&b.nombre)));
+    }
     ClubVista {
         staff,
         lesiones,
-        entrenamientos: Vec::new(),
-        mentores: Vec::new(),
+        entrenamientos,
+        mentores,
         presupuesto,
         jornada: season.jornada_actual,
     }
@@ -651,5 +915,205 @@ mod tests {
         s.idioma = "en".to_string();
         let vista_en = club_vista(&s);
         assert_eq!(vista_en.staff[0].nombre, "Medical staff");
+    }
+
+    fn joven_y_veterano(season: &Season, equipo_id: &str) -> (String, String, String) {
+        let equipo = season.equipos.iter().find(|t| t.id == equipo_id).unwrap();
+        let joven = equipo
+            .jugadores
+            .iter()
+            .find(|j| j.edad <= EDAD_MAX_JOVEN && j.posicion != Position::POR)
+            .unwrap();
+        let veterano = equipo
+            .jugadores
+            .iter()
+            .find(|j| j.edad >= EDAD_MIN_MENTOR && j.id != joven.id)
+            .unwrap();
+        (joven.id.clone(), joven.nombre.clone(), veterano.id.clone())
+    }
+
+    #[test]
+    fn entrenamiento_y_mentor_se_sanean() {
+        let mut s = temporada(40);
+        let equipo = s.equipos[0].clone();
+        let joven = equipo
+            .jugadores
+            .iter()
+            .find(|j| j.edad <= EDAD_MAX_JOVEN && j.posicion != Position::POR)
+            .unwrap();
+        let portero_joven = equipo
+            .jugadores
+            .iter()
+            .find(|j| j.edad <= EDAD_MAX_JOVEN && j.posicion == Position::POR);
+        let veterano = equipo
+            .jugadores
+            .iter()
+            .find(|j| j.edad >= EDAD_MIN_MENTOR)
+            .unwrap();
+        let mayor = equipo
+            .jugadores
+            .iter()
+            .find(|j| j.edad > EDAD_MAX_JOVEN && j.edad < EDAD_MIN_MENTOR);
+        // Foco válido y mentor válido.
+        s = fijar_entrenamiento(&mut s, &joven.id, "ataque");
+        assert_eq!(s.entrenamientos.get(&joven.id).map(String::as_str), Some("ataque"));
+        s = fijar_mentor(&mut s, &joven.id, &veterano.id);
+        assert_eq!(s.mentores.get(&joven.id), Some(&veterano.id));
+        // Foco inválido, jugador mayor, ventral: no cambia nada.
+        let copia = fijar_entrenamiento(&mut s, &joven.id, "magia");
+        assert_eq!(copia.entrenamientos.get(&joven.id).map(String::as_str), Some("ataque"));
+        if let Some(m) = mayor {
+            let copia = fijar_entrenamiento(&mut s, &m.id, "ataque");
+            assert!(!copia.entrenamientos.contains_key(&m.id));
+            let copia = fijar_mentor(&mut s, &joven.id, &m.id);
+            assert_eq!(copia.mentores.get(&joven.id), Some(&veterano.id));
+        }
+        // Portería solo para porteros.
+        let copia = fijar_entrenamiento(&mut s, &joven.id, "porteria");
+        assert_eq!(copia.entrenamientos.get(&joven.id).map(String::as_str), Some("ataque"));
+        if let Some(p) = portero_joven {
+            s = fijar_entrenamiento(&mut s, &p.id, "porteria");
+            assert_eq!(s.entrenamientos.get(&p.id).map(String::as_str), Some("porteria"));
+            s = fijar_entrenamiento(&mut s, &p.id, "");
+            assert!(!s.entrenamientos.contains_key(&p.id));
+        }
+        // Un jugador no puede ser su propio mentor; vacío lo quita.
+        let copia = fijar_mentor(&mut s, &joven.id, &joven.id);
+        assert_eq!(copia.mentores.get(&joven.id), Some(&veterano.id));
+        s = fijar_mentor(&mut s, &joven.id, "");
+        assert!(!s.mentores.contains_key(&joven.id));
+    }
+
+    #[test]
+    fn jovenes_progresan_y_el_mentor_suma_sesiones() {
+        let mut base = temporada(41);
+        let (joven_id, _, mentor_id) = joven_y_veterano(&base, "rma");
+        base = fijar_entrenamiento(&mut base, &joven_id, "ataque");
+        let antes = base.equipos[0]
+            .jugadores
+            .iter()
+            .find(|j| j.id == joven_id)
+            .unwrap()
+            .clone();
+        let mut sin_mentor = base.clone();
+        for jornada in 1..=38 {
+            aplicar_entrenamientos(&mut sin_mentor, jornada);
+        }
+        let despues = sin_mentor.equipos[0]
+            .jugadores
+            .iter()
+            .find(|j| j.id == joven_id)
+            .unwrap();
+        let sesiones_sin = *sin_mentor.sesiones_entrenamiento.get(&joven_id).unwrap_or(&0);
+        assert!(sesiones_sin > 0, "debe sumar alguna sesión en 38 jornadas");
+        assert!(
+            despues.tiro + despues.regate > antes.tiro + antes.regate,
+            "debe mejorar tiro o regate"
+        );
+        assert!(despues.valoracion_general >= antes.valoracion_general);
+
+        let mut con_mentor = base;
+        con_mentor = fijar_mentor(&mut con_mentor, &joven_id, &mentor_id);
+        for jornada in 1..=38 {
+            aplicar_entrenamientos(&mut con_mentor, jornada);
+        }
+        let sesiones_con = *con_mentor.sesiones_entrenamiento.get(&joven_id).unwrap_or(&0);
+        assert!(
+            sesiones_con >= sesiones_sin,
+            "el mentor solo puede añaidir sesiones ({sesiones_con} >= {sesiones_sin})"
+        );
+    }
+
+    #[test]
+    fn entrenamiento_ignora_mayores_lesionados_y_fuera_de_posicion() {
+        let mut s = temporada(42);
+        let equipo = s.equipos[0].clone();
+        let viejo = equipo
+            .jugadores
+            .iter()
+            .find(|j| j.edad > EDAD_MAX_JOVEN)
+            .unwrap()
+            .clone();
+        let joven = equipo
+            .jugadores
+            .iter()
+            .find(|j| j.edad <= EDAD_MAX_JOVEN && j.posicion != Position::POR)
+            .unwrap()
+            .clone();
+        // Se insertan a mano para probar las defensas de aplicar_entrenamientos.
+        s.entrenamientos.insert(viejo.id.clone(), "ataque".to_string());
+        s.entrenamientos.insert(joven.id.clone(), "porteria".to_string());
+        for jornada in 1..=38 {
+            aplicar_entrenamientos(&mut s, jornada);
+        }
+        assert!(s.sesiones_entrenamiento.is_empty());
+        assert_eq!(
+            s.equipos[0].jugadores.iter().find(|j| j.id == viejo.id).unwrap().tiro,
+            viejo.tiro
+        );
+        assert_eq!(
+            s.equipos[0]
+                .jugadores
+                .iter()
+                .find(|j| j.id == joven.id)
+                .unwrap()
+                .valoracion_general,
+            joven.valoracion_general
+        );
+        // Un joven lesionado no entrena.
+        let mut lesionado = temporada(43);
+        lesionado = fijar_entrenamiento(&mut lesionado, &joven.id, "defensa");
+        let pos = lesionado.equipos[0]
+            .jugadores
+            .iter()
+            .position(|j| j.id == joven.id)
+            .unwrap();
+        lesionado.equipos[0].jugadores[pos].lesion_jornadas_restantes = 5;
+        for jornada in 1..=38 {
+            aplicar_entrenamientos(&mut lesionado, jornada);
+        }
+        assert!(lesionado.sesiones_entrenamiento.is_empty());
+    }
+
+    #[test]
+    fn temporada_sin_focos_no_entrena_y_play_matchday_lo_mantiene() {
+        let mut s = temporada(44);
+        play_matchday(&mut s);
+        assert!(s.sesiones_entrenamiento.is_empty());
+        assert!(s.entrenamientos.is_empty());
+        // La vista incluye a los jóvenes y a los posibles mentores.
+        let vista = club_vista(&s);
+        assert!(!vista.entrenamientos.is_empty());
+        assert!(!vista.mentores.is_empty());
+        assert!(vista.entrenamientos.iter().all(|e| e.edad <= EDAD_MAX_JOVEN));
+        assert!(vista.mentores.iter().all(|m| m.edad >= EDAD_MIN_MENTOR));
+    }
+
+    #[test]
+    fn cuerpo_tecnico_y_entrenamientos_pasan_a_la_siguiente_temporada() {
+        let mut s = temporada(45);
+        s.staff.cuerpo_medico = 2;
+        let (joven_id, _, mentor_id) = joven_y_veterano(&s, "rma");
+        s = fijar_entrenamiento(&mut s, &joven_id, "defensa");
+        s = fijar_mentor(&mut s, &joven_id, &mentor_id);
+        s.sesiones_entrenamiento.insert(joven_id.clone(), 3);
+        s.lesiones.push(LesionDetalle {
+            jugador_id: "x".to_string(),
+            jugador_nombre: "X".to_string(),
+            tipo: "golpe".to_string(),
+            jornadas_totales: 1,
+            jornada_lesion: 1,
+            recaida: false,
+        });
+        let nueva = crate::offseason::start_next_season(&s);
+        assert_eq!(nueva.staff.cuerpo_medico, 2);
+        assert!(nueva.lesiones.is_empty());
+        assert!(nueva.recaidas.is_empty());
+        // El joven sigue en la plantilla: conserva foco, mentor y sesiones.
+        let rma = nueva.equipos.iter().find(|t| t.id == "rma").unwrap();
+        if rma.jugadores.iter().any(|j| j.id == joven_id && j.edad <= EDAD_MAX_JOVEN) {
+            assert_eq!(nueva.entrenamientos.get(&joven_id).map(String::as_str), Some("defensa"));
+            assert_eq!(nueva.sesiones_entrenamiento.get(&joven_id), Some(&3));
+        }
     }
 }

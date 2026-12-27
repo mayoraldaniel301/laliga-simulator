@@ -2125,3 +2125,14 @@ a:hover {
 .staff-aviso { color: var(--rojo); font-weight: 600; }
 .staff-contratar { align-self: flex-start; min-height: 44px; }
 .parte-medico-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+
+/* Bloque C · Punto C2: entrenamiento individual con mentor */
+.entreno-lista { display: flex; flex-direction: column; gap: 0.6rem; }
+.entreno-jugador { border: 1px solid var(--borde); border-radius: var(--radio-m); padding: 0.6rem 0.7rem; display: flex; flex-direction: column; gap: 0.45rem; background: var(--superficie-2); }
+.entreno-cabecera { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: 0.86rem; }
+.entreno-meta { color: var(--texto-suave); font-size: 0.78rem; }
+.entreno-sesiones, .entreno-val { font-family: var(--fuente-numeros); font-size: 0.76rem; padding: 0.1rem 0.45rem; border-radius: 999px; border: 1px solid var(--borde); color: var(--texto); }
+.entreno-sesiones { margin-left: auto; }
+.entreno-controles { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.entreno-campo { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.78rem; color: var(--texto); flex: 1 1 160px; }
+.entreno-campo select { min-height: 44px; padding: 0.35rem 0.5rem; border-radius: var(--radio-s); border: 1px solid var(--borde); background: var(--superficie); color: var(--texto); font: inherit; font-size: 0.86rem; width: 100%; }

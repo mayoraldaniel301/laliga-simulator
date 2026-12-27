@@ -132,3 +132,59 @@ test("C1: guardado v6 se migra a v7 con cuerpo técnico neutro", async ({ page }
   expect(migrado.season.lesiones).toEqual([]);
   expect(migrado.season.entrenamientos).toEqual({});
 });
+
+test("C2: entrenamiento individual con foco y mentor persiste", async ({ page }) => {
+  const errores: string[] = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errores.push(m.text());
+  });
+  await empezar(page);
+  await page.locator('.nav-button[data-vista="plantilla"]').click();
+  await expect(page.locator(".entrenamiento")).toBeVisible();
+  const fila = page.locator(".entreno-jugador").first();
+  await expect(fila).toBeVisible();
+  const jugadorId = await fila.getAttribute("data-jugador-id");
+  expect(jugadorId).toBeTruthy();
+  const selectFoco = fila.locator("select.entreno-foco");
+  await expect(selectFoco.locator('option[value="ataque"]')).toHaveCount(1);
+  await selectFoco.selectOption("ataque");
+  const selectMentor = fila.locator("select.entreno-mentor");
+  const opcionesMentor = await selectMentor.locator("option").count();
+  expect(opcionesMentor).toBeGreaterThan(1);
+  const mentorId = (await selectMentor.locator("option").nth(1).getAttribute("value")) ?? "";
+  expect(mentorId).not.toBe("");
+  await selectMentor.selectOption(mentorId);
+  await page.waitForTimeout(150);
+
+  const guardado = await page.evaluate(() => {
+    const datos = JSON.parse(localStorage.getItem("laliga-simulator-save-v7") ?? "{}");
+    return {
+      version: datos.version,
+      entrenamientos: datos.season.entrenamientos,
+      mentores: datos.season.mentores,
+    };
+  });
+  expect(guardado.version).toBe(7);
+  expect(guardado.entrenamientos[jugadorId as string]).toBe("ataque");
+  expect(guardado.mentores[jugadorId as string]).toBe(mentorId);
+
+  await recargarYContinuar(page);
+  await page.locator('.nav-button[data-vista="plantilla"]').click();
+  const fila2 = page.locator(`.entreno-jugador[data-jugador-id="${jugadorId}"]`);
+  await expect(fila2.locator("select.entreno-foco")).toHaveValue("ataque");
+  await expect(fila2.locator("select.entreno-mentor")).toHaveValue(mentorId);
+
+  // Quitar el foco lo borra del guardado.
+  await fila2.locator("select.entreno-foco").selectOption("");
+  await page.waitForTimeout(150);
+  const tras = await page.evaluate(
+    (id) => {
+      const datos = JSON.parse(localStorage.getItem("laliga-simulator-save-v7") ?? "{}");
+      return datos.season.entrenamientos[id] ?? null;
+    },
+    jugadorId,
+  );
+  expect(tras).toBeNull();
+  expect(errores).toEqual([]);
+});

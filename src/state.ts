@@ -81,6 +81,8 @@ export interface AccionesVista {
     ajuste: string,
   ) => void;
   mejorarStaff: (rol: string) => void;
+  fijarEntrenamiento: (jugadorId: string, foco: string) => void;
+  fijarMentor: (jugadorId: string, mentorId: string) => void;
 }
 
 export function crearEstadoInicial(equipoId: string): AppState {

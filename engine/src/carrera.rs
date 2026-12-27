@@ -937,6 +937,13 @@ pub fn aceptar_oferta_club(season: &mut Season, equipo_id: &str) -> Season {
     season.aficion = 60;
     season.capitan.clear();
     season.minutos_cantera = 0;
+    // Bloque C: al cambiar de club no se hereda el cuerpo técnico ni los entrenamientos.
+    season.staff = crate::club::Staff::default();
+    season.lesiones.clear();
+    season.recaidas.clear();
+    season.entrenamientos.clear();
+    season.mentores.clear();
+    season.sesiones_entrenamiento.clear();
     season.objetivos = Some(generar_objetivos(season));
     anadir_noticia(
         season,
