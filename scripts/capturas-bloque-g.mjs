@@ -31,6 +31,8 @@ for (const ancho of [360, 390, 768, 1440]) {
 
     const capturar = async (nombre, selectores = []) => {
       await page.waitForTimeout(800);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.waitForTimeout(120);
       if (ancho === 390 || ancho === 1440) {
         await page.screenshot({
           path: `docs/auditoria/${nombre}-${ancho}-${tema}.png`,
@@ -90,6 +92,18 @@ for (const ancho of [360, 390, 768, 1440]) {
       await page.locator('.nav-button[data-vista="mercado"]').click();
       await page.waitForSelector(".mercado-lista");
       await capturar("bloque-g-mercado", [".mercado-lista"]);
+    }
+
+    if (PUNTO === "g1") {
+      await page.locator('.equipo-row[data-equipo-id="rma"]').click();
+      await page.getByRole("button", { name: "Empezar temporada" }).click();
+      await page.waitForSelector(".manager-home");
+      await capturar("bloque-g-home", [".manager-home"]);
+      await page.locator("#simular-cabecera").click();
+      await page.waitForSelector(".directo-marcador-fila");
+      await page.getByRole("button", { name: "Saltar al final" }).click();
+      await page.waitForTimeout(400);
+      await capturar("bloque-g-partido", [".directo"]);
     }
 
     if (errores.length > 0) {

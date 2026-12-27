@@ -44,6 +44,157 @@ export function pintarPanel(
     contenedor.append(aviso);
   }
 
+  // Bloque G · Punto 1: home tipo manager (resumen, próximo partido y accesos).
+  const home = document.createElement("section");
+  home.className = "manager-home";
+  home.setAttribute("aria-label", "Resumen del club");
+
+  const homeResumen = document.createElement("div");
+  homeResumen.className = "manager-resumen tarjeta";
+  const homeEscudo = escudoEquipo(equipo);
+  homeEscudo.classList.add("manager-escudo");
+  const homeTextos = document.createElement("div");
+  homeTextos.className = "manager-textos";
+  const homeNombre = document.createElement("p");
+  homeNombre.className = "manager-club";
+  homeNombre.textContent = equipo.nombre;
+  const homeMeta = document.createElement("p");
+  homeMeta.className = "manager-meta";
+  homeMeta.textContent =
+    `Temporada 2026/27 · ${terminada ? "Temporada terminada" : `Jornada ${season.jornadaActual} de ${TOTAL_JORNADAS}`}`;
+  homeTextos.append(homeNombre, homeMeta);
+
+  const homeCifras = document.createElement("div");
+  homeCifras.className = "manager-cifras";
+  const cifrasHome: Array<[string, string, string]> = [
+    ["Puesto", fila ? `${fila.posicion}º` : "-", "manager-cifra-pos"],
+    ["Puntos", fila ? String(fila.puntos) : "0", "manager-cifra-pts"],
+    ["Presupuesto", millones(equipo.presupuestoFichajes), "manager-cifra-dinero"],
+  ];
+  for (const [etiqueta, valor, clase] of cifrasHome) {
+    const bloque = document.createElement("div");
+    bloque.className = `manager-cifra ${clase}`;
+    const numero = document.createElement("strong");
+    numero.textContent = valor;
+    const texto = document.createElement("span");
+    texto.textContent = etiqueta;
+    bloque.append(texto, numero);
+    homeCifras.append(bloque);
+  }
+  homeResumen.append(homeEscudo, homeTextos, homeCifras);
+  home.append(homeResumen);
+
+  if (!terminada) {
+    const siguiente = season.calendario.find(
+      (f) =>
+        f.jornada === season.jornadaActual &&
+        (f.localId === equipo.id || f.visitanteId === equipo.id),
+    );
+    if (siguiente) {
+      const rivalId = siguiente.localId === equipo.id ? siguiente.visitanteId : siguiente.localId;
+      const rival = equipoPorId(estado, rivalId);
+      const enCasa = siguiente.localId === equipo.id;
+      const horarios = [
+        "Sábado 16:15",
+        "Sábado 18:30",
+        "Domingo 14:00",
+        "Domingo 16:15",
+        "Domingo 18:30",
+        "Lunes 21:00",
+      ];
+      const destaque = document.createElement("button");
+      destaque.type = "button";
+      destaque.className = "manager-proximo";
+      destaque.addEventListener("click", () => acciones.navegar("panel"));
+      const textoProx = document.createElement("div");
+      textoProx.className = "manager-proximo-texto";
+      const kickerProx = document.createElement("span");
+      kickerProx.className = "manager-proximo-kicker";
+      kickerProx.textContent = "Próximo partido";
+      const rivalProx = document.createElement("strong");
+      rivalProx.textContent = rival ? rival.nombre : rivalId;
+      const metaProx = document.createElement("span");
+      metaProx.className = "manager-proximo-meta";
+      metaProx.textContent =
+        `Jornada ${siguiente.jornada} · ${enCasa ? "En casa" : "Fuera de casa"} · ` +
+        `${horarios[(siguiente.jornada - 1) % horarios.length]} (horario estimado)`;
+      textoProx.append(kickerProx, rivalProx, metaProx);
+      const pillCasa = document.createElement("span");
+      pillCasa.className = `pill ${enCasa ? "pill-exito" : "pill-info"}`;
+      pillCasa.textContent = enCasa ? "Local" : "Visitante";
+      destaque.append(textoProx, pillCasa);
+      if (rival) {
+        const escudoRival = escudoEquipo(rival);
+        escudoRival.classList.add("manager-proximo-escudo");
+        destaque.insertBefore(escudoRival, textoProx);
+      }
+      home.append(destaque);
+    }
+  }
+
+  const accesos = document.createElement("nav");
+  accesos.className = "manager-accesos";
+  accesos.setAttribute("aria-label", "Accesos rápidos");
+  const listaAccesos: Array<{ texto: string; vista: AppState["vista"]; icono: string }> = [
+    { texto: "Plantilla", vista: "plantilla", icono: '<path d="M8 3 3 6l2 5 3-1v11h8V10l3 1 2-5-5-3"/><path d="M8.5 3a3.5 3.5 0 0 0 7 0"/>' },
+    { texto: "Táctica", vista: "plantilla", icono: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 12h4M17 12h4"/><circle cx="12" cy="12" r="2"/>' },
+    { texto: "Mercado", vista: "mercado", icono: '<path d="M4 7h13"/><path d="m13 3 4 4-4 4"/><path d="M20 17H7"/><path d="m11 13-4 4 4 4"/>' },
+    { texto: "Calendario", vista: "calendario", icono: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/>' },
+    { texto: "Clasificación", vista: "tabla", icono: '<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>' },
+    { texto: "Finanzas", vista: "carrera", icono: '<path d="M3 7h18v12H3z"/><path d="M3 11h18M7 15h4"/>' },
+    { texto: "Club", vista: "mas", icono: '<path d="M12 3 4 7v6c0 4 3.5 6.5 8 8 4.5-1.5 8-4 8-8V7z"/><path d="m9 12 2 2 4-4"/>' },
+  ];
+  for (const acceso of listaAccesos) {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "manager-acceso";
+    boton.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${acceso.icono}</svg>`;
+    const etiqueta = document.createElement("span");
+    etiqueta.textContent = acceso.texto;
+    boton.append(etiqueta);
+    boton.addEventListener("click", () => acciones.navegar(acceso.vista));
+    accesos.append(boton);
+  }
+  home.append(accesos);
+
+  const alertas = document.createElement("div");
+  alertas.className = "manager-alertas";
+  const listaAlertas: Array<{ texto: string; tono: string; vista: AppState["vista"] }> = [];
+  const ofertasHome = season.ofertas ?? [];
+  if (ofertasHome.length > 0) {
+    listaAlertas.push({ texto: `${ofertasHome.length} oferta${ofertasHome.length === 1 ? "" : "s"}`, tono: "pill-aviso", vista: "mercado" });
+  }
+  if (season.despido) {
+    listaAlertas.push({ texto: "Destituido", tono: "pill-peligro", vista: "carrera" });
+  }
+  if (season.prensa) {
+    listaAlertas.push({ texto: "Rueda de prensa", tono: "pill-aviso", vista: "carrera" });
+  }
+  if (season.decisionPendiente) {
+    listaAlertas.push({ texto: "Decisión pendiente", tono: "pill-aviso", vista: "panel" });
+  }
+  const lesionadosHome = obtenerLesiones(estado, equipo.id);
+  if (lesionadosHome.length > 0) {
+    listaAlertas.push({ texto: `${lesionadosHome.length} lesionado${lesionadosHome.length === 1 ? "" : "s"}`, tono: "pill-peligro", vista: "plantilla" });
+  }
+  if (listaAlertas.length === 0) {
+    const pill = document.createElement("span");
+    pill.className = "pill pill-exito";
+    pill.textContent = "Sin alertas pendientes";
+    alertas.append(pill);
+  } else {
+    for (const alerta of listaAlertas) {
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = `pill ${alerta.tono}`;
+      boton.textContent = alerta.texto;
+      boton.addEventListener("click", () => acciones.navegar(alerta.vista));
+      alertas.append(boton);
+    }
+  }
+  home.append(alertas);
+  contenedor.append(home);
+
   const rejilla = document.createElement("div");
   rejilla.className = "panel-grid";
   contenedor.append(rejilla);
@@ -501,11 +652,14 @@ export function pintarPanel(
     listaNoticias.className = "lista-noticias";
     for (const noticia of noticias) {
       const item = document.createElement("li");
+      const insignia = document.createElement("span");
+      insignia.className = "pill pill-info noticia-insignia";
+      insignia.textContent = "Noticia";
       const titular = document.createElement("strong");
       titular.textContent = noticia.titulo;
       const cuerpo = document.createElement("span");
       cuerpo.textContent = noticia.texto;
-      item.append(titular, cuerpo);
+      item.append(insignia, titular, cuerpo);
       listaNoticias.append(item);
     }
     seccionNoticias.append(listaNoticias);

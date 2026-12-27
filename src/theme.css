@@ -33,6 +33,15 @@
   --europa: #ffd166;
   --conference: #c6ff3d;
   --descenso: #ff7b7b;
+  --exito: #3ddc84;
+  --aviso: #ffd166;
+  --peligro: #ff7b7b;
+
+  /* Bloque G: degradados sutiles, píldoras y elevación de tarjetas */
+  --degradado-superficie: linear-gradient(165deg, var(--superficie-2), var(--superficie) 62%);
+  --degradado-acento: linear-gradient(135deg, color-mix(in srgb, var(--acento) 22%, transparent), transparent 62%);
+  --sombra-elevada: 0 22px 46px rgba(0, 0, 0, 0.5);
+  --elevacion: 0 8px 22px rgba(0, 0, 0, 0.28);
 
   --carta-bronce-1: #7a4a28;
   --carta-bronce-2: #5d371d;
@@ -91,6 +100,14 @@
   --europa: #8a5a00;
   --conference: #2f6a00;
   --descenso: #b3261e;
+  --exito: #1f6b3a;
+  --aviso: #7a4f00;
+  --peligro: #a02620;
+
+  --degradado-superficie: linear-gradient(165deg, var(--superficie), var(--superficie-2) 100%);
+  --degradado-acento: linear-gradient(135deg, color-mix(in srgb, var(--acento) 14%, transparent), transparent 62%);
+  --sombra-elevada: 0 20px 42px rgba(13, 31, 23, 0.18);
+  --elevacion: 0 6px 16px rgba(13, 31, 23, 0.1);
 
   --sombra: 0 18px 38px rgba(13, 31, 23, 0.14);
   --sombra-suave: 0 4px 14px rgba(13, 31, 23, 0.08);

@@ -2530,6 +2530,335 @@ table td.celda-equipo span:last-child {
   min-width: 44px;
 }
 
+/* ===== Bloque G · Punto 1: estilo copero ===== */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--borde);
+  background: var(--superficie-2);
+  color: var(--texto);
+  font-family: var(--fuente);
+  font-weight: 800;
+  font-size: 0.74rem;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+button.pill {
+  min-height: 44px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+.pill-exito {
+  color: var(--exito);
+  border-color: color-mix(in srgb, var(--exito) 55%, var(--borde));
+  background: color-mix(in srgb, var(--exito) 14%, var(--superficie));
+}
+
+.pill-aviso {
+  color: var(--aviso);
+  border-color: color-mix(in srgb, var(--aviso) 55%, var(--borde));
+  background: color-mix(in srgb, var(--aviso) 14%, var(--superficie));
+}
+
+.pill-peligro {
+  color: var(--peligro);
+  border-color: color-mix(in srgb, var(--peligro) 55%, var(--borde));
+  background: color-mix(in srgb, var(--peligro) 14%, var(--superficie));
+}
+
+.pill-info {
+  color: var(--champions);
+  border-color: color-mix(in srgb, var(--champions) 55%, var(--borde));
+  background: color-mix(in srgb, var(--champions) 14%, var(--superficie));
+}
+
+/* Cabecera: píldora de presupuesto */
+.cabecera-dinero {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--borde);
+  background: var(--superficie-2);
+  color: var(--texto);
+  font-family: var(--fuente-numeros);
+  font-weight: 700;
+  font-size: 0.86rem;
+  white-space: nowrap;
+}
+
+.cabecera-dinero[hidden] {
+  display: none;
+}
+
+.cabecera-info {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Home tipo manager */
+.manager-home {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 18px;
+}
+
+.manager-resumen {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  background: var(--degradado-superficie);
+}
+
+.manager-escudo {
+  width: 64px;
+  height: 72px;
+  flex: none;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--superficie-3) 70%, transparent);
+  padding: 6px;
+}
+
+.manager-textos {
+  min-width: 0;
+  flex: 1 1 10rem;
+}
+
+.manager-club {
+  margin: 0;
+  font-family: var(--fuente-titulos);
+  font-weight: 900;
+  font-size: clamp(1.7rem, 6vw, 2.4rem);
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+
+.manager-meta {
+  margin: 4px 0 0;
+  color: var(--texto-suave);
+  font-weight: 700;
+  font-size: 0.82rem;
+}
+
+.manager-cifras {
+  display: flex;
+  gap: 8px;
+  flex: 1 1 100%;
+}
+
+.manager-cifra {
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: var(--radio-m);
+  border: 1px solid var(--borde);
+  background: color-mix(in srgb, var(--superficie-2) 70%, transparent);
+}
+
+.manager-cifra span {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--texto-tenue);
+}
+
+.manager-cifra strong {
+  font-family: var(--fuente-numeros);
+  font-weight: 900;
+  font-size: clamp(1.25rem, 4.6vw, 1.7rem);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.manager-cifra-pos strong {
+  color: var(--acento);
+}
+
+.manager-proximo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: var(--radio-l);
+  border: 1px solid color-mix(in srgb, var(--acento) 40%, var(--borde));
+  background: var(--degradado-acento), var(--degradado-superficie);
+  color: var(--texto);
+  cursor: pointer;
+  box-shadow: var(--elevacion);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.manager-proximo:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--sombra-elevada);
+}
+
+.manager-proximo-escudo {
+  width: 40px;
+  height: 46px;
+  flex: none;
+}
+
+.manager-proximo-texto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.manager-proximo-kicker {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--acento);
+}
+
+.manager-proximo-texto strong {
+  font-family: var(--fuente-titulos);
+  font-weight: 900;
+  font-size: 1.5rem;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.manager-proximo-meta {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+.manager-accesos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.manager-acceso {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 84px;
+  padding: 10px 6px;
+  border-radius: var(--radio-m);
+  border: 1px solid var(--borde);
+  background: var(--degradado-superficie);
+  color: var(--texto);
+  font-family: var(--fuente);
+  font-weight: 800;
+  font-size: 0.76rem;
+  line-height: 1.1;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.manager-acceso svg {
+  width: 24px;
+  height: 24px;
+  color: var(--acento);
+}
+
+.manager-acceso:hover {
+  transform: translateY(-2px);
+  border-color: var(--borde-claro);
+  box-shadow: var(--elevacion);
+}
+
+.manager-acceso:active {
+  transform: scale(0.97);
+}
+
+.manager-alertas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.noticia-insignia {
+  margin-right: 8px;
+  vertical-align: 1px;
+}
+
+@media (min-width: 760px) {
+  .manager-accesos {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  .manager-cifras {
+    flex: 0 1 22rem;
+  }
+}
+
+/* Partido: marcador con escudos y barra de eventos */
+.directo-marcador-fila {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 6px 0 10px;
+}
+
+.directo-escudo {
+  width: 44px;
+  height: 50px;
+  flex: none;
+}
+
+.directo-marcador-fila .directo-marcador {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--fuente-numeros);
+  font-weight: 900;
+  font-size: clamp(1.3rem, 5.2vw, 3rem);
+  line-height: 1;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 760px) {
+  .directo-escudo {
+    width: 64px;
+    height: 72px;
+  }
+}
+
+
+.directo-barra-eventos {
+  height: 6px;
+  margin: 0 0 14px;
+  border-radius: 999px;
+  background: var(--superficie-3);
+  overflow: hidden;
+}
+
+.directo-barra-eventos span {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--acento), color-mix(in srgb, var(--acento) 55%, #ffffff));
+  transition: width 0.3s linear;
+}
+
 /* Listas de cantera y ojeadores: datos y acción que se adaptan */
 .cantera-row {
   display: flex;

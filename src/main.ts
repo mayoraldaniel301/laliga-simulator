@@ -1,4 +1,5 @@
 import "./fuentes.css";
+import { esColorClaro } from "./ui/escudo";
 import "./style.css";
 import "./design.css";
 import { cargarEquiposExternos, loadTeams } from "./data";
@@ -68,7 +69,15 @@ function colorAcento(): string {
   const equipo =
     estado.season?.equipos.find((e) => e.id === estado.equipoId) ??
     equipos.find((e) => e.id === estado.equipoId);
-  return equipo?.colorPrincipal ?? COLOR_ACENTO_POR_DEFECTO;
+  const color = equipo?.colorPrincipal ?? COLOR_ACENTO_POR_DEFECTO;
+  // En tema claro un acento casi blanco no se ve: se usa el verde del tema.
+  if (
+    document.documentElement.dataset.tema === "claro" &&
+    esColorClaro(color)
+  ) {
+    return "#2f6a00";
+  }
+  return color;
 }
 
 function mostrarVista(): void {

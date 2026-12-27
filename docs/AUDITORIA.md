@@ -138,3 +138,4 @@ terminar la temporada y empezar la siguiente).
 ## Bloque G (rediseno, modos, escudos y estilo copero)
 
 - **Punto 0**: capturas `docs/auditoria/bloque-g-plantilla-{390,1440}-{oscuro,claro}.png`, `bloque-g-clasificacion-*` y `bloque-g-mercado-*`. `scripts/diagnostico-g0.mjs` y test E2E G0: sin texto cortado, solapes ni desbordes en plantilla, cantera, clasificacion, mercado, calendario y Mas a 360, 390, 768 y 1440 px. Objetivos tactiles >= 44 px (`scripts/capturas-bloque-g.mjs`). Axe en local: 0 avisos.
+- **Punto 1**: capturas `bloque-g-home-{390,1440}-{oscuro,claro}.png` y `bloque-g-partido-*`. Revision visual de las capturas a 390 y 1440 px: home con resumen, proximo partido y 7 accesos; partido con escudos y marcador. Axe 0 avisos tras quitar un `aria-label` que no coincidia con el texto visible. Tarjetas y botones >= 44 px (`scripts/capturas-bloque-g.mjs`).

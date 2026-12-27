@@ -4,6 +4,7 @@
 import type { AccionesVista, AppState } from "../state";
 import type { MatchdayResult, MatchEvent, Player, Team } from "../types";
 import { iconoSvg } from "../ui/iconos";
+import { escudoEquipo } from "../ui/escudo";
 
 function crearEstadisticasPartido(
   resultado: MatchdayResult["resultado"],
@@ -67,17 +68,37 @@ export function crearDirecto(
   titulo.textContent = "Partido en directo · minuto a minuto";
   bloque.append(titulo);
 
+  // Marcador grande con los escudos a cada lado y barra de eventos.
   const marcador = document.createElement("p");
   marcador.className = "directo-marcador";
   marcador.setAttribute("aria-live", "polite");
   const nombreLocal = local?.nombreCorto ?? "";
   const nombreVisitante = visitante?.nombreCorto ?? "";
   const minutoFinal = 90;
+  const marcadorFila = document.createElement("div");
+  marcadorFila.className = "directo-marcador-fila";
+  if (local) {
+    const escudoLocal = escudoEquipo(local);
+    escudoLocal.classList.add("directo-escudo");
+    marcadorFila.append(escudoLocal);
+  }
+  marcadorFila.append(marcador);
+  if (visitante) {
+    const escudoVisitante = escudoEquipo(visitante);
+    escudoVisitante.classList.add("directo-escudo");
+    marcadorFila.append(escudoVisitante);
+  }
+  const barraEventos = document.createElement("div");
+  barraEventos.className = "directo-barra-eventos";
+  barraEventos.setAttribute("aria-hidden", "true");
+  const barraRelleno = document.createElement("span");
+  barraEventos.append(barraRelleno);
   const pintarMarcador = (gl: number, gv: number, minuto: number) => {
     marcador.textContent = `${nombreLocal} ${gl} - ${gv} ${nombreVisitante} · ${minuto}'`;
+    barraRelleno.style.width = `${Math.min(100, (minuto / minutoFinal) * 100)}%`;
   };
   pintarMarcador(0, 0, 0);
-  bloque.append(marcador);
+  bloque.append(marcadorFila, barraEventos);
 
   // Posesión animada y mapa de calor del partido.
   const posesionLocal = Math.min(

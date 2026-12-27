@@ -255,6 +255,7 @@ export function actualizarCabecera(
   const barra = document.querySelector<HTMLElement>(
     "#cabecera-progreso-barra",
   );
+  const dinero = document.querySelector<HTMLElement>("#cabecera-dinero");
   if (!escudo || !nombreEquipo || !info || !nivel || !jornada || !progresoWrap || !barra) {
     return;
   }
@@ -266,6 +267,7 @@ export function actualizarCabecera(
     nombreEquipo.textContent = "Temporada 2026/27";
     info.hidden = true;
     progresoWrap.hidden = true;
+    if (dinero) dinero.hidden = true;
     return;
   }
 
@@ -278,6 +280,10 @@ export function actualizarCabecera(
     : `Jornada ${estado.season.jornadaActual} de ${TOTAL_JORNADAS}`;
   info.hidden = false;
   progresoWrap.hidden = false;
+  if (dinero) {
+    dinero.hidden = false;
+    dinero.textContent = `Presupuesto ${millones(equipo.presupuestoFichajes)}`;
+  }
   const jugadas = Math.min(
     Math.max(0, estado.season.jornadaActual - 1),
     TOTAL_JORNADAS,

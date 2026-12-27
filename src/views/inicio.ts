@@ -1,7 +1,7 @@
 import { loadTeams } from "../data";
 import type { AccionesVista, AppState } from "../state";
 import { hayPartidaGuardada } from "../storage";
-import { escudoEquipo } from "../ui/escudo";
+import { esColorClaro, escudoEquipo } from "../ui/escudo";
 import { actualizarCabecera } from "./helpers";
 
 function semillaDelCampo(entrada: HTMLInputElement): number {
@@ -153,7 +153,11 @@ export function pintarInicio(
     boton.addEventListener("click", () => {
       seleccionadoId = equipo.id;
       acciones.elegirEquipo(equipo.id);
-      document.documentElement.style.setProperty("--acento", equipo.colorPrincipal);
+      if (esColorClaro(equipo.colorPrincipal)) {
+        document.documentElement.style.removeProperty("--acento");
+      } else {
+        document.documentElement.style.setProperty("--acento", equipo.colorPrincipal);
+      }
       for (const tarjeta of tarjetas) {
         const elegido = tarjeta.id === seleccionadoId;
         tarjeta.boton.classList.toggle("elegido", elegido);
