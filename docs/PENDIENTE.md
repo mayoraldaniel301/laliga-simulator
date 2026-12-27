@@ -135,11 +135,13 @@ se anota aquí de forma honesta; nada de lo listado rompe partidas guardadas.
 
 - **Punto 1 · Estilo copero (hecho, con inferencias)**: investigación en `docs/REFERENCIA-COPERO.md` (fuentes públicas de copero.games, copero.net y Google Play; no se pudieron ver capturas ni abrir la app). Tokens nuevos en `src/theme.css` (`--exito`, `--aviso`, `--peligro`, degradados y sombras) y estilos en `src/design.css`: píldoras de estado (`.pill`), tarjetas degradadas, cabeceras condensadas y cifras destacadas. Home tipo manager en el panel: resumen del club (escudo, nombre, temporada/jornada, puesto, puntos y presupuesto), próximo partido destacado con rival, localía y hora estimada, accesos rápidos grandes (Plantilla, Táctica, Mercado, Calendario, Clasificación, Finanzas, Club), alertas con insignias y noticias con etiqueta. Cabecera fija con píldora de presupuesto. Pantalla de partido con escudos a ambos lados del marcador y barra de progreso de eventos. Arreglado el acento del club casi blanco en tema claro. Capturas `docs/auditoria/bloque-g-{home,partido}-*`; axe 0 avisos.
 
+- **Bloque G completo (27/12/2026)**: Puntos 0-6 hechos, cada uno con commit, push y deploy en verde verificados en la demo. Resumen final: 129 tests Rust y 46 E2E en verde en CI, `validate:data` OK, axe 0 avisos/0 graves en la demo, sin desbordes a 360/390/768/1440 px en ambos temas (`scripts/capturas-fixes.mjs` sobre la demo) y Lighthouse móvil 96/100/100/100 · escritorio 100/100/100/100 (informes en `docs/lighthouse-*.json`). Guardado v8 migrable desde v1-v7 (los campos de G tienen defectos). Limitaciones propias de G: la Segunda jugable usa plantillas ficticias generadas (no reales) y una sola temporada (al ascender, la siguiente temporada vuelve a los datos de Primera); los escudos de Segunda siguen procedurales (lista en `docs/ESCUDOS.md`); el wizard muestra los 5 pasos en orden en una sola página (no oculta pasos) para mantener los flujos existentes; el modo TV y los gestos se prueban en Chromium, sin dispositivo real.
+
 ## Bloques E a F — pendientes
 
-No se han implementado en esta continuación. Quedan pendientes, con los mismos requisitos (tests Rust y E2E, textos es/en, capturas y deploy):
-- **Bloque E**: retos con semilla compartible, multijugador asíncrono, logros/cromos/álbum, exportar con código corto y QR, catalán/portugués/francés y modo mods.
-- **Bloque F**: auditoría visual, microinteracciones, cortinilla, personalización, atajos/búsqueda global, accesibilidad avanzada, ilustraciones, modo retransmisión y auditoría axe.
+No se han implementado. El Bloque G Punto 6 ya cubrió de la antigua lista F: microinteracciones, cortinilla, personalización, atajos/búsqueda global, ilustraciones, modo retransmisión y auditoría axe. Queda pendiente, con los mismos requisitos (tests Rust y E2E, textos es/en, capturas y deploy):
+- **Bloque E**: multijugador asíncrono, logros/cromos/álbum, exportar con código corto y QR, catalán/portugués/francés y modo mods. (Los retos con semilla compartible y enlace ya existen en G Punto 4.)
+- **Bloque F (resto)**: accesibilidad avanzada más allá de lo cubierto en G6 (p. ej. auditoría con lector de pantalla real y tamaños de texto del sistema).
 
 
 ## Limitaciones que siguen
@@ -185,5 +187,5 @@ No se han implementado en esta continuación. Quedan pendientes, con los mismos 
 
 ### Verificacion final (demo publicada, 27/12/2026)
 
-- Lighthouse movil 98/100/100/100 y escritorio 100/100/100/100; axe con 0 avisos; sin desbordes a 360/390/768/1440 px.
-- 118 tests Rust, 36 E2E y `npm run validate:data` en verde.
+- Lighthouse movil 96/100/100/100 y escritorio 100/100/100/100; axe con 0 avisos y 0 graves sobre la demo; sin desbordes a 360/390/768/1440 px en ambos temas (`scripts/capturas-fixes.mjs` FIXES OK) y flujo completo sin errores de consola ni 404 (`scripts/verificar-demo.mjs`: «Demo verificada sin errores»).
+- 129 tests Rust, 46 E2E y `npm run validate:data` en verde.

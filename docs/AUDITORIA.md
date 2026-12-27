@@ -144,3 +144,11 @@ terminar la temporada y empezar la siguiente).
 - **Punto 4**: capturas `bloque-g-torneo-{390,1440}-{oscuro,claro}.png` (tarjeta del torneo rápido) y `bloque-g-cantera-*` (aviso de solo cantera en Mercado). E2E G4 (torneo jugado y compra bloqueada), G4b (enlace de reto con semilla) y G4c (récord al terminar la temporada).
 - **Punto 5**: capturas `bloque-g-resumen-{390,1440}-{oscuro,claro}.png` y `bloque-g-rankings-*`. E2E G5 (resumen, filtros de calendario, rankings, comparador de equipos, bandeja y dificultad) y G5b (hasta el próximo partido y pausa de tandas verificada en el navegador).
 - **Punto 6**: capturas `bloque-g-tv-{390,1440}-{oscuro,claro}.png` y `bloque-g-break-*` (peor caso de nombres largos). E2E G6: personalización aplicada al `<html>`, búsqueda global que navega, atajo de teclado, cortinilla en el DOM y modo TV con `aria-pressed`. Break-ui: 2 desbordes reales corregidos (tabla del comparador y `<select>`), resto de cortes son truncados deliberados con el texto completo en la ficha (ver `docs/BREAK-UI-G.md`).
+
+## Verificacion final del Bloque G sobre la demo (27/12/2026)
+
+- `scripts/verificar-demo.mjs` sobre https://mayoraldaniel301.github.io/laliga-simulator/ : crear temporada y simular la temporada en el worker a 390 y 1440 px, competiciones visibles y «Demo verificada sin errores» (sin 404 tras corregir la base de escudos a `BASE_URL`).
+- `scripts/capturas-fixes.mjs` sobre la demo: sin desbordes a 360/390/768/1440 px en ambos temas (FIXES OK).
+- `scripts/auditoria-axe.mjs` sobre la demo: 0 avisos y 0 graves en 10 vistas × 2 temas × 2 anchos (`docs/AUDITORIA-AXE.md` actualizado con la corrida en demo). Antes de cerrar se corrigieron en G6: `dl` con hijo `span`, orden de encabezados en panel, `th` vacío en el comparador de equipos y `select` sin nombre accesible.
+- Lighthouse 12 sobre la demo: móvil 96/100/100/100 (LCP 2,2 s, TBT 180 ms) y escritorio 100/100/100/100 (LCP 0,5 s, TBT 0 ms). Informes en `docs/lighthouse-mobile.json` y `docs/lighthouse-desktop.json`.
+- Tests: 129 Rust y 46 E2E en verde en CI; `validate:data` OK.

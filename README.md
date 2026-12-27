@@ -40,11 +40,23 @@ Demo: https://mayoraldaniel301.github.io/laliga-simulator/
   según lo que espera cobrar, los años, la moral y una tirada determinista.
 - **Producto**: logros, sala de trofeos, récords históricos, comparador
   de jugadores, reto diario con semilla fija y ranking local, guardado
-  v3 con migración de partidas v1 y v2 e idioma guardado en la partida,
-  español e inglés completos en todas las pantallas (los textos narrativos
-  generados por el motor siguen en español), escudos y camisetas SVG
-  procedurales, ficha PNG de fichaje y datos de jugadores cargados desde
+  v8 con migración de partidas v1 a v7 e idioma guardado en la partida,
+  español e inglés en todas las pantallas, escudos reales de Primera
+  (con respaldo procedural) y camisetas SVG procedurales, ficha PNG de
+  fichaje y datos de jugadores cargados desde
   un JSON externo actualizable (`public/data/teams.json`).
+- **Bloque G (rediseño copero, modos y escudos reales)**: inicio con
+  identidad y asistente de nueva carrera en 5 pasos (entrenador, club con
+  buscador y ficha rápida, dificultad, modo y resumen), guía rápida omitible,
+  varias partidas guardadas con copia/duplicado/borrado, escudos reales de
+  los 20 clubes de LaLiga (Wikimedia, con origen y licencia en
+  `docs/ESCUDOS.md`; respaldo procedural si fallan), 8 modos de juego
+  (clásica, reto desde Segunda jugable, salvar al equipo en descenso, solo
+  cantera, presupuesto cero, leyenda sin guardado manual, reto diario con
+  enlace compartible y torneo rápido de 16), calendario con filtros,
+  rankings de goleadores/asistentes/porteros, comparador de equipos,
+  bandeja de notificaciones, búsqueda global (Ctrl+K), personalización
+  (acento, densidad, texto, contraste, háptica) y modo retransmisión TV.
 - **Simulación en un Web Worker**: una temporada completa se calcula fuera del
   hilo principal (unos 100 ms en un portátil normal; el panel muestra el
   tiempo de la última simulación) con botón para simularla al instante.
@@ -101,7 +113,7 @@ Puntuaciones medidas con Lighthouse 12 sobre la demo publicada
 
 | Categoría        | Móvil | Escritorio |
 | ---------------- | ----- | ---------- |
-| Rendimiento      | 98    | 100        |
+| Rendimiento      | 96    | 100        |
 | Accesibilidad    | 100   | 100        |
 | Buenas prácticas | 100   | 100        |
 | SEO              | 100   | 100        |
@@ -184,14 +196,30 @@ ejecuta en CI (`.github/workflows/ci.yml`).
 
 Este es un **proyecto no oficial** hecho por aficionados y para practicar.
 No está afiliado, patrocinado ni respaldado por LaLiga, la RFEF, la UEFA ni
-ningún club. No se usan marcas, escudos, camisetas ni imágenes oficiales:
-los escudos son SVG generados por código.
+ningún club. Los escudos de los 20 clubes de Primera proceden de Wikimedia
+Commons (origen y licencia por club en `docs/ESCUDOS.md`; son marcas de cada
+club y se muestran sin ánimo comercial, con escudo procedural de respaldo).
+Las camisetas siguen siendo SVG generados por código.
 
 ## Aviso sobre los datos
 
 Los nombres de equipos y jugadores, valoraciones, precios y salarios son
 **aproximados** y sirven solo para jugar. Este es un proyecto de práctica
 **no oficial**, sin afiliación con LaLiga ni con ningún club.
+
+## Capturas (Bloque G)
+
+Inicio con el héroe y la guía rápida:
+
+![Inicio del Bloque G](docs/auditoria/bloque-g-inicio-1440-oscuro.png)
+
+Panel tipo manager con escudos reales:
+
+![Panel con escudos reales](docs/auditoria/bloque-g-escudos-390-oscuro.png)
+
+Modo retransmisión en el partido en directo:
+
+![Modo TV en el directo](docs/auditoria/bloque-g-tv-1440-oscuro.png)
 
 ## Roadmap
 

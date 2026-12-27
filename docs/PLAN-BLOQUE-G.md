@@ -1,5 +1,7 @@
 # Bloque G — Rediseño completo, modos de juego, escudos reales y estilo copero — Implementation Plan
 
+**Estado (27/12/2026): COMPLETADO.** Puntos 0-6 implementados, cada uno con commit, push y deploy en verde; verificación final sobre la demo en `docs/AUDITORIA.md` (129 Rust, 46 E2E, axe 0, Lighthouse móvil 96 / escritorio 100). Las casillas de abajo quedan como registro del plan original.
+
 **Goal:** Completar los Puntos 0–6 del Bloque G (P0/P1 ya commiteados; P2 descargado sin commitear) con commit, push y deploy en verde por punto, verificando la demo publicada.
 
 **Architecture:** Incremental sobre v8 (sin bump: campos nuevos con `serde(default)` en Rust y valores por defecto al validar en TS). Motor: módulo nuevo `engine/src/modos.rs` (`configurar_carrera`, modos, torneo rápido, dificultad en `tactica::mods_usuario`). UI: wizard en `src/views/inicio.ts`, personalización/búsqueda/comparador/notificaciones en `src/views/mas.ts`, tokens/componentes solo en `src/theme.css`/`src/design.css`. Textos es/en en `src/i18n.ts` (unslop: frases cortas y naturales en ambos idiomas).
