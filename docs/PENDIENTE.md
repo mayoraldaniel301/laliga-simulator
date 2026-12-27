@@ -120,6 +120,10 @@ se anota aquí de forma honesta; nada de lo listado rompe partidas guardadas.
 - **Simulación de economía a 10 temporadas**: test Rust `diez_temporadas_economia_no_se_rompe` con semillas 7, 2026 y 99 (equipos rma, bet y bar) jugando 10 temporadas con entrenamiento y obras. Resultado: masa salarial máxima 0,33/0,54/0,38 del tope, presupuesto siempre entre 40 y 948 M€, 98-113 lesiones en 10 temporadas (máximo 16 por temporada) y 0 deuda en todos los clubes.
 - **Bloque D completo**: guardado v8, 118 tests Rust (9 nuevos de Bloque D) y 36 E2E en verde, Lighthouse móvil 98/100/100/100 y escritorio 100/100/100/100, axe con 0 avisos, capturas a 390/1440 en ambos temas (20 archivos `bloque-d-*`).
 
+## Bloque G (rediseño, modos, escudos y estilo copero) — en curso
+
+- **Punto 0 · Tablas sin solapes (hecho)**: la tabla de plantilla usa rejilla con anchos mínimos por columna (`--col-edad`, `--col-val`, `--col-forma`, `--col-cans`, `--col-valor`), números a la derecha y cabeceras con abreviaturas (`Edad`, `Val`, `Forma`, `Cans.`, `Valor`). En móvil (<760 px) cada jugador es una tarjeta de dos líneas con etiquetas visibles y el botón «Vender» pasa a icono de 44×44 con etiqueta accesible (`aria-label="Vender a …"`). Revisadas clasificación (columnas secundarias ocultas <560 px y aviso «Desliza para ver…»), mercado, cantera, ojeadores, calendario, comparador y resto de listas. Botones de cabecera a 44 px. Test E2E `G0` en `tests/e2e/bloque-g.spec.ts` (sin texto cortado, solapes ni desbordes a 360/390/768/1440), capturas `docs/auditoria/bloque-g-{plantilla,clasificacion,mercado}-*` y axe 0 avisos.
+
 ## Bloques E a F — pendientes
 
 No se han implementado en esta continuación. Quedan pendientes, con los mismos requisitos (tests Rust y E2E, textos es/en, capturas y deploy):

@@ -642,11 +642,26 @@ export function pintarPlantilla(
     const cabecera = document.createElement("div");
     cabecera.className = "plantilla-head";
     cabecera.setAttribute("aria-hidden", "true");
-    for (const texto of ["Jugador", "Edad", "Val", "Forma", "Cansanc.", "Valor", ""]) {
+    const cabeceraNombre = document.createElement("span");
+    cabeceraNombre.className = "plantilla-head-nombre";
+    cabeceraNombre.textContent = "Jugador";
+    const cabeceraDatos = document.createElement("div");
+    cabeceraDatos.className = "plantilla-datos plantilla-datos-head";
+    for (const [texto, titulo] of [
+      ["Edad", "Edad"],
+      ["Val", "Valoración"],
+      ["Forma", "Forma"],
+      ["Cans.", "Cansancio"],
+      ["Valor", "Valor de mercado"],
+    ]) {
       const celda = document.createElement("span");
       celda.textContent = texto;
-      cabecera.append(celda);
+      celda.title = titulo;
+      cabeceraDatos.append(celda);
     }
+    const cabeceraAccion = document.createElement("span");
+    cabeceraAccion.className = "plantilla-head-accion";
+    cabecera.append(cabeceraNombre, cabeceraDatos, cabeceraAccion);
     tablaWrap.append(cabecera);
 
     const jugadores = equipo.jugadores
@@ -734,21 +749,34 @@ export function pintarPlantilla(
       const botonVender = document.createElement("button");
       botonVender.type = "button";
       botonVender.className = "boton-vender";
-      botonVender.textContent = "Vender";
       botonVender.setAttribute("aria-label", `Vender a ${jugador.nombre}`);
+      botonVender.title = `Vender a ${jugador.nombre}`;
+      botonVender.innerHTML =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><path d="M7.5 7.5h.01"/></svg><span class="boton-vender-texto">Vender</span>';
       botonVender.addEventListener("click", () =>
         acciones.confirmarVenta(jugador.id),
       );
 
-      fila.append(
-        botonNombre,
-        celdaEdad,
-        celdaValoracion,
-        barraCelda("Forma", jugador.forma),
-        barraCelda("Cansancio", jugador.cansancio),
-        celdaValor,
-        botonVender,
+      const dato = (etiqueta: string, hijo: HTMLElement): HTMLDivElement => {
+        const c = document.createElement("div");
+        c.className = "celda-dato";
+        const small = document.createElement("small");
+        small.className = "dato-etiqueta";
+        small.textContent = etiqueta;
+        c.append(small, hijo);
+        return c;
+      };
+      const datos = document.createElement("div");
+      datos.className = "plantilla-datos";
+      datos.append(
+        dato("Edad", celdaEdad),
+        dato("Val", celdaValoracion),
+        dato("Forma", barraCelda("Forma", jugador.forma)),
+        dato("Cans.", barraCelda("Cansancio", jugador.cansancio)),
+        dato("Valor", celdaValor),
       );
+
+      fila.append(botonNombre, datos, botonVender);
       tablaWrap.append(fila);
     }
   }

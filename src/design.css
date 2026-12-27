@@ -2201,3 +2201,359 @@ a:hover {
 
 /* Bloque C · Punto C3: cuerpo técnico y probabilidad estimada */
 .rival-probabilidad { margin: 0 0 0.6rem; padding: 0.4rem 0.6rem; border: 1px solid var(--borde); border-radius: var(--radio-m); background: var(--superficie-2); color: var(--texto); font-family: var(--fuente-numeros); font-weight: 700; font-size: 0.86rem; }
+
+/* ===== Bloque G · Punto 0: tablas sin solapes ===== */
+/* Plantilla en rejilla: columnas con ancho mínimo y números a la derecha.
+   En móvil cada fila se vuelve tarjeta de dos líneas. */
+.plantilla-tabla {
+  --col-edad: 2.9rem;
+  --col-val: 2.7rem;
+  --col-forma: 4rem;
+  --col-cans: 4.2rem;
+  --col-valor: 4.8rem;
+  --col-accion: 5.8rem;
+  padding: 12px 14px;
+  overflow-x: visible;
+}
+
+.plantilla-head,
+.plantilla-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto var(--col-accion);
+  column-gap: 12px;
+  row-gap: 6px;
+  align-items: center;
+  padding: 8px 4px;
+  font-size: 0.82rem;
+}
+
+.plantilla-head {
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.plantilla-head-nombre {
+  min-width: 0;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.plantilla-head-accion {
+  display: block;
+}
+
+.plantilla-datos {
+  display: grid;
+  grid-template-columns: var(--col-edad) var(--col-val) var(--col-forma) var(--col-cans) var(--col-valor);
+  gap: 8px;
+  align-items: center;
+  justify-items: end;
+  min-width: 0;
+}
+
+.plantilla-datos-head span {
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.plantilla-row .celda-num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.plantilla-row .tabla-barra {
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+  width: 100%;
+  min-width: 0;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.plantilla-row .tabla-barra { font-weight: 700; }
+
+.celda-dato {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.celda-dato .celda-num,
+.celda-dato .tabla-barra {
+  text-align: right;
+}
+
+.dato-etiqueta {
+  display: none;
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--texto-tenue);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.plantilla-nombre {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--texto);
+}
+
+.plantilla-nombre > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plantilla-nombre .etiqueta-titular,
+.plantilla-nombre .etiqueta-suplente,
+.plantilla-nombre .etiqueta-lesionado {
+  flex: none;
+  margin-left: 0;
+  white-space: nowrap;
+}
+
+.boton-vender {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  min-width: 5.5rem;
+  min-height: 44px;
+  padding: 8px 10px;
+  line-height: 1;
+  white-space: nowrap;
+  font-size: 0.78rem;
+  color: var(--rojo);
+  border-color: var(--rojo);
+}
+
+.boton-vender svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.boton-vender-texto {
+  line-height: 1;
+}
+
+@media (max-width: 759px) {
+  .plantilla-tabla {
+    padding: 10px 12px;
+  }
+
+  .plantilla-head {
+    display: none;
+  }
+
+  .plantilla-row {
+    grid-template-columns: minmax(0, 1fr) 44px;
+    grid-template-areas:
+      "nombre accion"
+      "datos datos";
+    column-gap: 8px;
+    row-gap: 8px;
+    padding: 12px 0;
+  }
+
+  .plantilla-nombre {
+    grid-area: nombre;
+    white-space: normal;
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  .plantilla-nombre > span:first-child {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .plantilla-datos {
+    grid-area: datos;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+    justify-items: stretch;
+  }
+
+  .celda-dato {
+    padding: 6px 6px 5px;
+    border-radius: var(--radio-s);
+    background: var(--superficie-2);
+    border: 1px solid var(--borde);
+  }
+
+  .dato-etiqueta {
+    display: block;
+  }
+
+  .celda-dato .celda-num,
+  .celda-dato .tabla-barra {
+    justify-items: start;
+    text-align: left;
+  }
+
+  .boton-vender {
+    grid-area: accion;
+    width: 44px;
+    min-width: 44px;
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .boton-vender-texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+
+/* Scroll horizontal con indicación visible para tablas anchas */
+.scroll-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 4px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--texto-tenue);
+}
+
+.scroll-hint svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+@media (min-width: 760px) {
+  .scroll-hint {
+    display: none;
+  }
+}
+
+/* Clasificación: sin cortes de texto y con scroll indicado en móvil */
+table {
+  min-width: 0;
+}
+
+.tabla-container {
+  -webkit-overflow-scrolling: touch;
+}
+
+.tabla-container table {
+  min-width: 100%;
+}
+
+.comparador-tabla {
+  margin-top: 6px;
+}
+
+table th,
+table td {
+  white-space: nowrap;
+}
+
+table td.celda-equipo {
+  white-space: normal;
+  min-width: 7.5rem;
+}
+
+table td.celda-equipo span:last-child {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 559px) {
+  .tabla-container table {
+    min-width: 0;
+    table-layout: auto;
+  }
+
+  .tabla-container th,
+  .tabla-container td {
+    padding: 8px 5px;
+    font-size: 0.8rem;
+  }
+
+  .tabla-container th.col-secundaria,
+  .tabla-container td.col-secundaria {
+    display: none;
+  }
+
+  table td.celda-equipo {
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  table td.celda-equipo span:last-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .tabla-container .celda-equipo .escudo {
+    width: 22px;
+    height: 22px;
+    margin-right: 6px;
+    flex: none;
+  }
+}
+
+/* Objetivos táctiles de la cabecera */
+.boton-cabecera,
+.tema-toggle {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* Listas de cantera y ojeadores: datos y acción que se adaptan */
+.cantera-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.cantera-row > span {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cantera-row > button {
+  flex: none;
+  max-width: 100%;
+  white-space: normal;
+}
+
+@media (max-width: 759px) {
+  .cantera-row > button {
+    width: 100%;
+  }
+}

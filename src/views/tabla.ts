@@ -1,5 +1,5 @@
 import type { AccionesVista, AppState } from "../state";
-import { COLUMNAS_SECUNDARIAS, filaTabla } from "../ui/filaTabla";
+import { COLUMNAS_SECUNDARIAS, filaTabla, indicacionScroll } from "../ui/filaTabla";
 import {
   actualizarCabecera,
   clasificacion,
@@ -142,5 +142,5 @@ export function pintarTabla(
 
   tabla.append(cabecera, cuerpo);
   envoltorio.append(tabla);
-  contenedor.append(envoltorio);
+  contenedor.append(indicacionScroll("Desliza para ver la clasificación completa"), envoltorio);
 }

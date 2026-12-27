@@ -134,3 +134,7 @@ terminar la temporada y empezar la siguiente).
 - Lighthouse 12: movil 97 / 100 / 100 / 100 (LCP 2.1 s, TBT 100 ms) y escritorio 99 / 100 / 100 / 100 (LCP 0.7 s, TBT 30 ms). Informes actualizados en `docs/lighthouse-mobile.json` y `docs/lighthouse-desktop.json`.
 - Axe sobre la demo: 0 avisos en 10 vistas, ambos temas y 390/1440 px (`docs/AUDITORIA-AXE.md`).
 - `scripts/capturas-fixes.mjs` contra la demo: sin desbordes ni errores de consola a 360, 390, 768 y 1440 px en ambos temas.
+
+## Bloque G (rediseno, modos, escudos y estilo copero)
+
+- **Punto 0**: capturas `docs/auditoria/bloque-g-plantilla-{390,1440}-{oscuro,claro}.png`, `bloque-g-clasificacion-*` y `bloque-g-mercado-*`. `scripts/diagnostico-g0.mjs` y test E2E G0: sin texto cortado, solapes ni desbordes en plantilla, cantera, clasificacion, mercado, calendario y Mas a 360, 390, 768 y 1440 px. Objetivos tactiles >= 44 px (`scripts/capturas-bloque-g.mjs`). Axe en local: 0 avisos.

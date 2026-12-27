@@ -2,6 +2,7 @@ import { loadTeams } from "../data";
 import type { AccionesVista, AppState } from "../state";
 import type { Player } from "../types";
 import { escudoEquipo } from "../ui/escudo";
+import { indicacionScroll } from "../ui/filaTabla";
 import { crearTarjeta } from "../ui/tarjeta";
 import { icono, iconoSvg } from "../ui/iconos";
 import { IDIOMAS, cambiarIdioma, idiomaActual, t } from "../i18n";
@@ -275,7 +276,13 @@ function pintarComparador(contenedor: HTMLElement, estado: AppState): void {
       tbody.append(tr);
     }
     tabla.append(thead, tbody);
-    resultado.append(tabla);
+    const envoltorio = document.createElement("div");
+    envoltorio.className = "tabla-container comparador-tabla";
+    envoltorio.tabIndex = 0;
+    envoltorio.setAttribute("role", "region");
+    envoltorio.setAttribute("aria-label", "Comparador de jugadores");
+    envoltorio.append(tabla);
+    resultado.append(indicacionScroll("Desliza para ver toda la comparación"), envoltorio);
   };
   selectA.addEventListener("change", pintar);
   selectB.addEventListener("change", pintar);

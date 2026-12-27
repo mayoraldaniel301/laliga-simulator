@@ -4,6 +4,18 @@ import { escudoEquipo } from "./escudo";
 /** Columnas secundarias que se ocultan en móvil (G, E, P, GF, GC). */
 export const COLUMNAS_SECUNDARIAS = new Set(["G", "E", "P", "GF", "GC"]);
 
+/** Aviso visible de desplazamiento horizontal para tablas anchas en móvil. */
+export function indicacionScroll(texto = "Desliza para ver toda la tabla"): HTMLParagraphElement {
+  const aviso = document.createElement("p");
+  aviso.className = "scroll-hint";
+  aviso.innerHTML =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>';
+  const span = document.createElement("span");
+  span.textContent = texto;
+  aviso.append(span);
+  return aviso;
+}
+
 function celda(
   valor: number | string,
   clase?: string,
