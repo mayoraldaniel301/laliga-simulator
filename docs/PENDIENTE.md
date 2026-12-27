@@ -110,10 +110,19 @@ se anota aquí de forma honesta; nada de lo listado rompe partidas guardadas.
 - **Punto C3 · Cuerpo técnico completo (hecho)**: se contratan y mejoran los cuatro roles (nivel 0-3) con el presupuesto de fichajes: cuerpo médico (2/4/7 M€), entrenador de porteros (2/4/6 M€), preparador físico (2/4/6 M€) y analista (2/4/7 M€). Efectos por jornada en el equipo del usuario: porteros +nivel de forma (tope 100), plantilla −nivel de cansancio; el analista multiplica las ocasiones propias por 1 + 0,015·nivel y las rivales por 1 − 0,01·nivel en `tactica::mods_usuario`. El informe del rival muestra la probabilidad estimada de victoria (0-100 %) calculada con Poisson a partir de las líneas de fuerza y los modificadores (`probabilidad_victoria`, campo `probabilidadVictoria`). Tests Rust (3 nuevos) y E2E; capturas `docs/auditoria/bloque-c-cuerpo-tecnico-*` y `bloque-c-informe-probabilidad-*`; axe 0 avisos.
 - **Bloque C completo**: guardado v7, 109 tests Rust y 31 E2E en verde, Lighthouse móvil 97/100/100/100 y escritorio 100/100/100/100.
 
-## Bloques D a F — pendientes
+## Bloque D (mercado, instalaciones, selección y otras ligas) — hecho
+
+- **Guardado v8** (clave `laliga-simulator-save-v8`): lee y migra v7, v6, v5, v4, v3, v2 y v1; los campos nuevos tienen valores por defecto.
+- **Punto D1 · Mercado con agentes, cláusula de recompra, porcentaje de reventa y trueques (hecho)**: se contrata un agente por posición (2 M€ por temporada) con 10 % de descuento en el precio de compra de esa posición. Al vender a un jugador de 23 años o menos se crea una cláusula de recompra (1,5 veces el precio, válida 2 temporadas) que se puede ejecutar desde Mercado; al vender a uno de 25 o menos se guarda un 10 % de una futura reventa que se cobra cuando el jugador se traspasa entre clubes de la IA. El trueque ofrece un jugador propio más dinero por un jugador rival; el rival acepta si recibe al menos el 95 % del valor. Tarjeta «Agentes y trueques» en Mercado; `get_mercado_extra`, `contratar_agente`, `ejecutar_recompra`, `ejecutar_trueque`. Tests Rust (3 nuevos) y E2E; capturas `docs/auditoria/bloque-d-mercado-agentes-*`; axe 0 avisos.
+- **Punto D2 · Inversión en estadio y ciudad deportiva a varias temporadas con ilustración SVG que crece (hecho)**: tres niveles por instalación con coste 15/25/40 M€ (estadio) y 10/18/28 M€ (ciudad), obras de 1/2/2 temporadas que avanzan al cambiar de temporada. El estadio suma aforo al terminar cada nivel (+4.000/+9.000/+16.000); la ciudad deportiva suma +2 % de probabilidad de sesión de entrenamiento por nivel y +2 de potencial a los canteranos nuevos. Tarjeta «Estadio y ciudad deportiva» en Plantilla con ilustración SVG (`inversion-svg`) cuyas gradas y edificios aparecen con cada nivel terminado. `get_inversiones`, `invertir_obra`. Tests Rust (2 nuevos) y E2E; capturas `docs/auditoria/bloque-d-inversiones-*`; axe 0 avisos.
+- **Punto D3 · Selección nacional con convocatorias y riesgo de lesión (hecho)**: cuatro ventanas por temporada (jornadas 8, 16, 26 y 34); hasta 3 jugadores sanos del usuario con valoración ≥ 78 y nacionalidad conocida son convocados. Cada convocado tiene un riesgo estimado de lesión de 6 % + 0,1 % por punto de cansancio (tope 35 %); si se cumple, causa 1-3 jornadas de baja con tipo de lesión. Los no lesionados suman +2 de forma. Se guarda convocatoria actual, historial y ventanas procesadas; la selección se limpia al cambiar de temporada salvo el historial. Tarjeta «Selección nacional» en Plantilla; `get_seleccion`, noticia de convocatoria. Tests Rust (2 nuevos) y E2E; capturas `docs/auditoria/bloque-d-seleccion-*`; axe 0 avisos.
+- **Punto D4 · Otras ligas (Premier League, Serie A, Bundesliga y Ligue 1) para competiciones europeas (hecho)**: 32 clubes (8 por liga) con nivel estimado; los rivales de la fase de liga, eliminatorias y final europeas salen de esas cuatro ligas de forma determinista. Todos los datos van marcados como estimados (`estimado: true`, nota en la interfaz y sello «Estimado» por liga). La tarjeta «Otras ligas (datos estimados)» está en Más y los rivales europeos se listan con su liga en Competiciones. `get_ligas`, campos `rivales` y `estimado` en `Continental`. Tests Rust (2 nuevos, incluido el de 10 temporadas) y E2E; capturas `docs/auditoria/bloque-d-continente-*` y `bloque-d-otras-ligas-*`; axe 0 avisos.
+- **Simulación de economía a 10 temporadas**: test Rust `diez_temporadas_economia_no_se_rompe` con semillas 7, 2026 y 99 (equipos rma, bet y bar) jugando 10 temporadas con entrenamiento y obras. Resultado: masa salarial máxima 0,33/0,54/0,38 del tope, presupuesto siempre entre 40 y 948 M€, 98-113 lesiones en 10 temporadas (máximo 16 por temporada) y 0 deuda en todos los clubes.
+- **Bloque D completo**: guardado v8, 118 tests Rust (9 nuevos de Bloque D) y 36 E2E en verde, Lighthouse móvil 98/100/100/100 y escritorio 100/100/100/100, axe con 0 avisos, capturas a 390/1440 en ambos temas (20 archivos `bloque-d-*`).
+
+## Bloques E a F — pendientes
 
 No se han implementado en esta continuación. Quedan pendientes, con los mismos requisitos (tests Rust y E2E, textos es/en, capturas y deploy):
-- **Bloque D**: mercado con agentes/recompra/trueques, inversión en estadio y ciudad deportiva, selección nacional y otras ligas.
 - **Bloque E**: retos con semilla compartible, multijugador asíncrono, logros/cromos/álbum, exportar con código corto y QR, catalán/portugués/francés y modo mods.
 - **Bloque F**: auditoría visual, microinteracciones, cortinilla, personalización, atajos/búsqueda global, accesibilidad avanzada, ilustraciones, modo retransmisión y auditoría axe.
 
@@ -122,6 +131,7 @@ No se han implementado en esta continuación. Quedan pendientes, con los mismos 
 
 ### Motor y juego
 
+- **Bloque D**: los agentes, recompra, reventa, trueques, inversiones y convocatorias son reglas del juego ficticias o estimadas (ver `docs/DATOS.md`); los agentes y el mercado avanzado solo los usa el equipo del usuario; las obras avanzan una temporada al cerrar cada temporada (no hay obra dentro de la misma temporada); la selección convoca solo jugadores del equipo del usuario y no simula partidos internacionales; los clubes y niveles de las otras ligas están estimados sin fuente verificada y no tienen plantillas propias (los rivales europeos se generan con su nivel).
 - **Club (Bloque C)**: los tipos de lesión son ficticios (regla determinista, no diagnóstico médico); el detalle de lesiones, recaídas, entrenamiento y cuerpo técnico solo se aplica al equipo del usuario (la IA no contrata staff ni entrena jóvenes); la probabilidad de victoria es una estimación Poisson simplificada (medias calculadas con las líneas de fuerza), no una predicción real; el mentor y el foco se eligen por jugador y no por sesión.
 - **Carrera (Bloque A)**: los minutos de cantera son una estimación del juego (jugadores sub-21 disponibles × 9 minutos por jornada); la confianza cambia por resultado y conflictos, no por cada decisión táctica; el despido no termina la partida: si no se acepta otra oferta, se sigue con el mismo club hasta final de temporada.
 - **Competiciones**: la Copa del Rey es eliminatoria única; las europeas
@@ -158,7 +168,7 @@ No se han implementado en esta continuación. Quedan pendientes, con los mismos 
 - **Tema claro**: disponible en todas las pantallas actuales, con capturas de móvil en tema claro.
 - **Arrastre táctil**: el campo táctico admite dedo y ratón; no hay desplazamiento automático al arrastrar cerca del borde de la pantalla.
 
-### Verificacion final (demo publicada, 26/12/2026)
+### Verificacion final (demo publicada, 27/12/2026)
 
-- Lighthouse movil 97/100/100/100 y escritorio 99/100/100/100; axe con 0 avisos; sin desbordes a 360/390/768/1440 px.
-- 79 tests Rust, 21 E2E y `npm run validate:data` en verde.
+- Lighthouse movil 98/100/100/100 y escritorio 100/100/100/100; axe con 0 avisos; sin desbordes a 360/390/768/1440 px.
+- 118 tests Rust, 36 E2E y `npm run validate:data` en verde.

@@ -174,3 +174,21 @@ marcadas como **estimadas** o **ficticias**.
 | Cuerpo técnico: preparador físico (2/4/6 M€) | Estimado | −nivel de cansancio a toda la plantilla del usuario por jornada (mínimo 0) |
 | Cuerpo técnico: analista (2/4/7 M€) | Estimado | +1,5 % de ocasiones propias y −1 % de ocasiones rivales por nivel; afecta a la probabilidad estimada de victoria |
 | Probabilidad estimada de victoria del informe del rival | Estimado | Modelo Poisson con medias derivadas de las líneas de fuerza propias y del rival, ventaja de casa y modificadores de plan, pizarra y analista; no es una probabilidad real |
+
+## Bloque D: mercado, instalaciones, selección y otras ligas
+
+No hay datos reales nuevos en este bloque: todo son reglas del juego
+marcadas como **estimadas** o **ficticias**, salvo la lista de clubes de
+las otras ligas, que se marca expresamente como **estimada**.
+
+| Dato | Tipo | Origen |
+| --- | --- | --- |
+| Agentes (4, uno por posición) | Estimado | Regla del juego: 2 M€ por temporada y 10 % de descuento en el precio de compra de esa posición |
+| Cláusula de recompra | Estimado | Regla del juego: al vender a un jugador de 23 años o menos, recompra por 1,5 veces el precio de venta durante 2 temporadas |
+| Porcentaje de reventa | Estimado | Regla del juego: al vender a un jugador de 25 años o menos, 10 % de una futura venta entre clubes de la IA |
+| Trueque | Estimado | Regla del juego: jugador propio + dinero por un jugador rival; el rival acepta con al menos el 95 % del valor del jugador que entrega |
+| Inversión en estadio (niveles 1-3) | Estimado | Coste 15/25/40 M€, obras de 1/2/2 temporadas y +4.000/+9.000/+16.000 asientos al terminar |
+| Inversión en ciudad deportiva (niveles 1-3) | Estimado | Coste 10/18/28 M€, obras de 1/2/2 temporadas, +2 % de probabilidad de sesión de entrenamiento y +2 de potencial de canteranos por nivel |
+| Convocatorias de la selección | Ficticio | 4 ventanas (jornadas 8, 16, 26 y 34), hasta 3 jugadores del usuario con valoración ≥ 78 y nacionalidad conocida; riesgo de lesión 6 % + 0,1 % por punto de cansancio (tope 35 %) |
+| Clubes y niveles de Premier League, Serie A, Bundesliga y Ligue 1 | Estimado | Lista propia de 8 clubes por liga escrita para el juego; los nombres de club son reales conocidos, pero **los niveles y la lista no tienen fuente verificada** y se muestran con el sello «estimado» en la interfaz |
+| Rivales europeos de otras ligas | Estimado | Elegidos de forma determinista entre los 32 clubes anteriores; nivel ajustado al de la ronda ± 2 |
