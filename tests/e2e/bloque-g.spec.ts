@@ -85,6 +85,88 @@ async function revisarRaiz(page: Page, selector: string): Promise<Hallazgo[]> {
   }, selector);
 }
 
+async function guardarEnWizard(
+  page: Page,
+  equipoId: string,
+  modo: string,
+  dificultad = "normal",
+): Promise<void> {
+  await page.goto("/");
+  await page.waitForSelector(".equipo-row");
+  await page.fill("#entrenador-nombre", "Ana Prueba");
+  await page.selectOption("#entrenador-nacionalidad", "ARG");
+  await page.locator(`.equipo-row[data-equipo-id="${equipoId}"]`).click();
+  await page.locator(`input[name="dificultad"][value="${dificultad}"]`).click();
+  await page.locator(`input[name="modo-juego"][value="${modo}"]`).click();
+  await page.getByRole("button", { name: "Empezar temporada" }).click();
+  await expect(page.locator(".club-hero")).toBeVisible();
+}
+
+function partidaLeida(page: Page): Promise<{
+  modoJuego: string;
+  dificultad: string;
+  entrenadorNombre: string;
+  jornadaActual: number;
+  presupuesto: number;
+}> {
+  return page.evaluate(() => {
+    const crudo = window.localStorage.getItem("laliga-simulator-save-v8") ?? "{}";
+    const datos = JSON.parse(crudo) as {
+      equipoId: string;
+      season: {
+        modoJuego?: string;
+        dificultad?: string;
+        entrenadorNombre?: string;
+        jornadaActual: number;
+        equipos: Array<{ id: string; presupuestoFichajes: number }>;
+      };
+    };
+    return {
+      modoJuego: datos.season.modoJuego ?? "",
+      dificultad: datos.season.dificultad ?? "",
+      entrenadorNombre: datos.season.entrenadorNombre ?? "",
+      jornadaActual: datos.season.jornadaActual,
+      presupuesto:
+        datos.season.equipos.find((e) => e.id === datos.equipoId)
+          ?.presupuestoFichajes ?? -1,
+    };
+  });
+}
+
+test("G3: asistente completo con entrenador, dificultad y presupuesto cero", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator(".wizard-paso")).toHaveCount(5);
+  await expect(page.getByRole("button", { name: "Nueva carrera" })).toBeVisible();
+  await guardarEnWizard(page, "bet", "presupuesto-cero", "dificil");
+  await expect(page.locator(".presentacion-tarjeta")).toContainText("Ana Prueba");
+  const leida = await partidaLeida(page);
+  expect(leida.entrenadorNombre).toBe("Ana Prueba");
+  expect(leida.modoJuego).toBe("presupuesto-cero");
+  expect(leida.dificultad).toBe("dificil");
+  expect(leida.presupuesto).toBe(0);
+});
+
+test("G3b: salvar empieza en descenso y las ranuras se duplican y borran", async ({
+  page,
+}) => {
+  await guardarEnWizard(page, "bet", "salvar-equipo");
+  const leida = await partidaLeida(page);
+  expect(leida.jornadaActual).toBe(11);
+  expect(leida.modoJuego).toBe("salvar-equipo");
+
+  await page.goto("/");
+  await page.waitForSelector(".ranura-row");
+  const filas1 = await page.locator(".ranura-row").count();
+  expect(filas1).toBeGreaterThanOrEqual(1);
+  await page.locator(".ranura-row").first().getByRole("button", { name: "Duplicar" }).click();
+  await expect(page.locator(".ranura-row")).toHaveCount(filas1 + 1);
+  await page.locator(".ranura-row").last().getByRole("button", { name: "Borrar" }).click();
+  await page.locator(".ranura-row").last().getByRole("button", { name: "¿Seguro?" }).click();
+  await expect(page.locator(".ranura-row")).toHaveCount(filas1);
+});
+
 test("G2: escudos reales visibles con alt, lazy y tamaño fijo; si fallan vuelve el procedural", async ({
   page,
 }) => {

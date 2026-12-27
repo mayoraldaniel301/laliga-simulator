@@ -169,6 +169,34 @@ pub struct Season {
     /// Selección nacional: convocatorias y riesgo de lesión (Bloque D, D3).
     #[serde(default)]
     pub seleccion: crate::bloque_d::Seleccion,
+    /// Entrenador elegido en el asistente (Bloque G, Punto 3).
+    #[serde(default)]
+    pub entrenador_nombre: String,
+    #[serde(default)]
+    pub entrenador_nacionalidad: String,
+    /// Dificultad: facil, normal, dificil o leyenda (Bloque G, Punto 3).
+    #[serde(default = "dificultad_defecto")]
+    pub dificultad: String,
+    /// Modo de juego (Bloque G, Punto 4): clasica, reto-segunda, etc.
+    #[serde(default = "modo_defecto")]
+    pub modo_juego: String,
+    /// Código del objetivo del modo (p. ej. "ascenso"); vacío en clásica.
+    #[serde(default)]
+    pub modo_objetivo: String,
+    /// Torneo rápido de 16 en curso (Bloque G, Punto 4).
+    #[serde(default)]
+    pub torneo: Option<crate::modos::TorneoRapido>,
+    /// Ids de notificaciones ya leídas (Bloque G, Punto 5).
+    #[serde(default)]
+    pub notificaciones_leidas: Vec<String>,
+}
+
+fn dificultad_defecto() -> String {
+    "normal".to_string()
+}
+
+fn modo_defecto() -> String {
+    "clasica".to_string()
 }
 
 fn aficion_inicial() -> i32 {
@@ -261,7 +289,7 @@ fn zona_de(posicion: u32) -> Zone {
 /// rotación esto alterna el campo y nunca encadena más de 2 partidos
 /// seguidos en casa o fuera. La segunda vuelta repite la primera con el
 /// campo invertido, en el mismo orden de jornadas.
-fn generate_calendar(team_ids: &[String]) -> Vec<Fixture> {
+pub(crate) fn generate_calendar(team_ids: &[String]) -> Vec<Fixture> {
     let n = team_ids.len();
     assert!(n >= 2 && n % 2 == 0, "se necesita un número par de equipos");
 
@@ -350,6 +378,13 @@ pub fn create_season(equipos: Vec<Team>, semilla_base: u32) -> Season {
         reventas: Vec::new(),
         inversiones: crate::bloque_d::Inversiones::default(),
         seleccion: crate::bloque_d::Seleccion::default(),
+        entrenador_nombre: String::new(),
+        entrenador_nacionalidad: String::new(),
+        dificultad: dificultad_defecto(),
+        modo_juego: modo_defecto(),
+        modo_objetivo: String::new(),
+        torneo: None,
+        notificaciones_leidas: Vec::new(),
     }
 }
 

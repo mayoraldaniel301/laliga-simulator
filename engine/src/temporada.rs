@@ -397,7 +397,7 @@ pub struct SegundaDivision {
 
 /// Clubes de Segunda División 2026-27 (nombres y niveles estimados; ver
 /// docs/DATOS.md). Los tres descendidos de LaLiga se añaden cada temporada.
-const SEGUNDA: [(&str, &str, u32); 22] = [
+pub(crate) const SEGUNDA: [(&str, &str, u32); 22] = [
     ("mll", "RCD Mallorca", 74),
     ("gir", "Girona FC", 74),
     ("ovi", "Real Oviedo", 73),

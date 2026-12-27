@@ -320,6 +320,34 @@ export interface Season {
   inversiones?: Inversiones;
   /** Selección nacional: convocatorias (Bloque D, D3). */
   seleccion?: Seleccion;
+  /** Bloque G: entrenador, dificultad y modo elegidos en el asistente. */
+  entrenadorNombre?: string;
+  entrenadorNacionalidad?: string;
+  dificultad?: string;
+  modoJuego?: string;
+  modoObjetivo?: string;
+  torneo?: TorneoRapido | null;
+  notificacionesLeidas?: string[];
+}
+
+/** Torneo rápido de 16 equipos (Bloque G, Punto 4). */
+export interface TorneoRapido {
+  participantes: string[];
+  vivos: string[];
+  ronda: number;
+  campeon: string | null;
+  eliminado: boolean;
+  ultimoResultado: string | null;
+  jugados: number;
+}
+
+/** Datos del asistente de nueva carrera (Bloque G, Punto 3). */
+export interface ConfigCarrera {
+  entrenadorNombre: string;
+  entrenadorNacionalidad: string;
+  dificultad: string;
+  modo: string;
+  liga: "primera" | "segunda";
 }
 
 export interface Convocado {

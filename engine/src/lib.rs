@@ -5,6 +5,7 @@ pub mod club;
 pub mod game;
 pub mod market;
 pub mod match_engine;
+pub mod modos;
 pub mod models;
 pub mod offseason;
 pub mod realism;
@@ -421,6 +422,30 @@ pub fn get_ligas(state_json: &str) -> String {
         serde_json::from_str(state_json).expect("state_json no es una temporada válida");
     let vista = crate::bloque_d::ligas_vista(&season.idioma);
     serde_json::to_string(&vista).expect("no se pudo serializar las ligas")
+}
+
+/// Aplica entrenador, dificultad y modo de juego a la temporada (Bloque G).
+#[wasm_bindgen]
+pub fn configurar_carrera(
+    state_json: &str,
+    nombre: &str,
+    nacionalidad: &str,
+    dificultad: &str,
+    modo: &str,
+) -> String {
+    let mut season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let resultado = crate::modos::configurar_carrera(&mut season, nombre, nacionalidad, dificultad, modo);
+    serde_json::to_string(&resultado).expect("no se pudo serializar la temporada")
+}
+
+/// Juega la ronda actual del torneo rápido de 16 (Bloque G).
+#[wasm_bindgen]
+pub fn jugar_torneo(state_json: &str) -> String {
+    let mut season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let resultado = crate::modos::jugar_torneo(&mut season);
+    serde_json::to_string(&resultado).expect("no se pudo serializar la temporada")
 }
 
 /// Paga la cláusula de rescisión de un jugador y lo ficha.

@@ -206,3 +206,15 @@ las otras ligas, que se marca expresamente como **estimada**.
 | Convocatorias de la selección | Ficticio | 4 ventanas (jornadas 8, 16, 26 y 34), hasta 3 jugadores del usuario con valoración ≥ 78 y nacionalidad conocida; riesgo de lesión 6 % + 0,1 % por punto de cansancio (tope 35 %) |
 | Clubes y niveles de Premier League, Serie A, Bundesliga y Ligue 1 | Estimado | Lista propia de 8 clubes por liga escrita para el juego; los nombres de club son reales conocidos, pero **los niveles y la lista no tienen fuente verificada** y se muestran con el sello «estimado» en la interfaz |
 | Rivales europeos de otras ligas | Estimado | Elegidos de forma determinista entre los 32 clubes anteriores; nivel ajustado al de la ronda ± 2 |
+
+## Bloque G: modos de juego y dificultad (datos del juego)
+
+No hay datos reales nuevos: son reglas del juego **estimadas/ficticias**.
+
+| Dato | Tipo | Origen |
+| --- | --- | --- |
+| Dificultad fácil/normal/difícil/leyenda | Estimado | Presupuesto ×1,2/×1/×0,85/×0,75, moral +8/0/−4/−8 y fuerza IA: genera ×1,08/×1/×0,94/×0,90 y concede ×0,92/×1/×1,08/×1,16 |
+| Plantillas de Segunda (reto-segunda) | Ficticio | Generadas en el motor (nombres propios del juego, atributos alrededor del nivel estimado de cada club, `ficticio: true`) |
+| Salvar al equipo | Ficticio | Se adelantan 10 jornadas (simuladas por el motor) y los resultados del usuario en ellas se fijan 0-3 |
+| Solo cantera / presupuesto cero | Estimado | Reglas de bloqueo en el motor (sin fichajes) y presupuesto inicial 0 |
+| Torneo rápido | Ficticio | Cuadro de 16 con semilla de la partida; cruces simulados con el motor de partidos |

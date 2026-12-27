@@ -427,7 +427,53 @@ function validarSaveData(valor: unknown): SaveData {
         : [],
       inversiones: validarInversiones(seasonRaw.inversiones),
       seleccion: validarSeleccion(seasonRaw.seleccion),
+      // Bloque G (v8, con defectos): entrenador, dificultad y modo.
+      entrenadorNombre: texto(seasonRaw.entrenadorNombre) ?? "",
+      entrenadorNacionalidad: texto(seasonRaw.entrenadorNacionalidad) ?? "",
+      dificultad: ["facil", "normal", "dificil", "leyenda"].includes(
+        String(seasonRaw.dificultad ?? ""),
+      )
+        ? String(seasonRaw.dificultad)
+        : "normal",
+      modoJuego: [
+        "clasica",
+        "reto-segunda",
+        "salvar-equipo",
+        "solo-cantera",
+        "presupuesto-cero",
+        "leyenda",
+        "reto-diario",
+        "torneo-rapido",
+      ].includes(String(seasonRaw.modoJuego ?? ""))
+        ? String(seasonRaw.modoJuego)
+        : "clasica",
+      modoObjetivo: texto(seasonRaw.modoObjetivo) ?? "",
+      torneo: validarTorneo(seasonRaw.torneo),
+      notificacionesLeidas: Array.isArray(seasonRaw.notificacionesLeidas)
+        ? (seasonRaw.notificacionesLeidas as unknown[]).filter(
+            (x): x is string => typeof x === "string",
+          )
+        : [],
     },
+  };
+}
+
+function validarTorneo(valor: unknown): Season["torneo"] {
+  if (!esRegistro(valor)) {
+    return null;
+  }
+  const lista = (v: unknown): string[] =>
+    Array.isArray(v)
+      ? v.filter((x): x is string => typeof x === "string")
+      : [];
+  return {
+    participantes: lista(valor.participantes),
+    vivos: lista(valor.vivos),
+    ronda: Math.max(0, Math.round(numero(valor.ronda) ?? 0)),
+    campeon: texto(valor.campeon),
+    eliminado: valor.eliminado === true,
+    ultimoResultado: texto(valor.ultimoResultado),
+    jugados: Math.max(0, Math.round(numero(valor.jugados) ?? 0)),
   };
 }
 
@@ -666,6 +712,139 @@ export function borrarPartida(): void {
   } catch {
     // Sin almacenamiento disponible no hay nada que borrar.
   }
+}
+
+// ===== Varias partidas (Bloque G, Punto 3) =====
+// La partida principal sigue en CLAVE_GUARDADO (compatibilidad). Las copias
+// viven en ranuras `laliga-simulator-slot-<id>` con índice en
+// `laliga-simulator-saves-v8`. Cada ranura es una foto del momento en que
+// se creó o duplicó; la partida principal se autosalva jornada a jornada.
+
+const CLAVE_INDICE = "laliga-simulator-saves-v8";
+const PREFIJO_RANURA = "laliga-simulator-slot-";
+
+export interface PartidaGuardadaMeta {
+  id: string;
+  equipoId: string;
+  equipoNombre: string;
+  temporadaNumero: number;
+  jornadaActual: number;
+  entrenadorNombre: string;
+  modoJuego: string;
+  dificultad: string;
+  esPrincipal: boolean;
+}
+
+function leerIndice(): string[] {
+  try {
+    const crudo = localStorageSeguro()?.getItem(CLAVE_INDICE);
+    const datos = crudo ? (JSON.parse(crudo) as unknown) : [];
+    return Array.isArray(datos)
+      ? datos.filter((x): x is string => typeof x === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function escribirIndice(ids: string[]): void {
+  try {
+    localStorageSeguro()?.setItem(CLAVE_INDICE, JSON.stringify(ids));
+  } catch {
+    // Sin almacenamiento no hay ranuras.
+  }
+}
+
+function metaDe(datos: SaveData, id: string, esPrincipal: boolean): PartidaGuardadaMeta {
+  const equipo = datos.season.equipos.find((e) => e.id === datos.equipoId);
+  return {
+    id,
+    equipoId: datos.equipoId,
+    equipoNombre: equipo?.nombre ?? datos.equipoId,
+    temporadaNumero: datos.season.temporadaNumero ?? 1,
+    jornadaActual: datos.season.jornadaActual,
+    entrenadorNombre: datos.season.entrenadorNombre ?? "",
+    modoJuego: datos.season.modoJuego ?? "clasica",
+    dificultad: datos.season.dificultad ?? "normal",
+    esPrincipal,
+  };
+}
+
+/** Metadatos de la partida principal y de cada copia guardada. */
+export function listarPartidasGuardadas(): PartidaGuardadaMeta[] {
+  const metas: PartidaGuardadaMeta[] = [];
+  const principal = cargarPartida();
+  if (principal) {
+    metas.push(metaDe(principal, "principal", true));
+  }
+  for (const id of leerIndice()) {
+    try {
+      const crudo = localStorageSeguro()?.getItem(`${PREFIJO_RANURA}${id}`);
+      if (!crudo) continue;
+      metas.push(metaDe(validarSaveData(JSON.parse(crudo) as unknown), id, false));
+    } catch {
+      // Ranura corrupta: se ignora en el listado.
+    }
+  }
+  return metas;
+}
+
+/** Crea una copia nueva de la partida indicada y devuelve su id. */
+export function guardarCopiaPartida(desdeId: string): string | null {
+  const origen =
+    desdeId === "principal"
+      ? cargarPartida()
+      : (() => {
+          try {
+            const crudo = localStorageSeguro()?.getItem(`${PREFIJO_RANURA}${desdeId}`);
+            return crudo
+              ? validarSaveData(JSON.parse(crudo) as unknown)
+              : null;
+          } catch {
+            return null;
+          }
+        })();
+  if (!origen) {
+    return null;
+  }
+  const id = `ranura-${Date.now().toString(36)}-${leerIndice().length}`;
+  try {
+    localStorageSeguro()?.setItem(
+      `${PREFIJO_RANURA}${id}`,
+      JSON.stringify(origen),
+    );
+  } catch {
+    return null;
+  }
+  escribirIndice([...leerIndice(), id]);
+  return id;
+}
+
+/** Carga la partida principal ("principal") o una copia por id. */
+export function cargarPartidaRanura(id: string): SaveData | null {
+  if (id === "principal") {
+    return cargarPartida();
+  }
+  try {
+    const crudo = localStorageSeguro()?.getItem(`${PREFIJO_RANURA}${id}`);
+    return crudo ? validarSaveData(JSON.parse(crudo) as unknown) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Borra la partida principal o una copia. */
+export function borrarPartidaRanura(id: string): void {
+  if (id === "principal") {
+    borrarPartida();
+    return;
+  }
+  try {
+    localStorageSeguro()?.removeItem(`${PREFIJO_RANURA}${id}`);
+  } catch {
+    // Sin almacenamiento no hay nada que borrar.
+  }
+  escribirIndice(leerIndice().filter((x) => x !== id));
 }
 
 export function exportarPartida(

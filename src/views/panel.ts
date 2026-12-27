@@ -1,5 +1,5 @@
 import type { AccionesVista, AppState } from "../state";
-import { idiomaActual } from "../i18n";
+import { idiomaActual, t } from "../i18n";
 import { camisetaEquipo, escudoEquipo, esColorClaro } from "../ui/escudo";
 import { crearInformeRival } from "../ui/informeRival";
 import { etiquetaTipoLesion } from "../ui/club";
@@ -194,6 +194,91 @@ export function pintarPanel(
   }
   home.append(alertas);
   contenedor.append(home);
+
+  // Bloque G Punto 3: presentación de la directiva al entrenador novel.
+  const clavePresentacion = `laliga-sim-presentacion-${equipo.id}-${season.semillaBase}`;
+  let presentacionVista = false;
+  try {
+    presentacionVista = window.localStorage.getItem(clavePresentacion) === "1";
+  } catch {
+    presentacionVista = true;
+  }
+  if (
+    season.entrenadorNombre &&
+    season.jornadaActual <= 2 &&
+    !terminada &&
+    !presentacionVista
+  ) {
+    const tarjeta = document.createElement("section");
+    tarjeta.className = "tarjeta presentacion-tarjeta";
+    const h = document.createElement("h3");
+    h.textContent = t("g.directivaTitulo");
+    const p = document.createElement("p");
+    p.textContent = t("g.directivaTxt").replace(
+      "{nombre}",
+      season.entrenadorNombre ?? "",
+    );
+    const btnCerrar = document.createElement("button");
+    btnCerrar.type = "button";
+    btnCerrar.className = "boton-secundario";
+    btnCerrar.textContent = t("g.cerrar");
+    btnCerrar.addEventListener("click", () => {
+      try {
+        window.localStorage.setItem(clavePresentacion, "1");
+      } catch {
+        // Sin almacenamiento: se esconde solo en esta visita.
+      }
+      tarjeta.remove();
+    });
+    tarjeta.append(h, p, btnCerrar);
+    contenedor.append(tarjeta);
+  }
+
+  // Bloque G Punto 4: tarjeta del modo y del torneo rápido.
+  if (season.modoJuego && season.modoJuego !== "clasica") {
+    const tarjetaModo = document.createElement("section");
+    tarjetaModo.className = "tarjeta modo-tarjeta";
+    const hModo = document.createElement("h3");
+    hModo.textContent = `${t("g.modo")}: ${season.modoJuego}`;
+    tarjetaModo.append(hModo);
+    if (season.modoJuego === "torneo-rapido" && season.torneo) {
+      const torneo = season.torneo;
+      const p = document.createElement("p");
+      if (torneo.campeon) {
+        const campeon = equipoPorId(estado, torneo.campeon);
+        p.textContent = `Torneo rápido: campeón ${campeon?.nombre ?? torneo.campeon}.`;
+      } else if (torneo.eliminado) {
+        p.textContent = "Torneo rápido: eliminado en la ronda actual.";
+      } else {
+        p.textContent =
+          `Ronda ${torneo.ronda} de 4 · quedan ${torneo.vivos.length} equipos` +
+          (torneo.ultimoResultado ? ` · Último: ${torneo.ultimoResultado}` : "");
+      }
+      tarjetaModo.append(p);
+      if (!torneo.campeon && !torneo.eliminado) {
+        const btnTorneo = document.createElement("button");
+        btnTorneo.type = "button";
+        btnTorneo.className = "boton-principal";
+        btnTorneo.textContent = "Jugar partido de torneo";
+        btnTorneo.addEventListener("click", () => acciones.jugarTorneo());
+        tarjetaModo.append(btnTorneo);
+      }
+    } else {
+      const p = document.createElement("p");
+      p.textContent =
+        season.modoObjetivo === "ascenso"
+          ? "Objetivo: terminar entre los dos primeros para ascender."
+          : season.modoObjetivo === "supervivencia"
+            ? "Objetivo: salvar al equipo del descenso (del 18.º para abajo)."
+            : season.modoObjetivo === "cantera-300"
+              ? "Objetivo: dar 300 minutos estimados a jugadores sub-21."
+              : season.modoObjetivo === "top10-sin-gastar"
+                ? "Objetivo: terminar entre los diez primeros sin gastar en fichajes."
+                : "Objetivo: terminar entre los seis primeros.";
+      tarjetaModo.append(p);
+    }
+    contenedor.append(tarjetaModo);
+  }
 
   const rejilla = document.createElement("div");
   rejilla.className = "panel-grid";

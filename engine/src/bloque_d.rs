@@ -227,6 +227,9 @@ fn masa_salarial(equipo: &crate::models::Team) -> f64 {
 /// Ejecuta una cláusula de recompra: recupera a un jugador vendido antes
 /// pagando el precio acordado mientras la cláusula siga vigente.
 pub fn ejecutar_recompra(season: &mut Season, jugador_id: &str) -> TransferResult {
+    if let Some(bloqueo) = crate::modos::fichaje_bloqueado(season) {
+        return error(bloqueo);
+    }
     if !ventana_abierta(season) {
         return error(
             "La ventana de fichajes está cerrada. Solo abre antes de la jornada 1 y entre las jornadas 18 y 20."
@@ -349,6 +352,9 @@ pub fn ejecutar_trueque(
     entra_id: &str,
     dinero: f64,
 ) -> TransferResult {
+    if let Some(bloqueo) = crate::modos::fichaje_bloqueado(season) {
+        return error(bloqueo);
+    }
     if !ventana_abierta(season) {
         return error(
             "La ventana de fichajes está cerrada. Solo abre antes de la jornada 1 y entre las jornadas 18 y 20."

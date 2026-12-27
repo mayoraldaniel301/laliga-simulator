@@ -1,4 +1,4 @@
-import type { MarketFilters, Pizarra, Season } from "./types";
+import type { ConfigCarrera, MarketFilters, Pizarra, Season } from "./types";
 
 export type Vista =
   | "inicio"
@@ -43,7 +43,18 @@ export interface AppState {
 
 export interface AccionesVista {
   elegirEquipo: (equipoId: string) => void;
-  empezarTemporada: (equipoId: string, seed: number) => void;
+  empezarTemporada: (
+    equipoId: string,
+    seed: number,
+    config?: ConfigCarrera,
+  ) => void;
+  continuarRanura: (ranuraId: string) => void;
+  duplicarRanura: (ranuraId: string) => void;
+  borrarRanura: (ranuraId: string) => void;
+  jugarTorneo: () => void;
+  marcarNotificacionLeida: (notificacionId: string) => void;
+  marcarNotificacionesLeidas: (ids: string[]) => void;
+  fijarDificultad: (dificultad: string) => void;
   simularJornada: () => void;
   simularTemporada: () => void;
   navegar: (vista: Vista) => void;

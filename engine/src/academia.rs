@@ -190,6 +190,9 @@ pub fn sign_scout(
     scout_id: &str,
     candidate_id: &str,
 ) -> ResultadoAcademia {
+    if let Some(bloqueo) = crate::modos::fichaje_bloqueado(season) {
+        return error(bloqueo);
+    }
     let Some(informe_idx) = season.ojeos.iter().position(|o| o.id == scout_id) else {
         return error("Ese informe ya no está disponible.");
     };

@@ -511,6 +511,9 @@ fn comprar_con_oferta(
 
 /// Compra un jugador de otro equipo al precio calculado.
 pub fn buy_player(season: &mut Season, player_id: &str) -> TransferResult {
+    if let Some(bloqueo) = crate::modos::fichaje_bloqueado(season) {
+        return transfer_error(bloqueo);
+    }
     if !ventana_abierta(season) {
         return transfer_error(MENSAJE_VENTANA_CERRADA.to_string());
     }
@@ -531,6 +534,9 @@ pub fn buy_player(season: &mut Season, player_id: &str) -> TransferResult {
 /// respetan la ventana, el presupuesto, el tope salarial y el máximo de
 /// 25 jugadores.
 pub fn buy_release_clause(season: &mut Season, player_id: &str) -> TransferResult {
+    if let Some(bloqueo) = crate::modos::fichaje_bloqueado(season) {
+        return transfer_error(bloqueo);
+    }
     if !ventana_abierta(season) {
         return transfer_error(MENSAJE_VENTANA_CERRADA.to_string());
     }

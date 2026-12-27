@@ -78,6 +78,19 @@ for (const ancho of [360, 390, 768, 1440]) {
     await page.goto(URL);
     await page.waitForSelector(".equipo-row");
 
+    if (PUNTO === "g3") {
+      await page.waitForSelector(".wizard-paso");
+      await capturar("bloque-g-inicio", [".wizard"]);
+      await page.fill("#entrenador-nombre", "Ana Prueba");
+      await page.selectOption("#entrenador-nacionalidad", "ARG");
+      await page.locator('.equipo-row[data-equipo-id="bet"]').click();
+      await page.locator('input[name="dificultad"][value="dificil"]').click();
+      await page.locator('input[name="modo-juego"][value="clasica"]').click();
+      await page.getByRole("button", { name: "Empezar temporada" }).click();
+      await page.waitForSelector(".presentacion-tarjeta");
+      await capturar("bloque-g-panel", [".presentacion-tarjeta"]);
+    }
+
     if (PUNTO === "g2") {
       await page.locator('.equipo-row[data-equipo-id="rma"]').click();
       await page.getByRole("button", { name: "Empezar temporada" }).click();

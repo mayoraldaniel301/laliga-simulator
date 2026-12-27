@@ -6,6 +6,7 @@ import { cargarEquiposExternos, loadTeams } from "./data";
 import type { AccionesVista, AppState, Vista } from "./state";
 import { crearEstadoInicial } from "./state";
 import type {
+  ConfigCarrera,
   ResultadoAcademia,
   ResultadoRenovacion,
   Season,
@@ -13,8 +14,11 @@ import type {
 } from "./types";
 import {
   borrarPartida,
+  borrarPartidaRanura,
   cargarPartida,
+  cargarPartidaRanura,
   exportarPartida as exportarPartidaTexto,
+  guardarCopiaPartida,
   guardarPartida,
   importarPartida,
 } from "./storage";
@@ -301,7 +305,7 @@ const acciones: AccionesVista = {
   elegirEquipo: (equipoId) => {
     estado.equipoId = equipoId;
   },
-  empezarTemporada: (equipoId, seed) => {
+  empezarTemporada: (equipoId, seed, config?: ConfigCarrera) => {
     if (estado.ocupado) {
       return;
     }
@@ -317,6 +321,25 @@ const acciones: AccionesVista = {
         estado.equipoId = equipoId;
         estado.season = JSON.parse(season) as Season;
         estado.season.equipoUsuarioId = equipoId;
+        // Bloque G: entrenador, dificultad y modo del asistente.
+        if (config) {
+          try {
+            estado.season = JSON.parse(
+              motorListo().configurar_carrera(
+                JSON.stringify(estado.season),
+                config.entrenadorNombre,
+                config.entrenadorNacionalidad,
+                config.dificultad,
+                config.modo,
+              ),
+            ) as Season;
+          } catch {
+            // Si el modo falla, se juega la carrera clásica creada.
+          }
+          if (config.modo === "reto-diario") {
+            estado.retoDiario = { fecha: fechaHoy(), seed };
+          }
+        }
         estado.season = conCantera(conIdioma(estado.season));
         estado.season = refrescarVentana(estado.season);
         estado.jugadorId = null;
@@ -326,6 +349,8 @@ const acciones: AccionesVista = {
         estado.ultimaSimulacionMs = null;
         estado.vista = "panel";
         guardarPartida(equipoId, estado.season, idiomaActual());
+        // Foto de inicio como partida separada (Bloque G, Punto 3).
+        guardarCopiaPartida("principal");
       } catch (error) {
         avisar(
           error instanceof Error
@@ -534,7 +559,10 @@ const acciones: AccionesVista = {
     mostrarVista();
   },
   continuarPartida: () => {
-    const datos = cargarPartida();
+    acciones.continuarRanura("principal");
+  },
+  continuarRanura: (ranuraId) => {
+    const datos = cargarPartidaRanura(ranuraId);
     if (!datos) {
       avisar("No hay ninguna partida guardada.");
       mostrarVista();
@@ -574,6 +602,76 @@ const acciones: AccionesVista = {
       }
     })();
   },
+  duplicarRanura: (ranuraId) => {
+    const nueva = guardarCopiaPartida(ranuraId);
+    avisar(
+      nueva
+        ? "Copia guardada en tus partidas."
+        : "No se pudo duplicar la partida.",
+    );
+    mostrarVista();
+  },
+  borrarRanura: (ranuraId) => {
+    borrarPartidaRanura(ranuraId);
+    avisar("Partida borrada.");
+    mostrarVista();
+  },
+  jugarTorneo: () => {
+    if (!estado.season || estado.ocupado) {
+      return;
+    }
+    try {
+      estado.season = JSON.parse(
+        motorListo().jugar_torneo(JSON.stringify(estado.season)),
+      ) as Season;
+      guardarPartida(estado.equipoId, estado.season, idiomaActual());
+      const torneo = estado.season.torneo;
+      avisar(
+        torneo?.ultimoResultado
+          ? `Torneo rápido: ${torneo.ultimoResultado}.`
+          : "Torneo rápido jugado.",
+      );
+    } catch {
+      avisar("No se pudo jugar el partido del torneo.");
+    }
+    mostrarVista();
+  },
+  marcarNotificacionLeida: (notificacionId) => {
+    acciones.marcarNotificacionesLeidas([notificacionId]);
+  },
+  marcarNotificacionesLeidas: (ids) => {
+    if (!estado.season) {
+      return;
+    }
+    const leidas = new Set(estado.season.notificacionesLeidas ?? []);
+    for (const id of ids) {
+      leidas.add(id);
+    }
+    estado.season.notificacionesLeidas = [...leidas];
+    guardarPartida(estado.equipoId, estado.season, idiomaActual());
+    mostrarVista();
+  },
+  fijarDificultad: (dificultad) => {
+    if (!estado.season || estado.ocupado) {
+      return;
+    }
+    try {
+      estado.season = JSON.parse(
+        motorListo().configurar_carrera(
+          JSON.stringify(estado.season),
+          estado.season.entrenadorNombre ?? "",
+          estado.season.entrenadorNacionalidad ?? "ESP",
+          dificultad,
+          estado.season.modoJuego ?? "clasica",
+        ),
+      ) as Season;
+      guardarPartida(estado.equipoId, estado.season, idiomaActual());
+      avisar("Dificultad actualizada.");
+    } catch {
+      avisar("No se pudo cambiar la dificultad.");
+    }
+    mostrarVista();
+  },
   nuevaPartida: () => {
     borrarPartida();
     const inicial = crearEstadoInicial(equipos[0].id);
@@ -594,6 +692,11 @@ const acciones: AccionesVista = {
     if (!estado.season) {
       return;
     }
+    if (estado.season.modoJuego === "leyenda") {
+      avisar("Modo leyenda: solo hay guardado automático.");
+      mostrarVista();
+      return;
+    }
     const guardada = guardarPartida(estado.equipoId, estado.season, idiomaActual());
     estado.mensaje = guardada
       ? "Partida guardada."
@@ -602,6 +705,11 @@ const acciones: AccionesVista = {
   },
   exportarPartida: () => {
     if (!estado.season) {
+      return;
+    }
+    if (estado.season.modoJuego === "leyenda") {
+      avisar("Modo leyenda: solo hay guardado automático.");
+      mostrarVista();
       return;
     }
     const texto = exportarPartidaTexto(

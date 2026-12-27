@@ -141,9 +141,12 @@ pub fn mods_usuario(season: &Season, jornada: u32) -> ModsEquipo {
     let nivel_analista = season.staff.analista.min(crate::club::MAX_NIVEL_STAFF) as f64;
     let analista_genera = 1.0 + 0.015 * nivel_analista;
     let analista_concede = 1.0 - 0.01 * nivel_analista;
+    // Dificultad (Bloque G): en difícil/leyenda la IA genera más y el
+    // usuario menos; en fácil, al revés.
+    let (dif_genera, dif_concede) = crate::modos::factor_dificultad(&season.dificultad);
     ModsEquipo {
-        genera: plan.genera * pizarra.genera * analista_genera,
-        concede: plan.concede * pizarra.concede * analista_concede,
+        genera: plan.genera * pizarra.genera * analista_genera * dif_genera,
+        concede: plan.concede * pizarra.concede * analista_concede * dif_concede,
     }
 }
 
