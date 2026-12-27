@@ -374,6 +374,12 @@ export function pintarPanel(
       forma.append(marca);
     }
     seccionUltimos.append(forma);
+    const botonUltimo = document.createElement("button");
+    botonUltimo.type = "button";
+    botonUltimo.className = "boton-secundario boton-ver-partido";
+    botonUltimo.textContent = "Ver último partido";
+    botonUltimo.addEventListener("click", () => acciones.navegar("partido"));
+    seccionUltimos.append(botonUltimo);
   }
 
   const boton = document.createElement("button");

@@ -288,6 +288,68 @@ test("B8: repetición 2D de goles y ocasiones con control de velocidad y reduced
   expect(errores).toEqual([]);
 });
 
+test("B8: estado vacío de la repetición 2D y botón Ver último partido", async ({
+  page,
+}) => {
+  const errores: string[] = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errores.push(m.text());
+  });
+
+  await empezar(page);
+  await page.locator("#simular-cabecera").click();
+  await expect(page.locator(".vs-split")).toBeVisible();
+  await page.getByRole("button", { name: "Ver panel" }).click();
+  const verUltimo = page.getByRole("button", { name: "Ver último partido" });
+  await expect(verUltimo).toBeVisible();
+  await verUltimo.click();
+  await expect(page.locator(".vs-split")).toBeVisible();
+  await expect(page.locator(".replay-2d .replay-momento").first()).toBeVisible();
+
+  // Guarda un último partido sin goles, ocasiones ni penaltis en la narración.
+  await page.evaluate(() => {
+    const clave = "laliga-simulator-save-v6";
+    const datos = JSON.parse(localStorage.getItem(clave) ?? "{}");
+    const r = [...datos.season.resultados]
+      .reverse()
+      .find((x: { localId: string; visitanteId: string }) =>
+        [x.localId, x.visitanteId].includes("rma"),
+      );
+    const equipoLocal = datos.season.equipos.find(
+      (e: { id: string }) => e.id === r.localId,
+    );
+    r.resultado.golesLocal = 0;
+    r.resultado.golesVisitante = 0;
+    r.resultado.eventos = [];
+    r.resultado.narracion = [
+      {
+        minuto: 60,
+        tipo: "cambio",
+        equipo: equipoLocal.nombre,
+        texto: "Cambio sin ocasiones de prueba.",
+        jugadorId: "",
+      },
+    ];
+    localStorage.setItem(clave, JSON.stringify(datos));
+  });
+  await page.reload();
+  await page.waitForSelector(".equipo-row");
+  await page.getByRole("button", { name: "Continuar partida" }).click();
+  await expect(page.locator(".club-hero")).toBeVisible();
+  await page.getByRole("button", { name: "Ver último partido" }).click();
+  await expect(page.locator(".vs-split")).toBeVisible();
+  const replay = page.locator(".replay-2d");
+  await expect(replay).toBeVisible();
+  await expect(replay.locator(".replay-campo")).toHaveCount(0);
+  await expect(replay.locator(".replay-momento")).toHaveCount(0);
+  await expect(replay.locator(".estado-vacio")).toHaveText(
+    "No hay ocasiones clave para repetir en este partido.",
+  );
+
+  expect(errores).toEqual([]);
+});
+
 test("B5: guardado v5 se migra a v6 con plan neutro", async ({ page }) => {
   await page.goto("/");
   await page.waitForSelector(".equipo-row");

@@ -464,6 +464,7 @@ const ES_EN: Record<string, string> = {
   "Momentos de la repetición": "Replay moments",
   "No hay ocasiones clave para repetir en este partido.":
     "There are no key chances to replay in this match.",
+  "Ver último partido": "View last match",
   "Campo de fútbol con la repetición del momento elegido":
     "Football pitch with the replay of the chosen moment",
 };
