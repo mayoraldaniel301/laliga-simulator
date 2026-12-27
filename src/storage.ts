@@ -10,10 +10,11 @@ import type {
 import type { Idioma } from "./i18n";
 
 
-export const SAVE_VERSION = 6;
-const CLAVE_GUARDADO = "laliga-simulator-save-v6";
+export const SAVE_VERSION = 7;
+const CLAVE_GUARDADO = "laliga-simulator-save-v7";
 /// Claves anteriores: se leen para migrar partidas antiguas.
 const CLAVES_LEGACY = [
+  "laliga-simulator-save-v6",
   "laliga-simulator-save-v5",
   "laliga-simulator-save-v4",
   "laliga-simulator-save-v3",
@@ -399,8 +400,65 @@ function validarSaveData(valor: unknown): SaveData {
       planJornada: numero(seasonRaw.planJornada),
       // Pizarra avanzada (Bloque B): opcional dentro de v6.
       pizarra: validarPizarra(seasonRaw.pizarra),
+      // Bloque C (guardado v7): cuerpo técnico, lesiones y entrenamiento.
+      staff: validarStaff(seasonRaw.staff),
+      lesiones: Array.isArray(seasonRaw.lesiones)
+        ? (seasonRaw.lesiones as Season["lesiones"])
+        : [],
+      recaidas: Array.isArray(seasonRaw.recaidas)
+        ? (seasonRaw.recaidas as Season["recaidas"])
+        : [],
+      entrenamientos: registroTextos(seasonRaw.entrenamientos),
+      mentores: registroTextos(seasonRaw.mentores),
+      sesionesEntrenamiento: registroNumeros(seasonRaw.sesionesEntrenamiento),
     },
   };
+}
+
+function validarStaff(valor: unknown): NonNullable<Season["staff"]> {
+  const nivel = (n: unknown): number => {
+    const v = numero(n);
+    return v === null ? 0 : Math.max(0, Math.min(3, Math.round(v)));
+  };
+  if (!esRegistro(valor)) {
+    return {
+      cuerpoMedico: 0,
+      entrenadorPorteros: 0,
+      preparadorFisico: 0,
+      analista: 0,
+    };
+  }
+  return {
+    cuerpoMedico: nivel(valor.cuerpoMedico),
+    entrenadorPorteros: nivel(valor.entrenadorPorteros),
+    preparadorFisico: nivel(valor.preparadorFisico),
+    analista: nivel(valor.analista),
+  };
+}
+
+function registroTextos(valor: unknown): Record<string, string> {
+  const resultado: Record<string, string> = {};
+  if (esRegistro(valor)) {
+    for (const [clave, texto] of Object.entries(valor)) {
+      if (typeof texto === "string") {
+        resultado[clave] = texto;
+      }
+    }
+  }
+  return resultado;
+}
+
+function registroNumeros(valor: unknown): Record<string, number> {
+  const resultado: Record<string, number> = {};
+  if (esRegistro(valor)) {
+    for (const [clave, n] of Object.entries(valor)) {
+      const v = numero(n);
+      if (v !== null) {
+        resultado[clave] = v;
+      }
+    }
+  }
+  return resultado;
 }
 
 function validarPizarra(valor: unknown): Season["pizarra"] {

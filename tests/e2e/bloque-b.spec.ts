@@ -36,9 +36,9 @@ test("B5: informe del rival, plan de partido y guardado v6", async ({ page }) =>
   await expect(presionar).toHaveClass(/activa/);
   await expect(page.locator(".mensaje")).toContainText("Plan del partido guardado");
   const guardado = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem("laliga-simulator-save-v6") ?? "{}"),
+    JSON.parse(localStorage.getItem("laliga-simulator-save-v7") ?? "{}"),
   );
-  expect(guardado.version).toBe(6);
+  expect(guardado.version).toBe(7);
   expect(guardado.season.planPartido).toBe("presionar");
   expect(guardado.season.planJornada).toBe(1);
 
@@ -94,7 +94,7 @@ test("B6: pizarra avanzada con sliders, órdenes y persistencia", async ({ page 
   });
   await expect(pizarra.locator('.pizarra-control:has(#pizarra-presion) output')).toHaveText("100");
   let guardado = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem("laliga-simulator-save-v6") ?? "{}"),
+    JSON.parse(localStorage.getItem("laliga-simulator-save-v7") ?? "{}"),
   );
   expect(guardado.season.pizarra.presion).toBe(100);
   expect(guardado.season.pizarra.anchura).toBe(50);
@@ -105,7 +105,7 @@ test("B6: pizarra avanzada con sliders, órdenes y persistencia", async ({ page 
   const idJugador = await select.getAttribute("data-jugador-id");
   await select.selectOption("atacar");
   guardado = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem("laliga-simulator-save-v6") ?? "{}"),
+    JSON.parse(localStorage.getItem("laliga-simulator-save-v7") ?? "{}"),
   );
   expect(guardado.season.pizarra.ordenes[idJugador as string]).toBe("atacar");
 
@@ -128,7 +128,7 @@ test("B6: pizarra avanzada con sliders, órdenes y persistencia", async ({ page 
     page.locator(`.pizarra-jugador select[data-jugador-id="${idJugador}"]`),
   ).toHaveValue("equilibrado");
   guardado = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem("laliga-simulator-save-v6") ?? "{}"),
+    JSON.parse(localStorage.getItem("laliga-simulator-save-v7") ?? "{}"),
   );
   expect(guardado.season.pizarra.presion).toBe(50);
   expect(Object.keys(guardado.season.pizarra.ordenes)).toHaveLength(0);
@@ -179,7 +179,7 @@ test("B7: panel de cambios y ajustes en directo recalcula el resto", async ({
     "Ajuste táctico: planteamiento ofensivo.",
   );
   const guardado = await page.evaluate(() => {
-    const datos = JSON.parse(localStorage.getItem("laliga-simulator-save-v6") ?? "{}");
+    const datos = JSON.parse(localStorage.getItem("laliga-simulator-save-v7") ?? "{}");
     const r = [...datos.season.resultados]
       .reverse()
       .find((x: { localId: string; visitanteId: string }) =>
@@ -200,7 +200,7 @@ test("B7: panel de cambios y ajustes en directo recalcula el resto", async ({
       version: datos.version,
     };
   });
-  expect(guardado.version).toBe(6);
+  expect(guardado.version).toBe(7);
   expect(guardado.golesLocal).toBe(guardado.eventosLocal);
   expect(guardado.golesVisitante).toBe(guardado.eventosVisitante);
   expect(
@@ -309,7 +309,7 @@ test("B8: estado vacío de la repetición 2D y botón Ver último partido", asyn
 
   // Guarda un último partido sin goles, ocasiones ni penaltis en la narración.
   await page.evaluate(() => {
-    const clave = "laliga-simulator-save-v6";
+    const clave = "laliga-simulator-save-v7";
     const datos = JSON.parse(localStorage.getItem(clave) ?? "{}");
     const r = [...datos.season.resultados]
       .reverse()
@@ -358,12 +358,12 @@ test("B5: guardado v5 se migra a v6 con plan neutro", async ({ page }) => {
   await expect(page.locator(".club-hero")).toBeVisible();
   // Copia el guardado actual como si fuese v5 (sin campos del Bloque B).
   const v5 = await page.evaluate(() => {
-    const bruto = JSON.parse(localStorage.getItem("laliga-simulator-save-v6") ?? "{}");
+    const bruto = JSON.parse(localStorage.getItem("laliga-simulator-save-v7") ?? "{}");
     bruto.version = 5;
     delete bruto.season.planPartido;
     delete bruto.season.planJornada;
     localStorage.setItem("laliga-simulator-save-v5", JSON.stringify(bruto));
-    localStorage.removeItem("laliga-simulator-save-v6");
+    localStorage.removeItem("laliga-simulator-save-v7");
     return bruto;
   });
   expect(v5.version).toBe(5);
@@ -379,9 +379,9 @@ test("B5: guardado v5 se migra a v6 con plan neutro", async ({ page }) => {
   // La migración se escribe en v6 al guardar (elegir el plan activo).
   await page.locator('.plan-opcion[data-plan="equilibrado"]').click();
   const migrado = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem("laliga-simulator-save-v6") ?? "{}"),
+    JSON.parse(localStorage.getItem("laliga-simulator-save-v7") ?? "{}"),
   );
-  expect(migrado.version).toBe(6);
+  expect(migrado.version).toBe(7);
   expect(migrado.season.planPartido).toBe("equilibrado");
   expect(migrado.season.planJornada).toBe(1);
 });

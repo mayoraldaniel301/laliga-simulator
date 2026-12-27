@@ -2108,3 +2108,20 @@ a:hover {
 .replay-leyenda-item { display: inline-flex; align-items: center; gap: 0.35rem; }
 .replay-punto { width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgba(0, 0, 0, 0.7); display: inline-block; }
 .replay-punto.visitante { border-color: rgba(255, 64, 64, 0.95); }
+
+/* Bloque C · Punto C1: lesiones por tipo, recaídas y cuerpo médico */
+.lesiones-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.45rem; }
+.lesion-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: 0.86rem; }
+.lesion-tipo { padding: 0.1rem 0.45rem; border-radius: 999px; border: 1px solid var(--borde); background: var(--superficie-2); color: var(--texto); font-size: 0.76rem; }
+.lesion-recaida { padding: 0.1rem 0.45rem; border-radius: 999px; background: color-mix(in srgb, var(--rojo) 20%, var(--superficie)); border: 1px solid var(--rojo); color: var(--texto); font-size: 0.74rem; font-weight: 700; }
+.lesion-baja { font-family: var(--fuente-numeros); font-weight: 700; margin-left: auto; }
+.staff-lista { display: flex; flex-direction: column; gap: 0.6rem; }
+.staff-rol { border: 1px solid var(--borde); border-radius: var(--radio-m); padding: 0.6rem 0.7rem; display: flex; flex-direction: column; gap: 0.3rem; background: var(--superficie-2); }
+.staff-rol-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+.staff-rol-cabecera h4 { margin: 0; font-size: 0.95rem; }
+.staff-nivel { font-family: var(--fuente-numeros); font-size: 0.78rem; padding: 0.1rem 0.5rem; border-radius: 999px; border: 1px solid var(--borde); color: var(--texto); }
+.staff-desc, .staff-efecto, .staff-aviso { margin: 0; font-size: 0.8rem; color: var(--texto-suave); }
+.staff-efecto { color: var(--texto); }
+.staff-aviso { color: var(--rojo); font-weight: 600; }
+.staff-contratar { align-self: flex-start; min-height: 44px; }
+.parte-medico-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }

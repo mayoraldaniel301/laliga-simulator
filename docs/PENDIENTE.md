@@ -102,10 +102,15 @@ se anota aquí de forma honesta; nada de lo listado rompe partidas guardadas.
 - **Añadido después**: botón "Ver último partido" en el panel y test E2E del estado vacío de la repetición 2D (`tests/e2e/bloque-b.spec.ts`, caso "B8: estado vacío...").
 - Resumen del bloque: 95 tests Rust y 27 E2E en verde; guardado v6 migra v5, v4, v3, v2 y v1; capturas de los 4 puntos a 390 y 1440 px en ambos temas; axe 0 avisos; Lighthouse final en la demo: móvil 96/100/100/100 y escritorio 99/100/100/100.
 
-## Bloques C a F — pendientes
+## Bloque C (club, lesiones y cuerpo técnico) — en curso
+
+- **Guardado v7** (clave `laliga-simulator-save-v7`): lee y migra v6, v5, v4, v3, v2 y v1; los campos nuevos tienen valores por defecto.
+- **Punto C1 · Lesiones por tipo, recaídas y cuerpo médico (hecho)**: las lesiones del equipo del usuario se registran con tipo (golpe, muscular, esguince o rotura fibrilar según su duración), jornadas totales y marca de recaída; si el jugador se lesiona otra vez poco después de volver, es una recaída de la misma lesión y suma jornadas (`engine/src/club.rs`, `procesar_lesiones_jornada`, `procesar_recuperacion`). El cuerpo médico (nivel 0-3, 2/4/7 M€ del presupuesto de fichajes) acorta la baja un 10 % por nivel, da un 10 % de opciones de recuperación extra por jornada y reduce la ventana de recaída; `get_club` y `mejorar_staff`. Tarjetas en Plantilla ("Lesiones y parte médico" y "Cuerpo técnico y médico"), tipo y recaída en el parte médico del panel y noticia de lesión. Tests Rust (6 nuevos) y E2E; capturas `docs/auditoria/bloque-c-lesiones-medico-*`, `bloque-c-cuerpo-medico-*` y `bloque-c-repeticion-2d-vacia-*` (estado vacío del punto 0); axe 0 avisos.
+- Pendiente en este bloque: entrenamiento individual con mentor para jóvenes y cuerpo técnico (entrenador de porteros, preparador físico y analista).
+
+## Bloques D a F — pendientes
 
 No se han implementado en esta continuación. Quedan pendientes, con los mismos requisitos (tests Rust y E2E, textos es/en, capturas y deploy):
-- **Bloque C**: lesiones por tipo, entrenamiento individual y cuerpo técnico.
 - **Bloque D**: mercado con agentes/recompra/trueques, inversión en estadio y ciudad deportiva, selección nacional y otras ligas.
 - **Bloque E**: retos con semilla compartible, multijugador asíncrono, logros/cromos/álbum, exportar con código corto y QR, catalán/portugués/francés y modo mods.
 - **Bloque F**: auditoría visual, microinteracciones, cortinilla, personalización, atajos/búsqueda global, accesibilidad avanzada, ilustraciones, modo retransmisión y auditoría axe.

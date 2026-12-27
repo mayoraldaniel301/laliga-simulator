@@ -136,6 +136,24 @@ pub struct Season {
     /// Pizarra avanzada del equipo del usuario (Bloque B, punto 6).
     #[serde(default)]
     pub pizarra: Option<crate::tactica::Pizarra>,
+    /// Cuerpo técnico y médico (Bloque C).
+    #[serde(default)]
+    pub staff: crate::club::Staff,
+    /// Lesiones activas del equipo del usuario con tipo y recaída.
+    #[serde(default)]
+    pub lesiones: Vec<crate::club::LesionDetalle>,
+    /// Riesgo de recaída tras una lesión reciente.
+    #[serde(default)]
+    pub recaidas: Vec<crate::club::RiesgoRecaida>,
+    /// Entrenamiento individual: id de jugador -> foco.
+    #[serde(default)]
+    pub entrenamientos: std::collections::BTreeMap<String, String>,
+    /// Mentor asignado: id de joven -> id de mentor.
+    #[serde(default)]
+    pub mentores: std::collections::BTreeMap<String, String>,
+    /// Sesiones de entrenamiento completadas por jugador.
+    #[serde(default)]
+    pub sesiones_entrenamiento: std::collections::BTreeMap<String, u32>,
 }
 
 fn aficion_inicial() -> i32 {
@@ -306,6 +324,12 @@ pub fn create_season(equipos: Vec<Team>, semilla_base: u32) -> Season {
         plan_partido: None,
         plan_jornada: None,
         pizarra: None,
+        staff: crate::club::Staff::default(),
+        lesiones: Vec::new(),
+        recaidas: Vec::new(),
+        entrenamientos: std::collections::BTreeMap::new(),
+        mentores: std::collections::BTreeMap::new(),
+        sesiones_entrenamiento: std::collections::BTreeMap::new(),
     }
 }
 
@@ -474,6 +498,9 @@ pub fn play_matchday(season: &mut Season) {
                 }
             }
         }
+        // Lesiones del equipo del usuario: tipo, recaída y cuerpo médico.
+        let nuevos_lesionados = resultado.lesiones.clone();
+        crate::club::procesar_lesiones_jornada(season, jornada, &nuevos_lesionados);
         // Añadir las lesiones nuevas a la narración del partido.
         for (equipo_idx, ids) in [
             (indice_local, &lesionados_local),
@@ -528,6 +555,8 @@ pub fn play_matchday(season: &mut Season) {
             }
         }
     }
+    // Recuperaciones, riesgo de recaída y cuerpo médico (Bloque C).
+    crate::club::procesar_recuperacion(season, jornada);
 
     season.jornada_actual += 1;
     // Al abrirse la ventana de invierno se generan las ofertas de la IA.

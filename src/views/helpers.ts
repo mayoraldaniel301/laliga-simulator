@@ -1,5 +1,6 @@
 import type { AccionesVista, AppState } from "../state";
 import type {
+  ClubVista,
   InformeRival,
   InjuryInfo,
   Pizarra,
@@ -82,6 +83,18 @@ export function obtenerLesiones(
   return JSON.parse(
     motorListo().get_injuries(JSON.stringify(estado.season), equipoId),
   ) as InjuryInfo[];
+}
+
+export function obtenerClub(estado: AppState): ClubVista | null {
+  if (!estado.season) {
+    return null;
+  }
+  try {
+    const bruto = motorListo().get_club(JSON.stringify(estado.season));
+    return JSON.parse(bruto) as ClubVista;
+  } catch {
+    return null;
+  }
 }
 
 export function obtenerInformeRival(estado: AppState): InformeRival | null {

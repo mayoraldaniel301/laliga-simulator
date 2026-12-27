@@ -1,6 +1,8 @@
 import type { AccionesVista, AppState } from "../state";
+import { idiomaActual } from "../i18n";
 import { camisetaEquipo, escudoEquipo, esColorClaro } from "../ui/escudo";
 import { crearInformeRival } from "../ui/informeRival";
+import { etiquetaTipoLesion } from "../ui/club";
 import {
   actualizarCabecera,
   clasificacion,
@@ -434,12 +436,29 @@ export function pintarPanel(
       const elemento = document.createElement("li");
       const nombre = document.createElement("span");
       nombre.textContent = lesion.jugador.nombre;
+      const detalle = (season.lesiones ?? []).find(
+        (l) => l.jugadorId === lesion.jugador.id,
+      );
+      if (detalle) {
+        const tipo = document.createElement("span");
+        tipo.className = "lesion-tipo";
+        tipo.textContent = etiquetaTipoLesion(detalle.tipo);
+        elemento.append(nombre, tipo);
+        if (detalle.recaida) {
+          const recaida = document.createElement("span");
+          recaida.className = "lesion-recaida";
+          recaida.textContent = idiomaActual() === "en" ? "Relapse" : "Recaída";
+          elemento.append(recaida);
+        }
+      } else {
+        elemento.append(nombre);
+      }
       const jornadas = document.createElement("strong");
       jornadas.className = "aviso-lesion";
       jornadas.textContent =
         `${lesion.jornadasRestantes} ` +
         (lesion.jornadasRestantes === 1 ? "jornada" : "jornadas");
-      elemento.append(nombre, jornadas);
+      elemento.append(jornadas);
       lista.append(elemento);
     }
     seccionMedico.append(lista);

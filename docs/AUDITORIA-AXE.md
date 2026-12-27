@@ -1,6 +1,6 @@
 # Auditoría de accesibilidad con axe (Bloque F, punto 30)
 
-Fecha: 2026-12-26. Herramienta: axe-core vía @axe-core/playwright.
+Fecha: 2026-12-27. Herramienta: axe-core vía @axe-core/playwright.
 Vistas auditadas en tema oscuro y claro, a 390 y 1440 px: inicio, panel, partido, carrera, plantilla, mercado, tabla, calendario, historial y Más.
 Reglas: WCAG 2.0/2.1 A y AA y best-practice. Solo los impactos serious/critical hacen fallar la auditoría.
 

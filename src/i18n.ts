@@ -465,6 +465,22 @@ const ES_EN: Record<string, string> = {
   "No hay ocasiones clave para repetir en este partido.":
     "There are no key chances to replay in this match.",
   "Ver último partido": "View last match",
+  // Bloque C: lesiones, entrenamiento y cuerpo técnico
+  "Lesiones y parte médico": "Injuries and medical report",
+  "Cuerpo técnico y médico": "Coaching and medical staff",
+  "Contrata y mejora el cuerpo técnico con el presupuesto de fichajes. Se guarda para las próximas temporadas.":
+    "Hire and upgrade the staff with the transfer budget. It is kept for the next seasons.",
+  "Sin contratar": "Not hired",
+  "Nivel máximo": "Max level",
+  Contratar: "Hire",
+  Mejorar: "Upgrade",
+  "Presupuesto insuficiente.": "Not enough budget.",
+  Recaída: "Relapse",
+  "Cuerpo técnico actualizado.": "Staff updated.",
+  "No se pudo mejorar: falta presupuesto o ya está al máximo.":
+    "Could not upgrade: not enough budget or already at max.",
+  "Una nueva lesión poco después de volver es una recaída: dura más jornadas. El cuerpo médico reduce la baja y el riesgo.":
+    "A new injury shortly after returning is a relapse: it lasts more matchdays. The medical staff reduces the time out and the risk.",
   "Campo de fútbol con la repetición del momento elegido":
     "Football pitch with the replay of the chosen moment",
 };

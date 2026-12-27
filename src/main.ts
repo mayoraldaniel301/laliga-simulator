@@ -808,6 +808,31 @@ const acciones: AccionesVista = {
     avisar("Has aceptado la oferta: ya entrenas a tu nuevo club.");
     mostrarVista();
   },
+  mejorarStaff: (rol) => {
+    if (!estado.season) {
+      return;
+    }
+    const antes = estado.season.staff ?? {
+      cuerpoMedico: 0,
+      entrenadorPorteros: 0,
+      preparadorFisico: 0,
+      analista: 0,
+    };
+    const nivel = (s: typeof antes): number =>
+      ({ cuerpo_medico: s.cuerpoMedico, entrenador_porteros: s.entrenadorPorteros, preparador_fisico: s.preparadorFisico, analista: s.analista } as Record<string, number>)[rol] ?? 0;
+    const nueva = JSON.parse(
+      motorListo().mejorar_staff(JSON.stringify(estado.season), rol),
+    ) as Season;
+    estado.season = nueva;
+    guardarPartida(estado.equipoId, estado.season, idiomaActual());
+    const despues = estado.season.staff ?? antes;
+    avisar(
+      nivel(despues) > nivel(antes)
+        ? "Cuerpo técnico actualizado."
+        : "No se pudo mejorar: falta presupuesto o ya está al máximo.",
+    );
+    mostrarVista();
+  },
   aplicarAjusteDirecto: (minuto, saleId, entraId, ajuste) => {
     if (!estado.season) {
       return;

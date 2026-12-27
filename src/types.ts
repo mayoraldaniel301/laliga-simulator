@@ -273,6 +273,72 @@ export interface Season {
   planPartido?: string | null;
   planJornada?: number | null;
   pizarra?: Pizarra | null;
+  staff?: Staff;
+  lesiones?: LesionDetalle[];
+  recaidas?: RiesgoRecaida[];
+  entrenamientos?: Record<string, string>;
+  mentores?: Record<string, string>;
+  sesionesEntrenamiento?: Record<string, number>;
+}
+
+export interface Staff {
+  cuerpoMedico: number;
+  entrenadorPorteros: number;
+  preparadorFisico: number;
+  analista: number;
+}
+
+export interface LesionDetalle {
+  jugadorId: string;
+  jugadorNombre: string;
+  tipo: string;
+  jornadasTotales: number;
+  jornadaLesion: number;
+  recaida: boolean;
+}
+
+export interface RiesgoRecaida {
+  jugadorId: string;
+  tipo: string;
+  hastaJornada: number;
+}
+
+export interface RolStaff {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  efecto: string;
+  nivel: number;
+  maxNivel: number;
+  costeSiguiente: number;
+}
+
+export interface EntrenamientoVista {
+  jugadorId: string;
+  nombre: string;
+  edad: number;
+  posicion: string;
+  valoracion: number;
+  foco: string;
+  mentorId: string;
+  mentorNombre: string;
+  sesiones: number;
+}
+
+export interface MentorVista {
+  id: string;
+  nombre: string;
+  edad: number;
+  valoracion: number;
+}
+
+export interface ClubVista {
+  staff: RolStaff[];
+  lesiones: LesionDetalle[];
+  entrenamientos: EntrenamientoVista[];
+  mentores: MentorVista[];
+  presupuesto: number;
+  jornada: number;
 }
 
 export interface PuntoReplay {

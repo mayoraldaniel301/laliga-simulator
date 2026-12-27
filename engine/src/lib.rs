@@ -1,5 +1,6 @@
 pub mod academia;
 pub mod carrera;
+pub mod club;
 pub mod game;
 pub mod market;
 pub mod match_engine;
@@ -310,6 +311,24 @@ pub fn replay_partido(state_json: &str) -> String {
         serde_json::from_str(state_json).expect("state_json no es una temporada válida");
     let replay = crate::replay::replay_partido(&season);
     serde_json::to_string(&replay).expect("no se pudo serializar la repetición")
+}
+
+/// Devuelve el estado del club (cuerpo técnico, lesiones y entrenamiento).
+#[wasm_bindgen]
+pub fn get_club(state_json: &str) -> String {
+    let season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let vista = crate::club::club_vista(&season);
+    serde_json::to_string(&vista).expect("no se pudo serializar la vista del club")
+}
+
+/// Contrata o mejora un rol del cuerpo técnico y devuelve la temporada.
+#[wasm_bindgen]
+pub fn mejorar_staff(state_json: &str, rol: &str) -> String {
+    let mut season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let nueva = crate::club::mejorar_staff(&mut season, rol);
+    serde_json::to_string(&nueva).expect("no se pudo serializar la temporada")
 }
 
 /// Paga la cláusula de rescisión de un jugador y lo ficha.

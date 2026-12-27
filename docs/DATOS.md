@@ -158,3 +158,14 @@ marcadas como **estimadas** o **ficticias**.
 | Ajuste táctico en directo (Ofensivo/Defensivo) | Estimado | Multiplicador de goles esperados del tramo restante: ataque y riesgo ×1,15 / ×0,85 |
 | Energía por jugador en el directo | Estimado | 100 − cansancio del jugador; la forma y las bajas salen de los datos del juego |
 | Repetición 2D (trayectoria, jugadores, marcador del momento) | Ficticio | Reconstrucción procedural determinista a partir de la narración del partido y de la semilla base; no es una traza física real |
+
+## Bloque C: club, lesiones y cuerpo técnico (datos del juego)
+
+No hay datos reales nuevos en este bloque: todo son reglas del juego
+marcadas como **estimadas** o **ficticias**.
+
+| Dato | Tipo | Origen |
+| --- | --- | --- |
+| Tipo de lesión (golpe, muscular, esguince, rotura fibrilar) | Ficticio | Determinista según la duración base de la lesión y la semilla del jugador (no es un diagnóstico médico real) |
+| Recaída | Ficticio | Regla del juego: nueva lesión del mismo jugador dentro de la ventana (4 jornadas − nivel del cuerpo médico, mínimo 1); conserva el tipo y suma 2 jornadas (1 con cuerpo médico nivel 2 o 3) |
+| Cuerpo médico (nivel 0-3, coste 2/4/7 M€) | Estimado | Acorta la baja un 10 % por nivel, 10 % de opciones de recuperación extra por jornada y ventana de recaída de 4 − nivel jornadas (mínimo 1) |

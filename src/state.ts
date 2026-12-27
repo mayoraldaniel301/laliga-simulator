@@ -80,6 +80,7 @@ export interface AccionesVista {
     entraId: string | null,
     ajuste: string,
   ) => void;
+  mejorarStaff: (rol: string) => void;
 }
 
 export function crearEstadoInicial(equipoId: string): AppState {
