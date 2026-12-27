@@ -60,6 +60,12 @@
   --sombra: 0 18px 40px rgba(0, 0, 0, 0.42);
   --sombra-suave: 0 6px 18px rgba(0, 0, 0, 0.22);
 
+  /* Bloque G P6: movimiento (curvas de emil-design-eng, sin atajos) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --dur-press: 120ms;
+  --dur-ui: 200ms;
+
   --espacio-xs: 8px;
   --espacio-s: 14px;
   --espacio-m: 20px;
@@ -111,4 +117,39 @@
 
   --sombra: 0 18px 38px rgba(13, 31, 23, 0.14);
   --sombra-suave: 0 4px 14px rgba(13, 31, 23, 0.08);
+}
+
+/* Bloque G P6: alto contraste (preferencia del usuario, ambos temas) */
+[data-contraste="alto"] {
+  --fondo: #000000;
+  --fondo-2: #000000;
+  --superficie: #000000;
+  --superficie-2: #0a0a0a;
+  --superficie-3: #141414;
+  --borde: #8a8a8a;
+  --borde-claro: #d9d9d9;
+  --texto: #ffffff;
+  --texto-suave: #ffffff;
+  --texto-tenue: #e8e8e8;
+  --lima: #ffff00;
+  --acento: #ffff00;
+  --velo: rgba(0, 0, 0, 0.94);
+}
+
+[data-tema="claro"][data-contraste="alto"] {
+  --fondo: #ffffff;
+  --fondo-2: #ffffff;
+  --superficie: #ffffff;
+  --superficie-2: #f4f4f4;
+  --superficie-3: #e8e8e8;
+  --borde: #595959;
+  --borde-claro: #262626;
+  --linea-fuerte: #000000;
+  --texto: #000000;
+  --texto-suave: #000000;
+  --texto-tenue: #262626;
+  --lima: #000000;
+  --acento: #000000;
+  --sobre-lima: #ffffff;
+  --velo: rgba(255, 255, 255, 0.96);
 }

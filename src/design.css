@@ -2472,6 +2472,19 @@ table {
 
 .comparador-tabla {
   margin-top: 6px;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.comparador-tabla table {
+  table-layout: fixed;
+  width: 100%;
+}
+
+.comparador-tabla th,
+.comparador-tabla td {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 table th,
@@ -2942,3 +2955,67 @@ button.pill {
 .notificacion-leida { opacity: .65; }
 .notificaciones-lista li { display: flex; align-items: center; justify-content: space-between; gap: var(--espacio-s); flex-wrap: wrap; min-height: 44px; }
 .ranking-lista li { min-height: 32px; }
+
+/* break-ui G6: los select no deben expandirse con la opción más larga */
+select.selector-idioma { max-width: 100%; min-width: 0; }
+.controles > select { flex: 1 1 10rem; min-width: 0; }
+
+/* Bloque G P6: foco visible, respuesta al pulsar, densidad y texto */
+:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+.boton-principal, .boton-secundario, .boton-lima, .nav-button, .manager-acceso {
+  transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-ui) var(--ease-out), border-color var(--dur-ui) var(--ease-out);
+}
+.boton-principal:active, .boton-secundario:active, .boton-lima:active, .nav-button:active, .manager-acceso:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .manager-acceso:hover, .equipo-row:hover { transform: translateY(-2px); box-shadow: var(--elevacion); }
+  .manager-acceso, .equipo-row { transition: transform var(--dur-ui) var(--ease-out), box-shadow var(--dur-ui) var(--ease-out); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .manager-accesos > *:nth-child(1) { animation: g-aparece .3s var(--ease-out) both; }
+  .manager-accesos > *:nth-child(2) { animation: g-aparece .3s var(--ease-out) 40ms both; }
+  .manager-accesos > *:nth-child(3) { animation: g-aparece .3s var(--ease-out) 80ms both; }
+  .manager-accesos > *:nth-child(4) { animation: g-aparece .3s var(--ease-out) 120ms both; }
+  .manager-accesos > *:nth-child(n+5) { animation: g-aparece .3s var(--ease-out) 160ms both; }
+}
+html[data-densidad="compacta"] .tarjeta { padding: var(--espacio-s); }
+html[data-densidad="compacta"] .wizard-paso { gap: 8px; padding: var(--espacio-s); }
+html[data-texto="grande"] { font-size: 112.5%; }
+html[data-texto="grande"] body { line-height: 1.55; }
+
+/* Bloque G P6: búsqueda global */
+.busqueda-global-wrap { position: relative; margin-left: auto; min-width: 0; }
+.busqueda-global-input { min-height: 44px; width: min(15rem, 45vw); border-radius: 999px; border: 1px solid var(--borde-claro); background: var(--superficie); color: var(--texto); padding: .45rem .9rem; font: inherit; }
+.busqueda-resultados { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; width: min(22rem, 85vw); max-height: 60vh; overflow: auto; background: var(--superficie-2); border: 1px solid var(--borde-claro); border-radius: var(--radio-m); box-shadow: var(--sombra-elevada); padding: 6px; display: grid; gap: 2px; }
+.busqueda-resultados[hidden] { display: none; }
+.busqueda-resultado { display: flex; align-items: center; gap: 8px; min-height: 44px; width: 100%; text-align: left; border: 0; border-radius: var(--radio-s); background: transparent; color: var(--texto); padding: .4rem .6rem; font: inherit; cursor: pointer; }
+.busqueda-resultado:hover, .busqueda-resultado:focus-visible { background: var(--acento-suave); }
+.busqueda-resultado small { color: var(--texto-tenue); margin-left: auto; flex: none; }
+
+/* Bloque G P6: cortinilla con el escudo entre pantallas */
+.cortinilla { position: fixed; inset: 0; z-index: 90; background: var(--velo); display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.cortinilla[hidden] { display: none; }
+.cortinilla-escudo { width: 96px; height: 110px; display: block; }
+.cortinilla-escudo .escudo { width: 100%; height: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .cortinilla.activa { animation: cortinilla-sale .45s var(--ease-out) both; }
+  .cortinilla.activa .cortinilla-escudo { animation: cortinilla-escudo .45s var(--ease-out) both; }
+}
+@keyframes cortinilla-sale { from { opacity: 0; } 25% { opacity: 1; } 75% { opacity: 1; } to { opacity: 0; } }
+@keyframes cortinilla-escudo { from { opacity: 0; transform: translateY(14px) scale(.96); } 30% { opacity: 1; transform: none; } 75% { opacity: 1; } to { opacity: 0; transform: translateY(-10px) scale(.98); } }
+
+/* Bloque G P6: modo retransmisión (TV) en el directo */
+.directo.modo-tv { border-color: var(--acento); box-shadow: var(--sombra-elevada); }
+.directo.modo-tv .directo-marcador { font-size: clamp(1.8rem, 7vw, 3.2rem); }
+.directo.modo-tv .directo-stats, .directo.modo-tv .controles-directo .boton-secundario:not(.boton-tv), .directo.modo-tv .controles-directo .chip { display: none; }
+.tv-gol-banner { font-family: var(--fuente-titulos); font-weight: 900; font-size: clamp(1.6rem, 6vw, 2.8rem); text-align: center; color: var(--acento); margin: .4rem 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .directo.modo-tv .tv-gol-banner { animation: g-aparece .3s var(--ease-out) both; }
+}
+.tv-ticker { overflow: hidden; white-space: nowrap; border-top: 1px solid var(--borde); padding: .3rem 0; font-size: .85rem; color: var(--texto-suave); }
+@media (prefers-reduced-motion: no-preference) {
+  .tv-ticker-contenido { display: inline-block; animation: tv-ticker 18s linear infinite; }
+}
+@keyframes tv-ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.ilustracion-vacia { width: 72px; height: 72px; color: var(--texto-tenue); display: block; margin: 0 auto .4rem; }

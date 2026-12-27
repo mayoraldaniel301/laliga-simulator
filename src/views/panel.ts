@@ -211,7 +211,7 @@ export function pintarPanel(
   ) {
     const tarjeta = document.createElement("section");
     tarjeta.className = "tarjeta presentacion-tarjeta";
-    const h = document.createElement("h3");
+    const h = document.createElement("h2");
     h.textContent = t("g.directivaTitulo");
     const p = document.createElement("p");
     p.textContent = t("g.directivaTxt").replace(
@@ -238,7 +238,7 @@ export function pintarPanel(
   if (season.modoJuego && season.modoJuego !== "clasica") {
     const tarjetaModo = document.createElement("section");
     tarjetaModo.className = "tarjeta modo-tarjeta";
-    const hModo = document.createElement("h3");
+    const hModo = document.createElement("h2");
     const nombreModo: Record<string, string> = {
       "reto-segunda": "g.modoSegunda",
       "salvar-equipo": "g.modoSalvar",

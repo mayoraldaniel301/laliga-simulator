@@ -300,6 +300,46 @@ test("G5b: simular hasta el próximo partido se queda en el panel y las tandas s
     .toBeTruthy();
 });
 
+test("G6: personalización, búsqueda global, atajos y modo TV", async ({ page }) => {
+  test.setTimeout(120_000);
+  await empezar(page);
+
+  // Personalización en Más: densidad, texto y contraste se aplican al html.
+  await page.locator('.nav-button[data-vista="mas"]').click();
+  await page.selectOption("#pref-densidad", "compacta");
+  await expect(page.locator("html")).toHaveAttribute("data-densidad", "compacta");
+  await page.selectOption("#pref-texto", "grande");
+  await expect(page.locator("html")).toHaveAttribute("data-texto", "grande");
+  await page.check("#pref-contraste");
+  await expect(page.locator("html")).toHaveAttribute("data-contraste", "alto");
+  await page.uncheck("#pref-contraste");
+
+  // Búsqueda global: encuentra un equipo y navega a la tabla.
+  await page.fill("#busqueda-global", "Betis");
+  await expect(page.locator(".busqueda-resultado").first()).toContainText("Real Betis");
+  await page.locator(".busqueda-resultado").first().click();
+  await expect(page.locator(".tabla-container")).toBeVisible();
+
+  // Atajo de teclado «3» = Mercado (con el foco fuera de campos).
+  await page.locator("h2").first().click();
+  await page.keyboard.press("3");
+  await expect(page.locator(".mercado-lista")).toBeVisible();
+
+  // Cortinilla presente en el DOM al cambiar de pantalla.
+  await expect(page.locator("#cortinilla")).toBeAttached();
+
+  // Modo TV en el directo.
+  await page.locator('.nav-button[data-vista="panel"]').click();
+  await page.locator("#simular-cabecera").click();
+  await page.waitForSelector(".directo");
+  await page.getByRole("button", { name: "Modo TV" }).click();
+  await expect(page.locator(".directo")).toHaveClass(/modo-tv/);
+  await expect(page.getByRole("button", { name: "Modo TV" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
+
 test("G2: escudos reales visibles con alt, lazy y tamaño fijo; si fallan vuelve el procedural", async ({
   page,
 }) => {

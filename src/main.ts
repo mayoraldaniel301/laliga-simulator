@@ -47,7 +47,11 @@ import {
   seedDelDia,
 } from "./views/mas";
 import { resultadoModo } from "./ui/modoResultado";
-import { aplicarEscudosPropios, cargarEscudosPropios } from "./ui/escudo";
+import {
+  aplicarEscudosPropios,
+  cargarEscudosPropios,
+  escudoEquipo,
+} from "./ui/escudo";
 import {
   cambiarIdioma,
   idiomaActual,
@@ -77,6 +81,15 @@ let equipos = loadTeams();
 const estado: AppState = crearEstadoInicial(equipos[0].id);
 
 function colorAcento(): string {
+  // Bloque G P6: acento personalizado si el usuario lo eligió en Ajustes.
+  try {
+    const personal = window.localStorage.getItem("laliga-sim-acento");
+    if (personal && personal !== "auto") {
+      return personal;
+    }
+  } catch {
+    // Sin almacenamiento manda el color del club.
+  }
   const equipo =
     estado.season?.equipos.find((e) => e.id === estado.equipoId) ??
     equipos.find((e) => e.id === estado.equipoId);
@@ -91,8 +104,32 @@ function colorAcento(): string {
   return color;
 }
 
+let vistaAnterior: Vista | null = null;
+
 function mostrarVista(): void {
   document.documentElement.style.setProperty("--acento", colorAcento());
+  // Bloque G P6: cortinilla breve con el escudo al cambiar de pantalla
+  // (decorativa, no bloquea: pointer-events none y respeta reduced-motion
+  // vía CSS, que solo la anima sin esa preferencia).
+  if (estado.season && vistaAnterior && estado.vista !== vistaAnterior) {
+    const cortinilla = document.getElementById("cortinilla");
+    const hueco = document.getElementById("cortinilla-escudo");
+    const equipoCortinilla =
+      estado.season.equipos.find((e) => e.id === estado.equipoId) ??
+      estado.season.equipos[0];
+    if (cortinilla && hueco && equipoCortinilla) {
+      hueco.replaceChildren(escudoEquipo(equipoCortinilla));
+      cortinilla.hidden = false;
+      cortinilla.classList.remove("activa");
+      void cortinilla.offsetWidth;
+      cortinilla.classList.add("activa");
+      window.setTimeout(() => {
+        cortinilla.hidden = true;
+        cortinilla.classList.remove("activa");
+      }, 460);
+    }
+  }
+  vistaAnterior = estado.vista;
   document.body.classList.toggle("ocupado", estado.ocupado);
 
   navegacion.hidden = estado.season === null;
@@ -1365,6 +1402,273 @@ try {
 void cargarEscudosPropios(import.meta.env.BASE_URL).then(() => {
   aplicarEscudosPropios(document.body);
 });
+
+// ===== Bloque G P6: preferencias, búsqueda, atajos, gestos y háptica =====
+
+function aplicarPreferenciasIniciales(): void {
+  try {
+    const densidad = window.localStorage.getItem("laliga-sim-densidad");
+    if (densidad === "compacta") {
+      document.documentElement.dataset.densidad = "compacta";
+    }
+    if (window.localStorage.getItem("laliga-sim-texto") === "grande") {
+      document.documentElement.dataset.texto = "grande";
+    }
+    if (window.localStorage.getItem("laliga-sim-contraste") === "1") {
+      document.documentElement.dataset.contraste = "alto";
+    }
+  } catch {
+    // Sin almacenamiento: valores por defecto.
+  }
+}
+aplicarPreferenciasIniciales();
+
+const VISTAS_ATAJO: Vista[] = [
+  "panel",
+  "plantilla",
+  "mercado",
+  "tabla",
+  "calendario",
+  "historial",
+  "mas",
+];
+const NOMBRES_VISTA: Record<Vista, string> = {
+  inicio: "Inicio",
+  panel: "Panel",
+  plantilla: "Plantilla",
+  mercado: "Mercado",
+  tabla: "Tabla",
+  calendario: "Calendario",
+  historial: "Historial",
+  "fin-temporada": "Fin de temporada",
+  partido: "Partido",
+  carrera: "Carrera",
+  mas: "Más",
+};
+
+function esEscribiendo(objetivo: EventTarget | null): boolean {
+  const el = objetivo as HTMLElement | null;
+  if (!el || typeof el.closest !== "function") {
+    return false;
+  }
+  return Boolean(
+    el.closest("input, select, textarea, [contenteditable='true']"),
+  );
+}
+
+const entradaBusqueda = document.getElementById(
+  "busqueda-global",
+) as HTMLInputElement | null;
+const cajaResultados = document.getElementById("busqueda-resultados");
+
+function cerrarBusqueda(): void {
+  if (cajaResultados) {
+    cajaResultados.hidden = true;
+    cajaResultados.replaceChildren();
+  }
+}
+
+function hacerBusqueda(texto: string): void {
+  if (!entradaBusqueda || !cajaResultados) {
+    return;
+  }
+  const consulta = texto.trim().toLowerCase();
+  cajaResultados.replaceChildren();
+  if (consulta.length < 2) {
+    cajaResultados.hidden = true;
+    return;
+  }
+  const botones: HTMLButtonElement[] = [];
+  const anadir = (etiqueta: string, detalle: string, alPulsar: () => void) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "busqueda-resultado";
+    const s = document.createElement("span");
+    s.textContent = etiqueta;
+    const small = document.createElement("small");
+    small.textContent = detalle;
+    b.append(s, small);
+    b.addEventListener("click", () => {
+      cerrarBusqueda();
+      entradaBusqueda.value = "";
+      alPulsar();
+    });
+    botones.push(b);
+  };
+
+  for (const vista of VISTAS_ATAJO) {
+    const nombre = NOMBRES_VISTA[vista];
+    if (nombre.toLowerCase().includes(consulta) && estado.season) {
+      anadir(nombre, "Pantalla", () => acciones.navegar(vista));
+    }
+  }
+  const equiposBuscables = estado.season?.equipos ?? equipos;
+  for (const equipo of equiposBuscables) {
+    if (equipo.nombre.toLowerCase().includes(consulta)) {
+      anadir(equipo.nombre, "Equipo", () => {
+        if (estado.season) {
+          acciones.navegar("tabla");
+        } else {
+          estado.equipoId = equipo.id;
+          mostrarVista();
+        }
+      });
+    }
+  }
+  if (estado.season) {
+    let encontrados = 0;
+    for (const equipo of estado.season.equipos) {
+      for (const jugador of equipo.jugadores) {
+        if (
+          encontrados >= 8 ||
+          !jugador.nombre.toLowerCase().includes(consulta)
+        ) {
+          continue;
+        }
+        encontrados += 1;
+        const esMio = equipo.id === estado.equipoId;
+        const jugadorId = jugador.id;
+        anadir(jugador.nombre, equipo.nombreCorto, () => {
+          if (esMio) {
+            estado.vista = "plantilla";
+            estado.jugadorId = jugadorId;
+            mostrarVista();
+          } else {
+            estado.vista = "mercado";
+            estado.jugadorMercadoId = jugadorId;
+            mostrarVista();
+          }
+        });
+      }
+    }
+  }
+
+  if (botones.length === 0) {
+    const p = document.createElement("p");
+    p.className = "estado-vacio";
+    p.textContent = "Sin resultados.";
+    cajaResultados.append(p);
+  } else {
+    for (const b of botones.slice(0, 10)) {
+      cajaResultados.append(b);
+    }
+  }
+  cajaResultados.hidden = false;
+  aplicarEscudosPropios(cajaResultados);
+}
+
+entradaBusqueda?.addEventListener("input", () =>
+  hacerBusqueda(entradaBusqueda.value),
+);
+entradaBusqueda?.addEventListener("focus", () =>
+  hacerBusqueda(entradaBusqueda.value),
+);
+document.addEventListener("click", (evento) => {
+  if (
+    cajaResultados &&
+    !cajaResultados.hidden &&
+    !(evento.target as HTMLElement).closest(".busqueda-global-wrap")
+  ) {
+    cerrarBusqueda();
+  }
+  // Háptica opcional solo en acciones principales (no en navegación).
+  try {
+    if (
+      window.localStorage.getItem("laliga-sim-haptica") === "1" &&
+      (evento.target as HTMLElement).closest(
+        ".boton-principal, .boton-lima, #simular-cabecera",
+      )
+    ) {
+      navigator.vibrate?.(12);
+    }
+  } catch {
+    // Sin vibración disponible no pasa nada.
+  }
+});
+
+document.addEventListener("keydown", (evento) => {
+  const tecla = evento.key;
+  if (
+    (evento.ctrlKey || evento.metaKey) &&
+    tecla.toLowerCase() === "k"
+  ) {
+    evento.preventDefault();
+    entradaBusqueda?.focus();
+    entradaBusqueda?.select();
+    return;
+  }
+  if (esEscribiendo(evento.target)) {
+    return;
+  }
+  if (tecla === "/" && entradaBusqueda) {
+    evento.preventDefault();
+    entradaBusqueda.focus();
+    return;
+  }
+  if (tecla === "Escape") {
+    cerrarBusqueda();
+    return;
+  }
+  if (!estado.season) {
+    return;
+  }
+  const indice = Number(tecla) - 1;
+  if (indice >= 0 && indice < VISTAS_ATAJO.length) {
+    acciones.navegar(VISTAS_ATAJO[indice]);
+  } else if (tecla.toLowerCase() === "s") {
+    acciones.simularJornada();
+  }
+});
+
+// Gesto táctil: deslizar de lado a lado cambia de pantalla en móvil.
+// No roba los scrolls horizontales deliberados (tablas) ni los campos.
+{
+  let inicioX = 0;
+  let inicioY = 0;
+  contenedorVista.addEventListener(
+    "touchstart",
+    (evento) => {
+      const toque = evento.changedTouches[0];
+      inicioX = toque.clientX;
+      inicioY = toque.clientY;
+    },
+    { passive: true },
+  );
+  contenedorVista.addEventListener(
+    "touchend",
+    (evento) => {
+      if (!estado.season || esEscribiendo(evento.target)) {
+        return;
+      }
+      if (
+        (evento.target as HTMLElement).closest(
+          ".tabla-container, .comparador-tabla, input, select, textarea",
+        )
+      ) {
+        return;
+      }
+      const toque = evento.changedTouches[0];
+      const dx = toque.clientX - inicioX;
+      const dy = toque.clientY - inicioY;
+      if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6) {
+        return;
+      }
+      const actual = VISTAS_ATAJO.indexOf(
+        estado.vista === "partido" || estado.vista === "fin-temporada"
+          ? "panel"
+          : estado.vista,
+      );
+      if (actual < 0) {
+        return;
+      }
+      const siguiente = actual + (dx < 0 ? 1 : -1);
+      if (siguiente >= 0 && siguiente < VISTAS_ATAJO.length) {
+        acciones.navegar(VISTAS_ATAJO[siguiente]);
+      }
+    },
+    { passive: true },
+  );
+}
 
 // Datos externos actualizables: public/data/teams.json (si existe y es válido).
 void cargarEquiposExternos(import.meta.env.BASE_URL).then((cargado) => {

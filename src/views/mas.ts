@@ -2,6 +2,7 @@ import { loadTeams } from "../data";
 import type { AccionesVista, AppState } from "../state";
 import type { Player } from "../types";
 import { escudoEquipo } from "../ui/escudo";
+import { crearIlustracion } from "../ui/ilustraciones";
 import { indicacionScroll } from "../ui/filaTabla";
 import { crearTarjeta } from "../ui/tarjeta";
 import { icono, iconoSvg } from "../ui/iconos";
@@ -403,6 +404,7 @@ function pintarReto(contenedor: HTMLElement, estado: AppState, acciones: Accione
     const vacio = document.createElement("p");
     vacio.className = "estado-vacio";
     vacio.textContent = t("g.sinRecords");
+    vacio.insertBefore(crearIlustracion("vacia"), vacio.firstChild);
     tarjeta.cuerpo.append(vacio);
   } else {
     const listaRecords = document.createElement("ul");
@@ -489,6 +491,128 @@ function pintarAjustes(
     difLabel.append(selectDificultad);
     tarjeta.cuerpo.append(difLabel);
   }
+
+  // Bloque G P6: personalización guardada en este navegador.
+  const guardarPref = (clave: string, valor: string) => {
+    try {
+      window.localStorage.setItem(clave, valor);
+    } catch {
+      // Sin almacenamiento: la preferencia dura solo la visita.
+    }
+  };
+  const leerPref = (clave: string, defecto: string): string => {
+    try {
+      return window.localStorage.getItem(clave) ?? defecto;
+    } catch {
+      return defecto;
+    }
+  };
+
+  const tituloPersonal = document.createElement("h3");
+  tituloPersonal.textContent = "Personalización";
+  tarjeta.cuerpo.append(tituloPersonal);
+
+  const crearSelectPref = (
+    etiqueta: string,
+    id: string,
+    opciones: Array<[string, string]>,
+    actual: string,
+    aplicar: (valor: string) => void,
+  ) => {
+    const label = document.createElement("label");
+    label.textContent = `${etiqueta} `;
+    const select = document.createElement("select");
+    select.id = id;
+    select.className = "selector-idioma";
+    for (const [valor, texto] of opciones) {
+      const op = document.createElement("option");
+      op.value = valor;
+      op.textContent = texto;
+      op.selected = valor === actual;
+      select.append(op);
+    }
+    select.addEventListener("change", () => aplicar(select.value));
+    label.append(select);
+    tarjeta.cuerpo.append(label);
+  };
+
+  crearSelectPref(
+    "Color de acento",
+    "pref-acento",
+    [
+      ["auto", "Automático (del club)"],
+      ["#1b7a4b", "Verde"],
+      ["#2563eb", "Azul"],
+      ["#b45309", "Ámbar"],
+      ["#b91c1c", "Rojo"],
+    ],
+    leerPref("laliga-sim-acento", "auto"),
+    (valor) => {
+      guardarPref("laliga-sim-acento", valor);
+      acciones.navegar(estado.vista);
+    },
+  );
+  crearSelectPref(
+    "Densidad",
+    "pref-densidad",
+    [
+      ["comoda", "Cómoda"],
+      ["compacta", "Compacta"],
+    ],
+    leerPref("laliga-sim-densidad", "comoda"),
+    (valor) => {
+      guardarPref("laliga-sim-densidad", valor);
+      document.documentElement.dataset.densidad =
+        valor === "compacta" ? "compacta" : "";
+    },
+  );
+  crearSelectPref(
+    "Tamaño del texto",
+    "pref-texto",
+    [
+      ["normal", "Normal"],
+      ["grande", "Grande"],
+    ],
+    leerPref("laliga-sim-texto", "normal"),
+    (valor) => {
+      guardarPref("laliga-sim-texto", valor);
+      document.documentElement.dataset.texto = valor === "grande" ? "grande" : "";
+    },
+  );
+
+  const crearCheckPref = (
+    etiqueta: string,
+    id: string,
+    clave: string,
+    aplicar: (activo: boolean) => void,
+  ) => {
+    const label = document.createElement("label");
+    label.className = "pref-check";
+    const check = document.createElement("input");
+    check.type = "checkbox";
+    check.id = id;
+    check.checked = leerPref(clave, "0") === "1";
+    check.addEventListener("change", () => {
+      guardarPref(clave, check.checked ? "1" : "0");
+      aplicar(check.checked);
+    });
+    label.append(check, document.createTextNode(` ${etiqueta}`));
+    tarjeta.cuerpo.append(label);
+  };
+  crearCheckPref("Alto contraste", "pref-contraste", "laliga-sim-contraste", (activo) => {
+    document.documentElement.dataset.contraste = activo ? "alto" : "";
+  });
+  crearCheckPref("Responder con vibración en los botones principales", "pref-haptica", "laliga-sim-haptica", () => {
+    // Se lee en cada pulsación desde main.ts.
+  });
+
+  const tituloAtajos = document.createElement("h3");
+  tituloAtajos.textContent = "Atajos de teclado";
+  const textoAtajos = document.createElement("p");
+  textoAtajos.className = "jugador-extra";
+  textoAtajos.textContent =
+    "Ctrl+K o /: buscar. 1-7: cambiar de pantalla. S: simular jornada. En el móvil, desliza de lado a lado sobre el contenido para cambiar de pantalla.";
+  tarjeta.cuerpo.append(tituloAtajos, textoAtajos);
 
   const tituloIA = document.createElement("h3");
   tituloIA.textContent = "Asistente IA (opcional)";
@@ -644,6 +768,10 @@ function pintarComparadorEquipos(
     const select = document.createElement("select");
     select.id = id;
     select.className = "selector-idioma";
+    select.setAttribute(
+      "aria-label",
+      id.includes("-a") ? "Primer equipo" : "Segundo equipo",
+    );
     for (const equipo of season.equipos) {
       const op = document.createElement("option");
       op.value = equipo.id;
@@ -694,7 +822,7 @@ function pintarComparadorEquipos(
     const datosA = datosDe(selectA.value);
     const datosB = datosDe(selectB.value);
     const tablaEl = document.createElement("table");
-    tablaEl.innerHTML = `<thead><tr><th></th><th>${a?.nombreCorto ?? ""}</th><th>${b?.nombreCorto ?? ""}</th></tr></thead>`;
+    tablaEl.innerHTML = `<thead><tr><th>Atributo</th><th>${a?.nombreCorto ?? ""}</th><th>${b?.nombreCorto ?? ""}</th></tr></thead>`;
     const tbody = document.createElement("tbody");
     datosA.forEach(([etiqueta], i) => {
       const tr = document.createElement("tr");
@@ -802,6 +930,7 @@ function pintarNotificaciones(
       const li = document.createElement("li");
       li.className = "estado-vacio";
       li.textContent = t("g.sinNotificaciones");
+      li.insertBefore(crearIlustracion("vacia"), li.firstChild);
       lista.append(li);
       return;
     }

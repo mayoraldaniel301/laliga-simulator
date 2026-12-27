@@ -257,6 +257,63 @@ export function crearDirecto(
   });
   controles.append(botonSaltar);
 
+  // Bloque G P6: modo retransmisión tipo TV (marcador grande, rótulo de gol
+  // y ticker con el resto de resultados de la jornada).
+  const botonTv = document.createElement("button");
+  botonTv.type = "button";
+  botonTv.className = "boton-secundario boton-tv";
+  botonTv.textContent = "Modo TV";
+  botonTv.setAttribute("aria-pressed", "false");
+  botonTv.addEventListener("click", () => {
+    const activo = bloque.classList.toggle("modo-tv");
+    botonTv.setAttribute("aria-pressed", String(activo));
+    bloque.querySelector(".tv-gol-banner")?.remove();
+    bloque.querySelector(".tv-ticker")?.remove();
+    if (!activo) {
+      return;
+    }
+    const ultimoGol = [...resultado.eventos].reverse()[0];
+    if (ultimoGol) {
+      const banner = document.createElement("p");
+      banner.className = "tv-gol-banner";
+      banner.textContent = `¡Gol de ${ultimoGol.jugador}! (${ultimoGol.minuto}')`;
+      bloque.append(banner);
+    }
+    const seasonTv = estado.season;
+    const jornadaTv = seasonTv
+      ? [...seasonTv.resultados]
+          .reverse()
+          .find(
+            (r) =>
+              r.localId === estado.equipoId || r.visitanteId === estado.equipoId,
+          )?.jornada
+      : undefined;
+    const otros = (seasonTv?.resultados ?? []).filter(
+      (r) =>
+        r.jornada === jornadaTv &&
+        r.localId !== local?.id &&
+        r.visitanteId !== visitante?.id,
+    );
+    if (otros.length > 0) {
+      const ticker = document.createElement("div");
+      ticker.className = "tv-ticker";
+      ticker.setAttribute("aria-hidden", "true");
+      const contenido = document.createElement("span");
+      contenido.className = "tv-ticker-contenido";
+      const textoTicker = otros
+        .map((r) => {
+          const loc = seasonTv?.equipos.find((e) => e.id === r.localId);
+          const vis = seasonTv?.equipos.find((e) => e.id === r.visitanteId);
+          return `${loc?.nombreCorto ?? r.localId} ${r.resultado.golesLocal}-${r.resultado.golesVisitante} ${vis?.nombreCorto ?? r.visitanteId}`;
+        })
+        .join("  ·  ");
+      contenido.textContent = `${textoTicker}  ·  ${textoTicker}`;
+      ticker.append(contenido);
+      bloque.append(ticker);
+    }
+  });
+  controles.append(botonTv);
+
   // Re-sincroniza la narración tras un ajuste en directo.
   const sincronizar = (minuto: number) => {
     cancelarDirecto();

@@ -4,6 +4,7 @@ import type { AccionesVista, AppState } from "../state";
 import { hayPartidaGuardada, listarPartidasGuardadas } from "../storage";
 import type { Team } from "../types";
 import { escudoEquipo } from "../ui/escudo";
+import { crearIlustracion } from "../ui/ilustraciones";
 import { actualizarCabecera } from "./helpers";
 import { IDIOMAS, idiomaActual, t } from "../i18n";
 import { seedDelDia } from "./mas";
@@ -217,6 +218,7 @@ export function pintarInicio(
     const p = document.createElement("p");
     p.className = "estado-vacio";
     p.textContent = t("g.sinPartidas");
+    p.insertBefore(crearIlustracion("vacia"), p.firstChild);
     seccionPartidas.append(p);
   } else {
     const listaSlots = document.createElement("ul");
@@ -376,8 +378,9 @@ export function pintarInicio(
     estrellas.className = "estrellas";
     estrellas.textContent = estrellasDe(equipo.nivelGeneral);
     estrellas.setAttribute("aria-label", `${equipo.nivelGeneral}/100`);
-    datos.append(estrellas);
-    ficha.append(datos);
+    const envoltorioEstrellas = document.createElement("div");
+    envoltorioEstrellas.append(estrellas);
+    ficha.append(datos, envoltorioEstrellas);
   };
 
   const pintarRejilla = () => {
