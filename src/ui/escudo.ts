@@ -282,6 +282,11 @@ export async function cargarEscudosPropios(base: string = "/"): Promise<void> {
 /** Sustituye los escudos de los equipos que tengan archivo propio. */
 export function aplicarEscudosPropios(raiz: ParentNode = document): void {
   raiz.querySelectorAll<HTMLElement>(".escudo[data-escudo-equipo]").forEach((elemento) => {
+    // La cortinilla de transición se queda con el procedural: aparece al
+    // instante y no debe esperar a cargar el archivo real.
+    if (elemento.closest(".cortinilla")) {
+      return;
+    }
     const id = elemento.dataset.escudoEquipo;
     // Primero el manifiesto; si no está, el archivo indicado en teams.json
     // (campo escudoArchivo guardado en el dataset al crear el escudo).

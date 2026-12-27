@@ -346,7 +346,7 @@ test("G2: escudos reales visibles con alt, lazy y tamaño fijo; si fallan vuelve
   test.setTimeout(90_000);
   await empezar(page);
   await expect(page.locator("img.escudo-propio-img").first()).toBeVisible();
-  const imagenes = page.locator("img.escudo-propio-img");
+  const imagenes = page.locator("img.escudo-propio-img:visible");
   const total = await imagenes.count();
   expect(total).toBeGreaterThan(0);
   for (let i = 0; i < Math.min(total, 5); i++) {
