@@ -12,7 +12,12 @@ import {
   guardarModeloIA,
   modeloIA,
 } from "../ai";
-import { actualizarCabecera, millones, obtenerResumen } from "./helpers";
+import {
+  actualizarCabecera,
+  millones,
+  obtenerLigas,
+  obtenerResumen,
+} from "./helpers";
 
 const CLAVE_RANKING = "laliga-simulator-reto-ranking";
 
@@ -60,6 +65,7 @@ export function seedDelDia(): number {
 
 function pintarCompeticiones(contenedor: HTMLElement, estado: AppState): void {
   const tarjeta = crearTarjeta(t("mas.competiciones"));
+  tarjeta.tarjeta.classList.add("competiciones");
   const season = estado.season;
   if (!season) {
     contenedor.append(tarjeta.tarjeta);
@@ -108,6 +114,22 @@ function pintarCompeticiones(contenedor: HTMLElement, estado: AppState): void {
       lista.append(item);
     }
     tarjeta.cuerpo.append(lista);
+    const rivales = season.continental.rivales ?? [];
+    if (rivales.length > 0) {
+      const subtitulo = document.createElement("h4");
+      subtitulo.textContent = "Rivales de otras ligas (datos estimados)";
+      const listaRivales = document.createElement("ul");
+      listaRivales.className = "continental-rivales";
+      for (const rival of rivales) {
+        const item = document.createElement("li");
+        item.className = "continental-rival";
+        item.dataset.liga = rival.liga;
+        item.textContent =
+          `${rival.ronda}: ${rival.nombre} (${rival.liga} · nivel ${rival.nivel}${rival.estimado ? " · estimado" : ""})`;
+        listaRivales.append(item);
+      }
+      tarjeta.cuerpo.append(subtitulo, listaRivales);
+    }
     const premio = document.createElement("p");
     premio.textContent = `Premio europeo: ${millones(season.continental.premio)}.`;
     tarjeta.cuerpo.append(premio);
@@ -420,6 +442,48 @@ export function pintarMas(
     }
   }
 
+  function pintarOtrasLigas(): void {
+    if (!estado.season) {
+      return;
+    }
+    const vista = obtenerLigas(estado);
+    if (!vista) {
+      return;
+    }
+    const tarjeta = crearTarjeta("Otras ligas (datos estimados)");
+    tarjeta.tarjeta.classList.add("otras-ligas");
+    const intro = document.createElement("p");
+    intro.className = "jugador-extra";
+    intro.textContent =
+      "Rivales de las competiciones europeas: Premier League, Serie A, Bundesliga y Ligue 1. Los clubes y sus niveles son estimados, sin fuente verificada.";
+    tarjeta.cuerpo.append(intro);
+    const nota = document.createElement("p");
+    nota.className = "nota-estimado";
+    nota.textContent = vista.nota;
+    tarjeta.cuerpo.append(nota);
+    const contenedorLigas = document.createElement("div");
+    contenedorLigas.className = "ligas-lista";
+    for (const liga of vista.ligas) {
+      const fila = document.createElement("div");
+      fila.className = "liga-row";
+      fila.dataset.ligaId = liga.id;
+      const titulo = document.createElement("h4");
+      titulo.textContent = `${liga.nombre} (${liga.pais})`;
+      const equipos = document.createElement("p");
+      equipos.className = "liga-equipos";
+      equipos.textContent = liga.equipos
+        .map((e) => `${e.nombre} ${e.nivel}`)
+        .join(" · ");
+      const sello = document.createElement("span");
+      sello.className = "liga-estimado";
+      sello.textContent = liga.estimado ? "Estimado · 8 clubes" : "";
+      fila.append(titulo, equipos, sello);
+      contenedorLigas.append(fila);
+    }
+    tarjeta.cuerpo.append(contenedorLigas);
+    contenedor.append(tarjeta.tarjeta);
+  }
+
   if (estado.season) {
     const tarjetaCarrera = crearTarjeta("Carrera y directiva");
     const textoCarrera = document.createElement("p");
@@ -433,6 +497,7 @@ export function pintarMas(
     tarjetaCarrera.cuerpo.append(textoCarrera, botonCarrera);
     contenedor.append(tarjetaCarrera.tarjeta);
     pintarCompeticiones(contenedor, estado);
+    pintarOtrasLigas();
     pintarPalmares(contenedor, estado);
     pintarComparador(contenedor, estado);
   }

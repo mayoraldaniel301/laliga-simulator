@@ -256,6 +256,65 @@ test("D3: selección nacional con convocatoria, riesgo de lesión e historial", 
   expect(errores).toEqual([]);
 });
 
+test("D4: otras ligas estimadas para Europa y rivales con liga marcada", async ({ page }) => {
+  const errores: string[] = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errores.push(m.text());
+  });
+  await empezar(page);
+  await page.locator('.nav-button[data-vista="mas"]').click();
+  const otras = page.locator(".otras-ligas");
+  await expect(otras).toBeVisible();
+  await expect(otras).toContainText("Otras ligas (datos estimados)");
+  await expect(otras.locator(".nota-estimado")).toContainText("Datos estimados");
+  await expect(otras.locator(".liga-row")).toHaveCount(4);
+  for (const liga of ["premier", "seriea", "bundesliga", "ligue1"]) {
+    await expect(otras.locator(`.liga-row[data-liga-id="${liga}"]`)).toContainText("Estimado");
+  }
+  await expect(otras.locator('.liga-row[data-liga-id="premier"]')).toContainText("Arsenal");
+
+  // Inyecta una competición europea con un rival de otra liga y comprueba la lista.
+  await page.evaluate((clave) => {
+    const datos = JSON.parse(localStorage.getItem(clave) ?? "{}");
+    datos.season.continental = {
+      competicion: "Champions League",
+      rondas: ["Fase de liga (6 partidos): 4V 1E 1D · 13 puntos"],
+      campeon: false,
+      premio: 12.5,
+      eliminadoEn: "Octavos",
+      estimado: true,
+      rivales: [
+        {
+          liga: "Premier League",
+          pais: "ENG",
+          nombre: "Arsenal",
+          nivel: 86,
+          ronda: "Octavos",
+          estimado: true,
+        },
+        {
+          liga: "Serie A",
+          pais: "ITA",
+          nombre: "Inter de Milán",
+          nivel: 85,
+          ronda: "Fase de liga",
+          estimado: true,
+        },
+      ],
+    };
+    localStorage.setItem(clave, JSON.stringify(datos));
+  }, CLAVE);
+  await recargarYContinuar(page);
+  await page.locator('.nav-button[data-vista="mas"]').click();
+  const rivales = page.locator(".continental-rivales .continental-rival");
+  await expect(rivales).toHaveCount(2);
+  await expect(rivales.first()).toContainText("Arsenal");
+  await expect(rivales.first()).toContainText("Premier League");
+  await expect(rivales.first()).toContainText("estimado");
+  expect(errores).toEqual([]);
+});
+
 test("D1: guardado v7 se migra a v8 con las secciones nuevas vacías", async ({ page }) => {
   await empezar(page);
   await page.evaluate((clave) => {

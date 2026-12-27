@@ -521,6 +521,14 @@ const ES_EN: Record<string, string> = {
   "Última convocatoria": "Latest call-ups",
   "Sin convocados todavía.": "No players called up yet.",
   "Historial de convocatorias": "Call-up history",
+  // Bloque D · D4: otras ligas europeas (estimadas)
+  "Otras ligas (datos estimados)": "Other leagues (estimated data)",
+  "Rivales de las otras ligas europeas": "Rivals from the other European leagues",
+  "Rivales de otras ligas (datos estimados)": "Rivals from other leagues (estimated data)",
+  "Rivales de las competiciones europeas: Premier League, Serie A, Bundesliga y Ligue 1. Los clubes y sus niveles son estimados, sin fuente verificada.":
+    "Rivals in European competitions: Premier League, Serie A, Bundesliga and Ligue 1. Clubs and levels are estimated, with no verified source.",
+  "Datos estimados: las listas de clubes y sus niveles no tienen una fuente verificada.":
+    "Estimated data: club lists and levels have no verified source.",
 };
 
 /** Reglas para textos con números o nombres insertados. */

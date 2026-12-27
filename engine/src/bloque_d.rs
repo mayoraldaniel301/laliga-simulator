@@ -438,6 +438,135 @@ pub fn ejecutar_trueque(
     ok(season, Some(dinero))
 }
 
+// ===== D4 · Otras ligas europeas para competiciones europeas =====
+// Todos los clubes y niveles son estimados: no hay fuente verificada.
+
+pub const ESTIMADO: bool = true;
+
+/// (liga_id, liga_nombre, pais, club, nivel_estimado)
+pub const EQUIPOS_LIGAS: [(&str, &str, &str, &str, u32); 32] = [
+    ("premier", "Premier League", "ENG", "Arsenal", 87),
+    ("premier", "Premier League", "ENG", "Liverpool", 88),
+    ("premier", "Premier League", "ENG", "Manchester City", 89),
+    ("premier", "Premier League", "ENG", "Chelsea", 84),
+    ("premier", "Premier League", "ENG", "Manchester United", 83),
+    ("premier", "Premier League", "ENG", "Tottenham", 82),
+    ("premier", "Premier League", "ENG", "Newcastle", 81),
+    ("premier", "Premier League", "ENG", "Aston Villa", 80),
+    ("seriea", "Serie A", "ITA", "Inter de Milán", 86),
+    ("seriea", "Serie A", "ITA", "AC Milan", 84),
+    ("seriea", "Serie A", "ITA", "Juventus", 85),
+    ("seriea", "Serie A", "ITA", "Napoli", 84),
+    ("seriea", "Serie A", "ITA", "Roma", 81),
+    ("seriea", "Serie A", "ITA", "Lazio", 80),
+    ("seriea", "Serie A", "ITA", "Atalanta", 82),
+    ("seriea", "Serie A", "ITA", "Fiorentina", 78),
+    ("bundesliga", "Bundesliga", "GER", "Bayern de Múnich", 89),
+    ("bundesliga", "Bundesliga", "GER", "Borussia Dortmund", 84),
+    ("bundesliga", "Bundesliga", "GER", "Bayer Leverkusen", 86),
+    ("bundesliga", "Bundesliga", "GER", "RB Leipzig", 83),
+    ("bundesliga", "Bundesliga", "GER", "Eintracht Fráncfort", 79),
+    ("bundesliga", "Bundesliga", "GER", "Stuttgart", 78),
+    ("bundesliga", "Bundesliga", "GER", "Wolfsburgo", 76),
+    ("bundesliga", "Bundesliga", "GER", "Friburgo", 77),
+    ("ligue1", "Ligue 1", "FRA", "Paris Saint-Germain", 88),
+    ("ligue1", "Ligue 1", "FRA", "Mónaco", 82),
+    ("ligue1", "Ligue 1", "FRA", "Marsella", 81),
+    ("ligue1", "Ligue 1", "FRA", "Lyon", 79),
+    ("ligue1", "Ligue 1", "FRA", "Lille", 80),
+    ("ligue1", "Ligue 1", "FRA", "Niza", 77),
+    ("ligue1", "Ligue 1", "FRA", "Lens", 76),
+    ("ligue1", "Ligue 1", "FRA", "Rennes", 75),
+];
+
+pub const LIGAS_EXTRANJERAS: [(&str, &str, &str); 4] = [
+    ("premier", "Premier League", "ENG"),
+    ("seriea", "Serie A", "ITA"),
+    ("bundesliga", "Bundesliga", "GER"),
+    ("ligue1", "Ligue 1", "FRA"),
+];
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EquipoLigaVista {
+    pub nombre: String,
+    pub nivel: u32,
+    pub estimado: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LigaVista {
+    pub id: String,
+    pub nombre: String,
+    pub pais: String,
+    pub estimado: bool,
+    pub equipos: Vec<EquipoLigaVista>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LigasVista {
+    pub ligas: Vec<LigaVista>,
+    pub nota: String,
+    pub estimado: bool,
+}
+
+/// Lista las cuatro ligas con sus clubes y niveles estimados.
+pub fn ligas_vista(idioma: &str) -> LigasVista {
+    let en = idioma == "en";
+    let ligas = LIGAS_EXTRANJERAS
+        .iter()
+        .map(|(id, nombre, pais)| LigaVista {
+            id: id.to_string(),
+            nombre: nombre.to_string(),
+            pais: pais.to_string(),
+            estimado: ESTIMADO,
+            equipos: EQUIPOS_LIGAS
+                .iter()
+                .filter(|(lid, _, _, _, _)| lid == id)
+                .map(|(_, _, _, club, nivel)| EquipoLigaVista {
+                    nombre: club.to_string(),
+                    nivel: *nivel,
+                    estimado: ESTIMADO,
+                })
+                .collect(),
+        })
+        .collect();
+    LigasVista {
+        ligas,
+        nota: if en {
+            "Estimated data: club lists and levels have no verified source.".to_string()
+        } else {
+            "Datos estimados: las listas de clubes y sus niveles no tienen una fuente verificada."
+                .to_string()
+        },
+        estimado: ESTIMADO,
+    }
+}
+
+/// Elige un rival europeo de otra liga (Premier, Serie A, Bundesliga o
+/// Ligue 1) de forma determinista. El nivel se ajusta al objetivo de la
+/// ronda alrededor del nivel estimado del club.
+pub fn elegir_rival_europeo(
+    semilla: u32,
+    clave: &str,
+    nivel_objetivo: i32,
+) -> (String, u32, String, String, bool) {
+    let indice = (crate::game::hash_u64(semilla, clave) as usize) % EQUIPOS_LIGAS.len();
+    let (_, liga, pais, club, nivel_base) = EQUIPOS_LIGAS[indice];
+    let ajuste = (crate::game::hash_u64(semilla, &format!("nivel:{clave}")) % 5) as i32 - 2;
+    let nivel = (nivel_objetivo + ajuste)
+        .clamp((nivel_base as i32 - 4).max(62), 95) as u32;
+    (
+        club.to_string(),
+        nivel,
+        liga.to_string(),
+        pais.to_string(),
+        ESTIMADO,
+    )
+}
+
 // ===== D3 · Selección nacional: convocatorias y riesgo de lesión =====
 
 /// Jornadas de la temporada con ventana de selección.
@@ -1209,6 +1338,132 @@ mod tests {
             con_lesion < total_convocados,
             "no todos los convocados se lesionan"
         );
+    }
+
+    #[test]
+    fn d4_otras_ligas_estimadas_y_rivales_europeos() {
+        let vista = ligas_vista("es");
+        assert_eq!(vista.ligas.len(), 4);
+        assert!(vista.estimado);
+        assert!(vista.nota.contains("estimad"));
+        let ids: Vec<&str> = vista.ligas.iter().map(|l| l.id.as_str()).collect();
+        let nombres: Vec<&str> = vista.ligas.iter().map(|l| l.nombre.as_str()).collect();
+        for id in ["premier", "seriea", "bundesliga", "ligue1"] {
+            assert!(ids.contains(&id), "falta la liga {id}");
+        }
+        for liga in &vista.ligas {
+            assert_eq!(liga.equipos.len(), 8, "{}", liga.id);
+            assert!(liga.estimado);
+            assert!(liga.equipos.iter().all(|e| e.estimado));
+            assert!(liga.equipos.iter().all(|e| (70..=92).contains(&e.nivel)));
+        }
+        // Determinista y dentro de las cuatro ligas.
+        let a = elegir_rival_europeo(123, "rival", 82);
+        let b = elegir_rival_europeo(123, "rival", 82);
+        assert_eq!(a, b);
+        assert!(a.4, "marcado como estimado");
+        assert!(nombres.contains(&a.2.as_str()));
+        assert!((62..=95).contains(&a.1));
+
+        // Competición europea: los rivales salen de las otras ligas y se marcan estimados.
+        let mut season = temporada(3, "rma");
+        crate::season::play_to_end(&mut season);
+        let c = season
+            .continental
+            .clone()
+            .expect("el usuario juega competición europea");
+        assert!(!c.rivales.is_empty());
+        assert!(c.estimado);
+        for rival in &c.rivales {
+            assert!(rival.estimado);
+            assert!(nombres.contains(&rival.liga.as_str()), "liga: {}", rival.liga);
+            assert!(!rival.nombre.is_empty());
+        }
+        // La vista en inglés traduce la nota.
+        assert!(ligas_vista("en").nota.contains("Estimated"));
+    }
+
+    #[test]
+    fn diez_temporadas_economia_no_se_rompe() {
+        let seeds = [7u32, 2026, 99];
+        let usuarios = ["rma", "bet", "bar"];
+        for (i, seed) in seeds.iter().enumerate() {
+            let usuario = usuarios[i];
+            let mut s = temporada(*seed, usuario);
+            let mut max_ratio_masa = 0.0f64;
+            let mut min_presupuesto = f64::INFINITY;
+            let mut max_presupuesto = 0.0f64;
+            let mut total_lesiones = 0u32;
+            let mut max_lesiones_ano = 0u32;
+            let mut max_deuda = 0.0f64;
+            for _ in 0..10 {
+                // Acciones representativas del usuario antes de jugar.
+                if let Some(j) = s
+                    .equipos
+                    .iter()
+                    .find(|t| t.id == usuario)
+                    .and_then(|t| t.jugadores.iter().find(|j| j.edad <= 20))
+                    .map(|j| j.id.clone())
+                {
+                    // Foco de ataque (sin mentor) para un joven.
+                    let _ = crate::club::fijar_entrenamiento(&mut s, &j, "ataque");
+                }
+                // Empieza una obra si hay presupuesto de sobra.
+                if let Some(idx) = s.equipos.iter().position(|t| t.id == usuario) {
+                    if s.equipos[idx].presupuesto_fichajes > 80.0
+                        && s.inversiones.estadio_obra.is_none()
+                        && s.inversiones.estadio_nivel < 3
+                    {
+                        let _ = invertir_obra(&mut s, "estadio");
+                    }
+                }
+                crate::season::play_to_end(&mut s);
+
+                let lesiones_ano = s
+                    .noticias
+                    .iter()
+                    .filter(|n| n.id.starts_with("lesion-"))
+                    .count() as u32;
+                total_lesiones += lesiones_ano;
+                max_lesiones_ano = max_lesiones_ano.max(lesiones_ano);
+                assert!(
+                    lesiones_ano <= 25,
+                    "seed {seed} {usuario}: demasiadas lesiones en una temporada: {lesiones_ano}"
+                );
+                for equipo in &s.equipos {
+                    assert!(
+                        equipo.presupuesto_fichajes.is_finite(),
+                        "presupuesto no finito en {}",
+                        equipo.id
+                    );
+                    if equipo.presupuesto_fichajes < 0.0 {
+                        max_deuda = max_deuda.max(-equipo.presupuesto_fichajes);
+                    }
+                    let masa: f64 = equipo.jugadores.iter().map(|j| j.salario_anual).sum();
+                    assert!(masa.is_finite(), "masa no finita en {}", equipo.id);
+                    if equipo.id == usuario {
+                        let ratio = masa / equipo.tope_salarial.max(1.0);
+                        max_ratio_masa = max_ratio_masa.max(ratio);
+                        min_presupuesto =
+                            min_presupuesto.min(equipo.presupuesto_fichajes);
+                        max_presupuesto =
+                            max_presupuesto.max(equipo.presupuesto_fichajes);
+                        assert!(
+                            ratio <= 1.25,
+                            "seed {seed} {usuario}: masa salarial {masa:.1} sobre tope {:.1} (ratio {ratio:.2})",
+                            equipo.tope_salarial
+                        );
+                    }
+                }
+                s = crate::offseason::start_next_season(&s);
+            }
+            assert!(min_presupuesto >= 0.0, "seed {seed} {usuario}: presupuesto negativo {min_presupuesto}");
+            assert!(max_presupuesto < 5000.0, "seed {seed} {usuario}: presupuesto desbocado {max_presupuesto}");
+            assert!(total_lesiones > 0, "seed {seed} {usuario}: sin lesiones en 10 temporadas");
+            println!(
+                "seed {seed} {usuario}: masa/tope max {max_ratio_masa:.2}, presupuesto [{min_presupuesto:.1}, {max_presupuesto:.1}], lesiones {total_lesiones} (max {max_lesiones_ano}/ano), deuda max {max_deuda:.2}"
+            );
+        }
     }
 
     #[test]

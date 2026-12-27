@@ -413,6 +413,16 @@ pub fn get_seleccion(state_json: &str) -> String {
     serde_json::to_string(&vista).expect("no se pudo serializar la selección")
 }
 
+/// Vista de las otras ligas europeas (Premier, Serie A, Bundesliga y
+/// Ligue 1) con datos estimados (Bloque D, D4).
+#[wasm_bindgen]
+pub fn get_ligas(state_json: &str) -> String {
+    let season: season::Season =
+        serde_json::from_str(state_json).expect("state_json no es una temporada válida");
+    let vista = crate::bloque_d::ligas_vista(&season.idioma);
+    serde_json::to_string(&vista).expect("no se pudo serializar las ligas")
+}
+
 /// Paga la cláusula de rescisión de un jugador y lo ficha.
 #[wasm_bindgen]
 pub fn buy_release_clause(state_json: &str, player_id: &str) -> String {

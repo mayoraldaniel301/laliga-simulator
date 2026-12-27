@@ -62,12 +62,28 @@ pub struct Copa {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct RivalEuropeo {
+    pub liga: String,
+    pub pais: String,
+    pub nombre: String,
+    pub nivel: u32,
+    pub ronda: String,
+    pub estimado: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Continental {
     pub competicion: String,
     pub rondas: Vec<String>,
     pub campeon: bool,
     pub premio: f64,
     pub eliminado_en: String,
+    /// Rivales de otras ligas (Bloque D, D4); datos estimados.
+    #[serde(default)]
+    pub rivales: Vec<RivalEuropeo>,
+    #[serde(default)]
+    pub estimado: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -373,16 +389,25 @@ pub fn jugar_continental(season: &Season) -> Option<Continental> {
     let mut eliminado_en = String::new();
     let mut premio = 0.0;
     let mut campeon = false;
+    // Rivales de Premier League, Serie A, Bundesliga y Ligue 1 (estimados).
+    let mut rivales: Vec<RivalEuropeo> = Vec::new();
 
     // Fase de liga: 6 rivales distintos, 3 en casa y 3 fuera.
     let mut puntos = 0u32;
     let (mut victorias, mut empates, mut derrotas) = (0u32, 0u32, 0u32);
     for i in 0..6u32 {
         let semilla = season.semilla_base.wrapping_add(80_000 + i * 17);
-        let nombre_rival =
-            RIVALES_EUROPEOS[(hash_u64(semilla, "rival-liga") as usize) % RIVALES_EUROPEOS.len()];
-        let ajuste = (fraccion(semilla, "nivel-liga") * 6.0) as u32;
-        let rival = equipo_europeo(nombre_rival, nivel_base + ajuste - 2);
+        let (nombre_rival, nivel_rival, liga_rival, pais_rival, estimado_rival) =
+            crate::bloque_d::elegir_rival_europeo(semilla, "rival-liga", nivel_base as i32);
+        let rival = equipo_europeo(&nombre_rival, nivel_rival);
+        rivales.push(RivalEuropeo {
+            liga: liga_rival,
+            pais: pais_rival,
+            nombre: nombre_rival,
+            nivel: nivel_rival,
+            ronda: "Fase de liga".to_string(),
+            estimado: estimado_rival,
+        });
         let (local, visitante) = if i % 2 == 0 {
             (usuario.clone(), rival.clone())
         } else {
@@ -412,6 +437,8 @@ pub fn jugar_continental(season: &Season) -> Option<Continental> {
             campeon: false,
             premio: redondear_1(premio_sub * 0.25),
             eliminado_en,
+            rivales,
+            estimado: true,
         });
     }
 
@@ -420,10 +447,17 @@ pub fn jugar_continental(season: &Season) -> Option<Continental> {
     let fuerzas_rival = [nivel_base + 2, nivel_base + 4, nivel_base + 6];
     for (i, nombre_ronda) in rondas_nombres.iter().enumerate() {
         let semilla = season.semilla_base.wrapping_add(90_000 + i as u32 * 13);
-        let nombre_rival =
-            RIVALES_EUROPEOS[(hash_u64(semilla, "rival") as usize) % RIVALES_EUROPEOS.len()];
-        let ajuste = (fraccion(semilla, "nivel") * 6.0) as u32;
-        let rival = equipo_europeo(nombre_rival, (fuerzas_rival[i] + ajuste).min(92));
+        let (nombre_rival, nivel_rival, liga_rival, pais_rival, estimado_rival) =
+            crate::bloque_d::elegir_rival_europeo(semilla, "rival", fuerzas_rival[i] as i32);
+        let rival = equipo_europeo(&nombre_rival, nivel_rival);
+        rivales.push(RivalEuropeo {
+            liga: liga_rival,
+            pais: pais_rival,
+            nombre: nombre_rival,
+            nivel: nivel_rival,
+            ronda: nombre_ronda.to_string(),
+            estimado: estimado_rival,
+        });
         // Ida: usuario en casa. Vuelta: rival en casa.
         let ida = simulate_match_styled(
             &usuario,
@@ -476,9 +510,17 @@ pub fn jugar_continental(season: &Season) -> Option<Continental> {
     // Final a partido único si sigue vivo.
     if eliminado_en.is_empty() {
         let semilla = season.semilla_base.wrapping_add(95_000);
-        let nombre_rival =
-            RIVALES_EUROPEOS[(hash_u64(semilla, "rival-final") as usize) % RIVALES_EUROPEOS.len()];
-        let rival = equipo_europeo(nombre_rival, (nivel_base + 9).min(92));
+        let (nombre_rival, nivel_rival, liga_rival, pais_rival, estimado_rival) =
+            crate::bloque_d::elegir_rival_europeo(semilla, "rival-final", (nivel_base + 9) as i32);
+        let rival = equipo_europeo(&nombre_rival, nivel_rival);
+        rivales.push(RivalEuropeo {
+            liga: liga_rival,
+            pais: pais_rival,
+            nombre: nombre_rival,
+            nivel: nivel_rival,
+            ronda: "Final".to_string(),
+            estimado: estimado_rival,
+        });
         let r = simulate_match_styled(
             &usuario,
             &rival,
@@ -515,6 +557,8 @@ pub fn jugar_continental(season: &Season) -> Option<Continental> {
         campeon,
         premio: redondear_1(premio),
         eliminado_en,
+        rivales,
+        estimado: true,
     })
 }
 

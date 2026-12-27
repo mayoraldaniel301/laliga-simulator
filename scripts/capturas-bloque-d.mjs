@@ -135,6 +135,48 @@ for (const ancho of [360, 390, 768, 1440]) {
       await page.waitForSelector(".seleccion .convocado-row");
       capturas = [[".seleccion", "seleccion"]];
       tactilesSelector = ".seleccion button";
+    } else if (PUNTO === "d4") {
+      await page.evaluate((clave) => {
+        const datos = JSON.parse(localStorage.getItem(clave) ?? "{}");
+        datos.season.continental = {
+          competicion: "Champions League",
+          rondas: ["Fase de liga (6 partidos): 4V 1E 1D · 13 puntos"],
+          campeon: false,
+          premio: 12.5,
+          eliminadoEn: "Octavos",
+          estimado: true,
+          rivales: [
+            {
+              liga: "Premier League",
+              pais: "ENG",
+              nombre: "Arsenal",
+              nivel: 86,
+              ronda: "Octavos",
+              estimado: true,
+            },
+            {
+              liga: "Serie A",
+              pais: "ITA",
+              nombre: "Inter de Milán",
+              nivel: 85,
+              ronda: "Fase de liga",
+              estimado: true,
+            },
+          ],
+        };
+        localStorage.setItem(clave, JSON.stringify(datos));
+      }, CLAVE);
+      await page.reload();
+      await page.waitForSelector(".equipo-row");
+      await page.getByRole("button", { name: "Continuar partida" }).click();
+      await page.waitForSelector(".club-hero");
+      await page.locator('.nav-button[data-vista="mas"]').click();
+      await page.waitForSelector(".otras-ligas");
+      capturas = [
+        [".mas-competiciones, .competiciones", "continente"],
+        [".otras-ligas", "otras-ligas"],
+      ];
+      tactilesSelector = ".otras-ligas button";
     }
 
     const desborde = await page.evaluate(

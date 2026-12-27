@@ -2188,5 +2188,16 @@ a:hover {
 .convocado-lesionado { padding: 0.1rem 0.45rem; border-radius: 999px; background: color-mix(in srgb, var(--rojo) 20%, var(--superficie)); border: 1px solid var(--rojo); font-size: 0.74rem; font-weight: 700; }
 .seleccion-historial { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.82rem; color: var(--texto-suave); }
 
+/* Bloque D · Punto D4: otras ligas europeas (datos estimados) */
+.otras-ligas h4 { margin: 0.6rem 0 0.2rem; font-size: 0.92rem; }
+.ligas-lista { display: flex; flex-direction: column; gap: 0.5rem; }
+.liga-row { border: 1px solid var(--borde); border-radius: var(--radio-m); padding: 0.5rem 0.65rem; background: var(--superficie-2); display: flex; flex-direction: column; gap: 0.25rem; }
+.liga-row h4 { margin: 0; }
+.liga-equipos { margin: 0; font-size: 0.8rem; color: var(--texto-suave); }
+.liga-estimado, .nota-estimado { font-size: 0.78rem; color: var(--texto); font-weight: 600; }
+.nota-estimado { margin: 0; padding: 0.3rem 0.55rem; border-left: 3px solid var(--acento); background: var(--superficie-2); border-radius: var(--radio-s); }
+.continental-rivales { list-style: none; margin: 0.3rem 0 0.5rem; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.82rem; }
+.continental-rival { padding: 0.3rem 0.5rem; border: 1px solid var(--borde); border-radius: var(--radio-s); background: var(--superficie-2); }
+
 /* Bloque C · Punto C3: cuerpo técnico y probabilidad estimada */
 .rival-probabilidad { margin: 0 0 0.6rem; padding: 0.4rem 0.6rem; border: 1px solid var(--borde); border-radius: var(--radio-m); background: var(--superficie-2); color: var(--texto); font-family: var(--fuente-numeros); font-weight: 700; font-size: 0.86rem; }

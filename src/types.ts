@@ -224,12 +224,43 @@ export interface SegundaDivision {
   tabla: SegundoEquipo[];
 }
 
+export interface RivalEuropeo {
+  liga: string;
+  pais: string;
+  nombre: string;
+  nivel: number;
+  ronda: string;
+  estimado: boolean;
+}
+
 export interface Continental {
   competicion: string;
   rondas: string[];
   campeon: boolean;
   premio: number;
   eliminadoEn: string;
+  rivales?: RivalEuropeo[];
+  estimado?: boolean;
+}
+
+export interface EquipoLigaVista {
+  nombre: string;
+  nivel: number;
+  estimado: boolean;
+}
+
+export interface LigaVista {
+  id: string;
+  nombre: string;
+  pais: string;
+  estimado: boolean;
+  equipos: EquipoLigaVista[];
+}
+
+export interface LigasVista {
+  ligas: LigaVista[];
+  nota: string;
+  estimado: boolean;
 }
 
 export interface Season {
