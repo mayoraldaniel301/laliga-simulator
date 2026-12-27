@@ -137,10 +137,40 @@ pub fn mods_usuario(season: &Season, jornada: u32) -> ModsEquipo {
         .as_ref()
         .map(mods_pizarra)
         .unwrap_or_default();
+    // Analista (Bloque C): +1,5 % de ocasiones propias y −1 % de rivales por nivel.
+    let nivel_analista = season.staff.analista.min(crate::club::MAX_NIVEL_STAFF) as f64;
+    let analista_genera = 1.0 + 0.015 * nivel_analista;
+    let analista_concede = 1.0 - 0.01 * nivel_analista;
     ModsEquipo {
-        genera: plan.genera * pizarra.genera,
-        concede: plan.concede * pizarra.concede,
+        genera: plan.genera * pizarra.genera * analista_genera,
+        concede: plan.concede * pizarra.concede * analista_concede,
     }
+}
+
+fn poisson_p(lam: f64, k: u32) -> f64 {
+    if lam <= 0.0 {
+        return if k == 0 { 1.0 } else { 0.0 };
+    }
+    let mut p = (-lam).exp();
+    for i in 1..=k {
+        p *= lam / i as f64;
+    }
+    p
+}
+
+/// Probabilidad (%) de victoria del equipo propio con dos medias de goles Poisson.
+pub fn probabilidad_victoria(xg_propio: f64, xg_rival: f64) -> u8 {
+    let max = 10u32;
+    let mut gana = 0.0;
+    for i in 0..=max {
+        let pi = poisson_p(xg_propio, i);
+        for j in 0..=max {
+            if i > j {
+                gana += pi * poisson_p(xg_rival, j);
+            }
+        }
+    }
+    (gana * 100.0).round().clamp(0.0, 100.0) as u8
 }
 
 /// Guarda la pizarra saneada en la temporada y la devuelve.
@@ -198,6 +228,8 @@ pub struct InformeRival {
     pub debilidades: Vec<Debilidad>,
     pub plan_actual: String,
     pub planes: Vec<PlanOpcion>,
+    /// Probabilidad estimada (%) de victoria del equipo propio.
+    pub probabilidad_victoria: u8,
 }
 
 fn posicion_texto(posicion: Position, en: bool) -> String {
@@ -461,6 +493,21 @@ pub fn informe_rival(season: &Season) -> Option<InformeRival> {
         "equilibrado".to_string()
     };
 
+    // Probabilidad estimada de victoria con Poisson a partir de las líneas
+    // de fuerza y los modificadores tácticos (plan, pizarra y analista).
+    let mods = mods_usuario(season, season.jornada_actual);
+    let ventaja_local = if en_casa { 1.05 } else { 0.90 };
+    let factor_rival_local = if en_casa { 0.92 } else { 1.05 };
+    let xg_propio = ((0.85 + (f_propia.ataque - f_rival.defensa) / 40.0).clamp(0.15, 4.0)
+        * mods.genera
+        * ventaja_local)
+        .clamp(0.05, 6.0);
+    let xg_rival = ((0.85 + (f_rival.ataque - f_propia.defensa) / 40.0).clamp(0.15, 4.0)
+        * mods.concede
+        * factor_rival_local)
+        .clamp(0.05, 6.0);
+    let probabilidad = probabilidad_victoria(xg_propio, xg_rival);
+
     Some(InformeRival {
         jornada: season.jornada_actual,
         rival_id: rival.id.clone(),
@@ -475,6 +522,7 @@ pub fn informe_rival(season: &Season) -> Option<InformeRival> {
         debilidades,
         plan_actual,
         planes: planes("partido", &season.idioma),
+        probabilidad_victoria: probabilidad,
     })
 }
 

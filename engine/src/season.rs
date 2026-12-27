@@ -557,6 +557,8 @@ pub fn play_matchday(season: &mut Season) {
     }
     // Recuperaciones, riesgo de recaída y cuerpo médico (Bloque C).
     crate::club::procesar_recuperacion(season, jornada);
+    // Cuerpo técnico: entrenador de porteros y preparador físico (Bloque C).
+    crate::club::aplicar_staff_partido(season);
 
     season.jornada_actual += 1;
     // Al abrirse la ventana de invierno se generan las ofertas de la IA.

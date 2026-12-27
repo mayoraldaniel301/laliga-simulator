@@ -129,7 +129,18 @@ for (const ancho of [360, 390, 768, 1440]) {
           await page.waitForSelector(".cuerpo-tecnico");
         }
       }
-      capturas = [[".cuerpo-tecnico", "cuerpo-tecnico"]];
+      if (ancho === 390 || ancho === 1440) {
+        await page.waitForTimeout(750);
+        const bloqueStaff = page.locator(".cuerpo-tecnico").first();
+        await bloqueStaff.scrollIntoViewIfNeeded();
+        await bloqueStaff.screenshot({
+          path: `docs/auditoria/bloque-c-cuerpo-tecnico-${tema}-${ancho}.png`,
+        });
+      }
+      capturas = [];
+      await page.locator('.nav-button[data-vista="panel"]').click();
+      await page.waitForSelector(".rival-probabilidad");
+      capturas.push([".informe-rival", "informe-probabilidad"]);
     }
 
     const desborde = await page.evaluate(

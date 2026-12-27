@@ -4,7 +4,6 @@ use crate::game::Noticia;
 use crate::models::Position;
 use crate::season::Season;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
 
 pub const MAX_NIVEL_STAFF: u8 = 3;
 /// Edad máxima (incluida) para entrar en el entrenamiento individual.
@@ -589,11 +588,30 @@ pub fn aplicar_entrenamientos(season: &mut Season, jornada: u32) {
     }
 }
 
+/// Efectos del cuerpo técnico en cada jornada: el entrenador de porteros
+/// da forma a los porteros y el preparador físico reduce el cansancio de la
+/// plantilla. Con nivel 0 no cambia nada.
+pub fn aplicar_staff_partido(season: &mut Season) {
+    let Some(idx) = indice_usuario(season) else {
+        return;
+    };
+    let nivel_porteros = season.staff.entrenador_porteros.min(MAX_NIVEL_STAFF);
+    let nivel_fisico = season.staff.preparador_fisico.min(MAX_NIVEL_STAFF);
+    if nivel_porteros == 0 && nivel_fisico == 0 {
+        return;
+    }
+    for jugador in season.equipos[idx].jugadores.iter_mut() {
+        if nivel_porteros > 0 && jugador.posicion == Position::POR {
+            jugador.forma = (jugador.forma + nivel_porteros as u32).min(100);
+        }
+        if nivel_fisico > 0 {
+            jugador.cansancio = jugador.cansancio.saturating_sub(nivel_fisico as u32);
+        }
+    }
+}
+
 /// Contrata o mejora un rol del cuerpo técnico pagando de presupuesto de fichajes.
 pub fn mejorar_staff(season: &mut Season, rol: &str) -> Season {
-    if rol != "cuerpo_medico" {
-        return season.clone();
-    }
     let Some(idx) = indice_usuario(season) else {
         return season.clone();
     };
@@ -621,44 +639,92 @@ pub fn club_vista(season: &Season) -> ClubVista {
         .map(|i| season.equipos[i].presupuesto_fichajes)
         .unwrap_or(0.0);
     let nivel_medico = season.staff.cuerpo_medico.min(MAX_NIVEL_STAFF);
-    let coste_medico = coste_siguiente("cuerpo_medico", nivel_medico).unwrap_or(0.0);
-    let staff = vec![RolStaff {
-        id: "cuerpo_medico".to_string(),
-        nombre: if en {
-            "Medical staff".to_string()
-        } else {
-            "Cuerpo médico".to_string()
-        },
-        descripcion: if en {
-            "Physios and doctors: shorter injuries, faster recovery and a smaller relapse window."
-                .to_string()
-        } else {
-            "Fisios y médicos: acortan las bajas, aceleran la recuperación y reducen el riesgo de recaída."
-                .to_string()
-        },
-        efecto: if en {
-            format!(
-                "Level {} of {}: injuries −{} %, {} % daily recovery chance, relapse window {} matchday(s).",
-                nivel_medico,
-                MAX_NIVEL_STAFF,
-                nivel_medico * 10,
-                nivel_medico * 10,
-                (4u32.saturating_sub(nivel_medico as u32)).max(1)
-            )
-        } else {
-            format!(
-                "Nivel {} de {}: bajas −{} %, {} % de opciones de recuperación extra por jornada, ventana de recaída de {} jornada(s).",
-                nivel_medico,
-                MAX_NIVEL_STAFF,
-                nivel_medico * 10,
-                nivel_medico * 10,
-                (4u32.saturating_sub(nivel_medico as u32)).max(1)
-            )
-        },
-        nivel: nivel_medico,
+
+    let mut staff = Vec::new();
+    let rol_vista = |id: &str, nombre_es: &str, nombre_en: &str, desc_es: &str, desc_en: &str, nivel: u8, efecto_es: String, efecto_en: String| RolStaff {
+        id: id.to_string(),
+        nombre: if en { nombre_en.to_string() } else { nombre_es.to_string() },
+        descripcion: if en { desc_en.to_string() } else { desc_es.to_string() },
+        efecto: if en { efecto_en } else { efecto_es },
+        nivel,
         max_nivel: MAX_NIVEL_STAFF,
-        coste_siguiente: coste_medico,
-    }];
+        coste_siguiente: coste_siguiente(id, nivel).unwrap_or(0.0),
+    };
+    staff.push(rol_vista(
+        "cuerpo_medico",
+        "Cuerpo médico",
+        "Medical staff",
+        "Fisios y médicos: acortan las bajas, aceleran la recuperación y reducen el riesgo de recaída.",
+        "Physios and doctors: shorter injuries, faster recovery and a smaller relapse window.",
+        nivel_medico,
+        format!(
+            "Nivel {} de {}: bajas −{} %, {} % de opciones de recuperación extra por jornada, ventana de recaída de {} jornada(s).",
+            nivel_medico,
+            MAX_NIVEL_STAFF,
+            nivel_medico * 10,
+            nivel_medico * 10,
+            (4u32.saturating_sub(nivel_medico as u32)).max(1)
+        ),
+        format!(
+            "Level {} of {}: injuries −{} %, {} % daily recovery chance, relapse window {} matchday(s).",
+            nivel_medico,
+            MAX_NIVEL_STAFF,
+            nivel_medico * 10,
+            nivel_medico * 10,
+            (4u32.saturating_sub(nivel_medico as u32)).max(1)
+        ),
+    ));
+    let nivel_porteros = season.staff.entrenador_porteros.min(MAX_NIVEL_STAFF);
+    staff.push(rol_vista(
+        "entrenador_porteros",
+        "Entrenador de porteros",
+        "Goalkeeping coach",
+        "Prepara a los porteros: llegan a cada jornada con más forma.",
+        "Trains the goalkeepers: they start every matchday in better form.",
+        nivel_porteros,
+        format!(
+            "Nivel {} de {}: +{} de forma a los porteros por jornada (tope 100).",
+            nivel_porteros, MAX_NIVEL_STAFF, nivel_porteros
+        ),
+        format!(
+            "Level {} of {}: +{} form for goalkeepers per matchday (cap 100).",
+            nivel_porteros, MAX_NIVEL_STAFF, nivel_porteros
+        ),
+    ));
+    let nivel_fisico = season.staff.preparador_fisico.min(MAX_NIVEL_STAFF);
+    staff.push(rol_vista(
+        "preparador_fisico",
+        "Preparador físico",
+        "Fitness coach",
+        "Reduce el cansancio de la plantilla después de cada jornada.",
+        "Reduces the squad's fatigue after every matchday.",
+        nivel_fisico,
+        format!(
+            "Nivel {} de {}: −{} de cansancio por jornada a toda la plantilla.",
+            nivel_fisico, MAX_NIVEL_STAFF, nivel_fisico
+        ),
+        format!(
+            "Level {} of {}: −{} fatigue per matchday for the whole squad.",
+            nivel_fisico, MAX_NIVEL_STAFF, nivel_fisico
+        ),
+    ));
+    let nivel_analista = season.staff.analista.min(MAX_NIVEL_STAFF);
+    staff.push(rol_vista(
+        "analista",
+        "Analista",
+        "Analyst",
+        "Lee al rival: mejora las ocasiones esperadas a favor y reduce las del rival.",
+        "Reads the opponent: improves your expected chances and cuts theirs.",
+        nivel_analista,
+        format!(
+            "Nivel {} de {}: +{:.1} % de ocasiones propias, −{} % de ocasiones rivales y más probabilidad estimada de victoria.",
+            nivel_analista, MAX_NIVEL_STAFF, nivel_analista as f64 * 1.5, nivel_analista
+        ),
+        format!(
+            "Level {} of {}: +{:.1} % own chances, −{} % opponent chances and a higher estimated win probability.",
+            nivel_analista, MAX_NIVEL_STAFF, nivel_analista as f64 * 1.5, nivel_analista
+        ),
+    ));
     let mut lesiones = season.lesiones.clone();
     lesiones.sort_by(|a, b| b.jornada_lesion.cmp(&a.jornada_lesion));
     let mut entrenamientos = Vec::new();
@@ -781,9 +847,9 @@ mod tests {
         s2 = mejorar_staff(&mut s2, "cuerpo_medico");
         assert_eq!(s2.staff.cuerpo_medico, 3);
         assert_eq!(s2.equipos[0].presupuesto_fichajes, tras_max);
-        // Rol no permitido en este punto: no cambia nada.
-        let igual = mejorar_staff(&mut s2, "analista");
-        assert_eq!(igual.staff.analista, 0);
+        // Rol desconocido: no cambia nada.
+        let igual = mejorar_staff(&mut s2, "utillero");
+        assert_eq!(igual.staff, s2.staff);
 
         // Con nivel 3 una baja de 5 se queda en 4 (5 − 5*3/10).
         let (id2, _) = primer_jugador(&s2, "rma");
@@ -906,7 +972,7 @@ mod tests {
         s.equipos[0].jugadores[0].lesion_jornadas_restantes = 4;
         procesar_lesiones_jornada(&mut s, 1, &[id]);
         let vista = club_vista(&s);
-        assert_eq!(vista.staff.len(), 1);
+        assert_eq!(vista.staff.len(), 4);
         assert_eq!(vista.staff[0].id, "cuerpo_medico");
         assert_eq!(vista.staff[0].nivel, 0);
         assert_eq!(vista.staff[0].coste_siguiente, 2.0);
@@ -915,6 +981,120 @@ mod tests {
         s.idioma = "en".to_string();
         let vista_en = club_vista(&s);
         assert_eq!(vista_en.staff[0].nombre, "Medical staff");
+    }
+
+    #[test]
+    fn cuerpo_tecnico_completo_cobra_y_respeta_maximos() {
+        let mut s = temporada(50);
+        let inicial = s.equipos[0].presupuesto_fichajes;
+        for (rol, costes) in [
+            ("entrenador_porteros", [2.0, 4.0, 6.0]),
+            ("preparador_fisico", [2.0, 4.0, 6.0]),
+            ("analista", [2.0, 4.0, 7.0]),
+        ] {
+            let mut gasto = 0.0;
+            for esperado in costes {
+                let antes = s.equipos[0].presupuesto_fichajes;
+                s = mejorar_staff(&mut s, rol);
+                gasto += esperado;
+                assert!(
+                    (antes - s.equipos[0].presupuesto_fichajes - esperado).abs() < 1e-6,
+                    "{rol}: coste {esperado}"
+                );
+            }
+            assert_eq!(s.staff.nivel(rol), 3);
+            let tras_max = s.equipos[0].presupuesto_fichajes;
+            s = mejorar_staff(&mut s, rol);
+            assert_eq!(s.staff.nivel(rol), 3);
+            assert_eq!(s.equipos[0].presupuesto_fichajes, tras_max);
+            assert!(gasto > 0.0);
+        }
+        assert!(s.equipos[0].presupuesto_fichajes < inicial);
+        assert!((inicial - s.equipos[0].presupuesto_fichajes - 37.0).abs() < 1e-6);
+        let vista = club_vista(&s);
+        assert_eq!(vista.staff.len(), 4);
+        let ids: Vec<&str> = vista.staff.iter().map(|r| r.id.as_str()).collect();
+        assert_eq!(
+            ids,
+            vec!["cuerpo_medico", "entrenador_porteros", "preparador_fisico", "analista"]
+        );
+        assert_eq!(vista.staff[0].nivel, 0);
+        assert_eq!(vista.staff[0].coste_siguiente, 2.0);
+        for rol in &vista.staff[1..] {
+            assert_eq!(rol.nivel, 3);
+            assert_eq!(rol.coste_siguiente, 0.0);
+        }
+    }
+
+    #[test]
+    fn staff_de_partido_mejora_porteros_y_reduce_cansancio() {
+        let mut s = temporada(51);
+        let pos_portero = s.equipos[0]
+            .jugadores
+            .iter()
+            .position(|j| j.posicion == Position::POR)
+            .unwrap();
+        let pos_campo = s.equipos[0]
+            .jugadores
+            .iter()
+            .position(|j| j.posicion != Position::POR)
+            .unwrap();
+        s.equipos[0].jugadores[pos_portero].forma = 80;
+        s.equipos[0].jugadores[pos_campo].forma = 80;
+        s.equipos[0].jugadores[pos_portero].cansancio = 50;
+        s.equipos[0].jugadores[pos_campo].cansancio = 1;
+        // Sin staff no cambia nada.
+        let mut sin = s.clone();
+        aplicar_staff_partido(&mut sin);
+        assert_eq!(sin.equipos[0].jugadores[pos_portero].forma, 80);
+        assert_eq!(sin.equipos[0].jugadores[pos_campo].cansancio, 1);
+
+        s.staff.entrenador_porteros = 2;
+        s.staff.preparador_fisico = 3;
+        aplicar_staff_partido(&mut s);
+        assert_eq!(s.equipos[0].jugadores[pos_portero].forma, 82);
+        assert_eq!(s.equipos[0].jugadores[pos_campo].forma, 80);
+        assert_eq!(s.equipos[0].jugadores[pos_portero].cansancio, 47);
+        assert_eq!(s.equipos[0].jugadores[pos_campo].cansancio, 0);
+        // Topes: forma 100 y cansancio 0.
+        s.equipos[0].jugadores[pos_portero].forma = 99;
+        aplicar_staff_partido(&mut s);
+        assert_eq!(s.equipos[0].jugadores[pos_portero].forma, 100);
+        assert_eq!(s.equipos[0].jugadores[pos_campo].cansancio, 0);
+    }
+
+    #[test]
+    fn analista_mejora_mods_y_probabilidad_de_victoria() {
+        use crate::tactica::{mods_usuario, probabilidad_victoria};
+        let mut s = temporada(52);
+        let base = mods_usuario(&s, s.jornada_actual);
+        assert!((base.genera - 1.0).abs() < 1e-9);
+        assert!((base.concede - 1.0).abs() < 1e-9);
+        s.staff.analista = 3;
+        let con = mods_usuario(&s, s.jornada_actual);
+        assert!((con.genera - 1.045).abs() < 1e-9);
+        assert!((con.concede - 0.97).abs() < 1e-9);
+        assert!(con.genera > base.genera);
+        assert!(con.concede < base.concede);
+
+        assert_eq!(probabilidad_victoria(0.0, 1.0), 0);
+        assert!(probabilidad_victoria(2.0, 1.0) > 50);
+        assert!(probabilidad_victoria(1.0, 2.0) < 50);
+        let p = probabilidad_victoria(1.5, 1.5);
+        assert!((25..=40).contains(&p), "equilibrado: {p}");
+
+        // El informe del rival expone una probabilidad 0-100 y el analista la sube.
+        let inf_sin = crate::tactica::informe_rival(&s).unwrap();
+        assert!(inf_sin.probabilidad_victoria <= 100);
+        s.staff.analista = 0;
+        let inf_cero = crate::tactica::informe_rival(&s).unwrap();
+        assert!(
+            inf_sin.probabilidad_victoria >= inf_cero.probabilidad_victoria,
+            "el analista no puede bajar la probabilidad"
+        );
+        s.idioma = "en".to_string();
+        let vista = club_vista(&s);
+        assert_eq!(vista.staff[3].nombre, "Analyst");
     }
 
     fn joven_y_veterano(season: &Season, equipo_id: &str) -> (String, String, String) {

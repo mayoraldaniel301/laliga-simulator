@@ -134,6 +134,14 @@ export function crearInformeRival(
   cabecera.append(escudo, datos);
   seccion.append(cabecera);
 
+  const probabilidad = document.createElement("p");
+  probabilidad.className = "rival-probabilidad";
+  probabilidad.textContent =
+    idiomaActual() === "en"
+      ? `Estimated win probability: ${informe.probabilidadVictoria}%`
+      : `Probabilidad estimada de victoria: ${informe.probabilidadVictoria} %`;
+  seccion.append(probabilidad);
+
   const tituloLineas = document.createElement("h4");
   tituloLineas.textContent = "Líneas de fuerza";
   const leyenda = document.createElement("p");

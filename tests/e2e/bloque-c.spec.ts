@@ -188,3 +188,57 @@ test("C2: entrenamiento individual con foco y mentor persiste", async ({ page })
   expect(tras).toBeNull();
   expect(errores).toEqual([]);
 });
+
+test("C3: cuerpo técnico completo y probabilidad estimada de victoria", async ({ page }) => {
+  const errores: string[] = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errores.push(m.text());
+  });
+  await empezar(page);
+  await expect(page.locator(".rival-probabilidad")).toContainText(
+    /Probabilidad estimada de victoria: \d+ %/,
+  );
+  await page.locator('.nav-button[data-vista="plantilla"]').click();
+  const roles = ["cuerpo_medico", "entrenador_porteros", "preparador_fisico", "analista"];
+  const antes = await page.evaluate(() => {
+    const datos = JSON.parse(localStorage.getItem("laliga-simulator-save-v7") ?? "{}");
+    const rma = datos.season.equipos.find((e: { id: string }) => e.id === "rma");
+    return rma.presupuestoFichajes as number;
+  });
+  for (const rol of roles) {
+    await expect(page.locator(`.staff-rol[data-rol="${rol}"]`)).toBeVisible();
+    const boton = page.locator(`.staff-contratar[data-rol="${rol}"]`);
+    await expect(boton).toBeEnabled();
+    await boton.click();
+    await expect(
+      page.locator(`.staff-rol[data-rol="${rol}"] .staff-nivel`),
+    ).toContainText("Nivel 1/3");
+  }
+  const tras = await page.evaluate(() => {
+    const datos = JSON.parse(localStorage.getItem("laliga-simulator-save-v7") ?? "{}");
+    const rma = datos.season.equipos.find((e: { id: string }) => e.id === "rma");
+    return { presupuesto: rma.presupuestoFichajes as number, staff: datos.season.staff };
+  });
+  expect(tras.staff).toEqual({
+    cuerpoMedico: 1,
+    entrenadorPorteros: 1,
+    preparadorFisico: 1,
+    analista: 1,
+  });
+  // Costes 2 + 2 + 2 + 2 = 8 M€.
+  expect(antes - tras.presupuesto).toBeCloseTo(8, 5);
+
+  await recargarYContinuar(page);
+  await page.locator('.nav-button[data-vista="plantilla"]').click();
+  for (const rol of roles) {
+    await expect(
+      page.locator(`.staff-rol[data-rol="${rol}"] .staff-nivel`),
+    ).toContainText("Nivel 1/3");
+  }
+  await page.locator('.nav-button[data-vista="panel"]').click();
+  await expect(page.locator(".rival-probabilidad")).toContainText(
+    /Probabilidad estimada de victoria: \d+ %/,
+  );
+  expect(errores).toEqual([]);
+});

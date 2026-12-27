@@ -2136,3 +2136,6 @@ a:hover {
 .entreno-controles { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .entreno-campo { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.78rem; color: var(--texto); flex: 1 1 160px; }
 .entreno-campo select { min-height: 44px; padding: 0.35rem 0.5rem; border-radius: var(--radio-s); border: 1px solid var(--borde); background: var(--superficie); color: var(--texto); font: inherit; font-size: 0.86rem; width: 100%; }
+
+/* Bloque C · Punto C3: cuerpo técnico y probabilidad estimada */
+.rival-probabilidad { margin: 0 0 0.6rem; padding: 0.4rem 0.6rem; border: 1px solid var(--borde); border-radius: var(--radio-m); background: var(--superficie-2); color: var(--texto); font-family: var(--fuente-numeros); font-weight: 700; font-size: 0.86rem; }

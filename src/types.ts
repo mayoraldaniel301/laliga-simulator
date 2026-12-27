@@ -426,6 +426,7 @@ export interface InformeRival {
   debilidades: Debilidad[];
   planActual: string;
   planes: PlanOpcion[];
+  probabilidadVictoria: number;
 }
 
 export interface ObjetivosTemporada {
