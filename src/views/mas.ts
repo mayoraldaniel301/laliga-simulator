@@ -52,6 +52,52 @@ export function guardarResultadoReto(entrada: EntradaRanking): void {
   }
 }
 
+const CLAVE_RECORDS = "laliga-simulator-records-modos";
+
+export interface RecordModo {
+  mejorPosicion: number;
+  mejorPuntos: number;
+  objetivosCumplidos: number;
+}
+
+export function leerRecords(): Record<string, RecordModo> {
+  try {
+    const crudo = window.localStorage.getItem(CLAVE_RECORDS);
+    const datos = crudo ? (JSON.parse(crudo) as unknown) : null;
+    return typeof datos === "object" && datos !== null && !Array.isArray(datos)
+      ? (datos as Record<string, RecordModo>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Guarda o mejora el récord de un modo (mejor posición, puntos y objetivos). */
+export function guardarRecordModo(
+  modo: string,
+  posicion: number,
+  puntos: number,
+  cumplido: boolean | null,
+): void {
+  try {
+    const records = leerRecords();
+    const anterior = records[modo];
+    records[modo] = {
+      mejorPosicion: anterior
+        ? Math.min(anterior.mejorPosicion, posicion)
+        : posicion,
+      mejorPuntos: anterior
+        ? Math.max(anterior.mejorPuntos, puntos)
+        : puntos,
+      objetivosCumplidos:
+        (anterior?.objetivosCumplidos ?? 0) + (cumplido === true ? 1 : 0),
+    };
+    window.localStorage.setItem(CLAVE_RECORDS, JSON.stringify(records));
+  } catch {
+    // Sin almacenamiento no se guarda el récord.
+  }
+}
+
 export function fechaHoy(): string {
   const ahora = new Date();
   const y = ahora.getFullYear();
@@ -323,6 +369,51 @@ function pintarReto(contenedor: HTMLElement, estado: AppState, acciones: Accione
   );
   controles.append(select, boton);
   tarjeta.cuerpo.append(controles);
+
+  // Enlace compartible del reto (Bloque G): quien lo abre empieza con la
+  // misma semilla y equipo.
+  const filaEnlace = document.createElement("div");
+  filaEnlace.className = "controles";
+  const botonEnlace = document.createElement("button");
+  botonEnlace.type = "button";
+  botonEnlace.className = "boton-secundario";
+  botonEnlace.textContent = t("g.copiarEnlace");
+  botonEnlace.addEventListener("click", () => {
+    const enlace = `${window.location.origin}${import.meta.env.BASE_URL}?reto=diario&equipo=${encodeURIComponent(select.value)}&semilla=${seed}`;
+    void navigator.clipboard
+      ?.writeText(enlace)
+      .then(() => {
+        botonEnlace.textContent = t("g.enlaceCopiado");
+      })
+      .catch(() => {
+        botonEnlace.textContent = enlace;
+      });
+  });
+  filaEnlace.append(botonEnlace);
+  tarjeta.cuerpo.append(filaEnlace);
+
+  // Récords por modo (Bloque G).
+  const tituloRecords = document.createElement("h3");
+  tituloRecords.textContent = t("g.recordsTitulo");
+  tarjeta.cuerpo.append(tituloRecords);
+  const records = leerRecords();
+  const modosConRecord = Object.keys(records);
+  if (modosConRecord.length === 0) {
+    const vacio = document.createElement("p");
+    vacio.className = "estado-vacio";
+    vacio.textContent = t("g.sinRecords");
+    tarjeta.cuerpo.append(vacio);
+  } else {
+    const listaRecords = document.createElement("ul");
+    listaRecords.className = "lista-noticias";
+    for (const modo of modosConRecord) {
+      const r = records[modo];
+      const item = document.createElement("li");
+      item.textContent = `${modo}: mejor ${r.mejorPosicion}.º · ${r.mejorPuntos} pts · objetivos ${r.objetivosCumplidos}`;
+      listaRecords.append(item);
+    }
+    tarjeta.cuerpo.append(listaRecords);
+  }
 
   const tituloRanking = document.createElement("h3");
   tituloRanking.textContent = "Ranking local";

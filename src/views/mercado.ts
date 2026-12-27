@@ -447,6 +447,23 @@ export function pintarMercado(
   }
   contenedor.append(cabecera.tarjeta);
 
+  // Bloque G Punto 4: aviso visible de los modos que limitan el mercado.
+  if (estado.season.modoJuego === "solo-cantera") {
+    const avisoModo = document.createElement("p");
+    avisoModo.className = "mensaje modo-aviso-mercado";
+    avisoModo.setAttribute("role", "status");
+    avisoModo.textContent =
+      "Modo solo cantera: no puedes fichar. Sube juveniles de la cantera o cede jugadores.";
+    contenedor.append(avisoModo);
+  } else if (estado.season.modoJuego === "presupuesto-cero") {
+    const avisoModo = document.createElement("p");
+    avisoModo.className = "mensaje modo-aviso-mercado";
+    avisoModo.setAttribute("role", "status");
+    avisoModo.textContent =
+      "Presupuesto cero: solo puedes fichar gratis o mediante trueques sin gastar.";
+    contenedor.append(avisoModo);
+  }
+
   pintarMercadoExtra(contenedor, estado, acciones);
 
   const ofertas = estado.season.ofertas ?? [];

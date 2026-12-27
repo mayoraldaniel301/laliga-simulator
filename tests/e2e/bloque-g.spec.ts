@@ -167,6 +167,62 @@ test("G3b: salvar empieza en descenso y las ranuras se duplican y borran", async
   await expect(page.locator(".ranura-row")).toHaveCount(filas1);
 });
 
+test("G4: torneo rápido se juega desde el panel y solo cantera bloquea fichar", async ({
+  page,
+}) => {
+  await guardarEnWizard(page, "rma", "torneo-rapido");
+  await expect(page.locator(".modo-tarjeta")).toContainText("Torneo rápido");
+  await page.getByRole("button", { name: "Jugar partido de torneo" }).click();
+  await expect(page.locator(".mensaje")).toContainText("Torneo rápido:");
+  const torneo = await page.evaluate(() => {
+    const datos = JSON.parse(
+      window.localStorage.getItem("laliga-simulator-save-v8") ?? "{}",
+    ) as { season: { torneo?: { jugados: number; ronda: number } } };
+    return datos.season.torneo;
+  });
+  expect(torneo?.jugados).toBe(1);
+
+  // Solo cantera: el motor rechaza la compra y el mercado lo avisa.
+  await page.goto("/");
+  await page.fill("#entrenador-nombre", "Ana");
+  await page.locator('.equipo-row[data-equipo-id="rma"]').click();
+  await page.locator('input[name="modo-juego"][value="solo-cantera"]').click();
+  await page.getByRole("button", { name: "Empezar temporada" }).click();
+  await expect(page.locator(".club-hero")).toBeVisible();
+  await page.locator('.nav-button[data-vista="mercado"]').click();
+  await expect(page.locator(".modo-aviso-mercado")).toContainText("solo cantera");
+  const fichar = page.locator(".boton-principal").first();
+  await fichar.click();
+  await expect(
+    page.locator(".mensaje:not(.modo-aviso-mercado)"),
+  ).toContainText("solo cantera");
+});
+
+test("G4b: el enlace compartible de reto diario crea la partida con su semilla", async ({
+  page,
+}) => {
+  await page.goto("/?reto=diario&equipo=bet&semilla=20261227");
+  await expect(page.locator(".club-hero")).toBeVisible();
+  const leida = await partidaLeida(page);
+  expect(leida.modoJuego).toBe("reto-diario");
+  await expect(page.locator(".modo-tarjeta")).toContainText("Reto diario");
+});
+
+test("G4c: terminar la temporada guarda el récord del modo", async ({ page }) => {
+  test.setTimeout(120_000);
+  await guardarEnWizard(page, "rma", "presupuesto-cero");
+  const botonSimular = page.getByRole("button", {
+    name: /Simular temporada al instante|Simulate season instantly/,
+  });
+  await botonSimular.click();
+  await expect(page.locator(".modo-resultado-tarjeta")).toBeVisible();
+  const record = await page.evaluate(() => {
+    const crudo = window.localStorage.getItem("laliga-simulator-records-modos");
+    return crudo ? (JSON.parse(crudo) as Record<string, unknown>) : null;
+  });
+  expect(record?.["presupuesto-cero"]).toBeTruthy();
+});
+
 test("G2: escudos reales visibles con alt, lazy y tamaño fijo; si fallan vuelve el procedural", async ({
   page,
 }) => {

@@ -39,7 +39,14 @@ import { pintarPartido } from "./views/partido";
 import { cancelarDirecto } from "./views/partido";
 import { pintarPlantilla } from "./views/plantilla";
 import { pintarTabla } from "./views/tabla";
-import { pintarMas, guardarResultadoReto, fechaHoy } from "./views/mas";
+import {
+  pintarMas,
+  guardarRecordModo,
+  guardarResultadoReto,
+  fechaHoy,
+  seedDelDia,
+} from "./views/mas";
+import { resultadoModo } from "./ui/modoResultado";
 import { aplicarEscudosPropios, cargarEscudosPropios } from "./ui/escudo";
 import {
   cambiarIdioma,
@@ -275,6 +282,38 @@ function registrarRetoSiTermino(): void {
   estado.retoDiario = null;
 }
 
+/** Récord personal por modo al terminar la liga o el torneo (Bloque G P4). */
+function registrarRecordModo(): void {
+  if (!estado.season) {
+    return;
+  }
+  const season = estado.season;
+  const modo = season.modoJuego ?? "clasica";
+  const torneoTerminado = Boolean(
+    season.torneo && (season.torneo.campeon || season.torneo.eliminado),
+  );
+  if (season.jornadaActual <= TOTAL_JORNADAS && !torneoTerminado) {
+    return;
+  }
+  try {
+    const tabla = JSON.parse(
+      motorListo().get_standings(JSON.stringify(season)),
+    ) as Array<{ equipoId: string; posicion: number; puntos: number }>;
+    const fila = tabla.find((f) => f.equipoId === estado.equipoId);
+    const posicion = fila?.posicion ?? tabla.length;
+    const puntos = fila?.puntos ?? 0;
+    const { cumplido } = resultadoModo(season, posicion);
+    guardarRecordModo(modo, posicion, puntos, cumplido);
+    const logro = `Objetivo ${modo} cumplido`;
+    if (cumplido && !(season.logros ?? []).includes(logro)) {
+      season.logros = [...(season.logros ?? []), logro];
+      guardarPartida(estado.equipoId, season, idiomaActual());
+    }
+  } catch {
+    // Si algo falla, la partida sigue sin récord nuevo.
+  }
+}
+
 async function ejecutarSimulacion(
   tarea: () => Promise<{ season: string; ms: number }>,
 ): Promise<void> {
@@ -382,6 +421,7 @@ const acciones: AccionesVista = {
             ? "fin-temporada"
             : "partido";
         registrarRetoSiTermino();
+        registrarRecordModo();
       }
       mostrarVista();
     })();
@@ -402,6 +442,7 @@ const acciones: AccionesVista = {
       if (estado.season) {
         estado.vista = "fin-temporada";
         registrarRetoSiTermino();
+        registrarRecordModo();
         avisar(
           `Temporada simulada en ${estado.ultimaSimulacionMs ?? 0} ms.`,
         );
@@ -625,6 +666,7 @@ const acciones: AccionesVista = {
         motorListo().jugar_torneo(JSON.stringify(estado.season)),
       ) as Season;
       guardarPartida(estado.equipoId, estado.season, idiomaActual());
+      registrarRecordModo();
       const torneo = estado.season.torneo;
       avisar(
         torneo?.ultimoResultado
@@ -1095,6 +1137,19 @@ const acciones: AccionesVista = {
         estado.equipoId = equipoId;
         estado.season = JSON.parse(season) as Season;
         estado.season.equipoUsuarioId = equipoId;
+        try {
+          estado.season = JSON.parse(
+            motorListo().configurar_carrera(
+              JSON.stringify(estado.season),
+              "",
+              "ESP",
+              "normal",
+              "reto-diario",
+            ),
+          ) as Season;
+        } catch {
+          // Sin configuración del reto, se juega la temporada creada.
+        }
         estado.season = refrescarVentana(conCantera(conIdioma(estado.season)));
         estado.retoDiario = { fecha: fechaHoy(), seed };
         estado.jugadorId = null;
@@ -1200,6 +1255,29 @@ document.getElementById("tema-toggle")?.addEventListener("click", () => {
 observarTraduccion();
 document.documentElement.lang = idiomaActual();
 mostrarVista();
+
+// Bloque G Punto 4: enlace compartible de reto (?reto=diario&equipo=bet&semilla=…).
+try {
+  const params = new URLSearchParams(window.location.search);
+  const reto = params.get("reto");
+  const equipoParam = params.get("equipo");
+  if (
+    (reto === "diario" || reto === "semanal") &&
+    equipoParam &&
+    equipos.some((e) => e.id === equipoParam)
+  ) {
+    const semillaParam = Number(params.get("semilla"));
+    const semilla =
+      Number.isFinite(semillaParam) && semillaParam > 0
+        ? Math.trunc(semillaParam) >>> 0
+        : reto === "diario"
+          ? seedDelDia()
+          : new Date().getFullYear() * 1000 + 3;
+    acciones.empezarRetoDiario(equipoParam, semilla);
+  }
+} catch {
+  // Sin parámetros legibles, se abre el inicio normal.
+}
 
 // Escudos propios opcionales: public/escudos/manifest.json.
 void cargarEscudosPropios(import.meta.env.BASE_URL).then(() => {

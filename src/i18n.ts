@@ -117,6 +117,17 @@ const TEXTOS: Record<string, { es: string; en: string }> = {
   "g.retoDiarioBtn": { es: "Jugar reto diario", en: "Play daily challenge" },
   "g.retoSemanalBtn": { es: "Jugar reto semanal", en: "Play weekly challenge" },
   "g.retoTxt": { es: "Cada día y cada semana hay una semilla nueva. Termina la temporada y entra en el ranking local.", en: "Every day and every week there is a new seed. Finish the season to enter the local ranking." },
+  "g.objCumplido": { es: "Objetivo cumplido", en: "Objective complete" },
+  "g.objNoCumplido": { es: "Objetivo no cumplido", en: "Objective missed" },
+  "g.objEnCurso": { es: "Objetivo en curso", en: "Objective in progress" },
+  "g.copiarEnlace": { es: "Copiar enlace del reto", en: "Copy challenge link" },
+  "g.enlaceCopiado": { es: "Enlace copiado", en: "Link copied" },
+  "g.mercadoSoloCantera": { es: "Modo solo cantera: no puedes fichar. Sube juveniles de la cantera o cede jugadores.", en: "Youth-only mode: you cannot sign players. Promote academy players or loan players out." },
+  "g.mercadoCero": { es: "Presupuesto cero: solo puedes fichar gratis o mediante trueques sin gastar.", en: "Zero budget: you can only sign free agents or swaps without spending." },
+  "g.recordsTitulo": { es: "Tus récords por modo", en: "Your records by mode" },
+  "g.sinRecords": { es: "Aún no hay récords: termina una temporada en cualquier modo.", en: "No records yet: finish a season in any mode." },
+  "g.resultadoModo": { es: "Resultado del modo", en: "Mode result" },
+  "g.leyendaNota": { es: "Modo leyenda: el guardado es automático; no hay guardado manual ni exportación.", en: "Legend mode: saving is automatic; there is no manual saving or exporting." },
 };
 
 /** Diccionario exacto español → inglés de todos los textos de pantalla. */

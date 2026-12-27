@@ -239,7 +239,17 @@ export function pintarPanel(
     const tarjetaModo = document.createElement("section");
     tarjetaModo.className = "tarjeta modo-tarjeta";
     const hModo = document.createElement("h3");
-    hModo.textContent = `${t("g.modo")}: ${season.modoJuego}`;
+    const nombreModo: Record<string, string> = {
+      "reto-segunda": "g.modoSegunda",
+      "salvar-equipo": "g.modoSalvar",
+      "solo-cantera": "g.modoCantera",
+      "presupuesto-cero": "g.modoCero",
+      leyenda: "g.modoLeyenda",
+      "reto-diario": "g.modoReto",
+      "torneo-rapido": "g.modoTorneo",
+    };
+    const claveModo = nombreModo[season.modoJuego ?? ""];
+    hModo.textContent = `${t("g.modo")}: ${claveModo ? t(claveModo) : season.modoJuego}`;
     tarjetaModo.append(hModo);
     if (season.modoJuego === "torneo-rapido" && season.torneo) {
       const torneo = season.torneo;
@@ -771,17 +781,27 @@ export function pintarPanel(
   const botonesPartida = document.createElement("div");
   botonesPartida.className = "partida-botones";
 
+  const esLeyenda = season.modoJuego === "leyenda";
   const botonGuardar = document.createElement("button");
   botonGuardar.type = "button";
   botonGuardar.className = "boton-secundario";
   botonGuardar.textContent = "Guardar ahora";
+  botonGuardar.disabled = esLeyenda;
   botonGuardar.addEventListener("click", () => acciones.guardarAhora());
 
   const botonExportar = document.createElement("button");
   botonExportar.type = "button";
   botonExportar.className = "boton-secundario";
   botonExportar.textContent = "Exportar";
+  botonExportar.disabled = esLeyenda;
   botonExportar.addEventListener("click", () => acciones.exportarPartida());
+
+  if (esLeyenda) {
+    const notaLeyenda = document.createElement("p");
+    notaLeyenda.className = "jugador-extra";
+    notaLeyenda.textContent = t("g.leyendaNota");
+    menuPartida.append(notaLeyenda);
+  }
 
   const entradaImportar = document.createElement("input");
   entradaImportar.id = "importar-partida";

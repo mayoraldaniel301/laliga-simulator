@@ -78,6 +78,24 @@ for (const ancho of [360, 390, 768, 1440]) {
     await page.goto(URL);
     await page.waitForSelector(".equipo-row");
 
+    if (PUNTO === "g4") {
+      await page.waitForSelector(".wizard-paso");
+      await page.locator('.equipo-row[data-equipo-id="rma"]').click();
+      await page.locator('input[name="modo-juego"][value="torneo-rapido"]').click();
+      await page.getByRole("button", { name: "Empezar temporada" }).click();
+      await page.waitForSelector(".modo-tarjeta");
+      await capturar("bloque-g-torneo", [".modo-tarjeta"]);
+      await page.goto(URL);
+      await page.waitForSelector(".wizard-paso");
+      await page.locator('.equipo-row[data-equipo-id="rma"]').click();
+      await page.locator('input[name="modo-juego"][value="solo-cantera"]').click();
+      await page.getByRole("button", { name: "Empezar temporada" }).click();
+      await page.waitForSelector(".club-hero");
+      await page.locator('.nav-button[data-vista="mercado"]').click();
+      await page.waitForSelector(".mercado-lista");
+      await capturar("bloque-g-cantera", [".mercado-lista"]);
+    }
+
     if (PUNTO === "g3") {
       await page.waitForSelector(".wizard-paso");
       await capturar("bloque-g-inicio", [".wizard"]);

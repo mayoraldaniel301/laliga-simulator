@@ -3,6 +3,8 @@ import { paletaPNG } from "../ui/png";
 import type { JugadorPremio, SeasonSummary } from "../types";
 import { escudoEquipo } from "../ui/escudo";
 import { generarCronica } from "../ai";
+import { t } from "../i18n";
+import { resultadoModo } from "../ui/modoResultado";
 import {
   actualizarCabecera,
   equipoPorId,
@@ -54,6 +56,28 @@ export function pintarFinTemporada(
   eyebrow.className = "paso";
   eyebrow.textContent = "Fin de temporada";
   contenedor.append(eyebrow);
+
+  // Bloque G Punto 4: resultado del objetivo del modo de juego.
+  if (estado.season.modoJuego && estado.season.modoJuego !== "clasica") {
+    const resultado = resultadoModo(estado.season, resumen.posicion);
+    const tarjeta = document.createElement("section");
+    tarjeta.className = "tarjeta modo-resultado-tarjeta";
+    const h = document.createElement("h3");
+    h.textContent = t("g.resultadoModo");
+    const p = document.createElement("p");
+    const insignia = document.createElement("span");
+    insignia.className = `pill ${resultado.cumplido ? "pill-exito" : resultado.cumplido === false ? "pill-peligro" : "pill-aviso"}`;
+    insignia.textContent = resultado.cumplido
+      ? t("g.objCumplido")
+      : resultado.cumplido === false
+        ? t("g.objNoCumplido")
+        : t("g.objEnCurso");
+    p.append(insignia);
+    const textoObj = document.createElement("p");
+    textoObj.textContent = `${estado.season.modoJuego} · ${resultado.objetivo}`;
+    tarjeta.append(h, p, textoObj);
+    contenedor.append(tarjeta);
+  }
 
   const titulo = document.createElement("h2");
   titulo.tabIndex = -1;
