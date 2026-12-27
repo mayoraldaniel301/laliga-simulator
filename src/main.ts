@@ -450,6 +450,88 @@ const acciones: AccionesVista = {
       mostrarVista();
     })();
   },
+  simularHastaProximo: () => {
+    if (
+      !estado.season ||
+      estado.ocupado ||
+      estado.season.jornadaActual > TOTAL_JORNADAS
+    ) {
+      return;
+    }
+    void (async () => {
+      await ejecutarSimulacion(async () =>
+        simularJornadaMotor(JSON.stringify(estado.season)),
+      );
+      if (estado.season) {
+        // Sin entrar al partido: se queda en el panel, listo para el directo.
+        estado.vista =
+          estado.season.jornadaActual > TOTAL_JORNADAS
+            ? "fin-temporada"
+            : "panel";
+        registrarRetoSiTermino();
+        registrarRecordModo();
+        avisar(
+          `Jornada simulada hasta tu próximo partido (jornada ${Math.min(estado.season.jornadaActual, TOTAL_JORNADAS)}).`,
+        );
+      }
+      mostrarVista();
+    })();
+  },
+  simularTemporadaConPausa: () => {
+    if (
+      !estado.season ||
+      estado.ocupado ||
+      estado.simulandoTandas ||
+      estado.season.jornadaActual > TOTAL_JORNADAS
+    ) {
+      return;
+    }
+    estado.simulandoTandas = true;
+    estado.pausaSolicitada = false;
+    void (async () => {
+      try {
+        while (
+          estado.season &&
+          estado.season.jornadaActual <= TOTAL_JORNADAS &&
+          !estado.pausaSolicitada
+        ) {
+          const inicio = performance.now();
+          const { season } = await simularJornadaMotor(
+            JSON.stringify(estado.season),
+          );
+          estado.season = refrescarVentana(JSON.parse(season) as Season);
+          estado.ultimaSimulacionMs = Math.round(performance.now() - inicio);
+          guardarPartida(estado.equipoId, estado.season, idiomaActual());
+          mostrarVista();
+          // Pequeña pausa para que se vea el avance y dé tiempo a pausar.
+          await new Promise((r) => window.setTimeout(r, 60));
+        }
+        if (estado.season) {
+          if (estado.season.jornadaActual > TOTAL_JORNADAS) {
+            estado.vista = "fin-temporada";
+            registrarRetoSiTermino();
+            registrarRecordModo();
+            avisar("Temporada simulada por tandas.");
+          } else {
+            avisar(
+              `Simulación en pausa en la jornada ${estado.season.jornadaActual}. Pulsa de nuevo para seguir.`,
+            );
+          }
+        }
+      } catch {
+        avisar("La simulación por tandas se ha detenido por un error.");
+      } finally {
+        estado.simulandoTandas = false;
+        estado.pausaSolicitada = false;
+        mostrarVista();
+      }
+    })();
+  },
+  pausarSimulacion: () => {
+    estado.pausaSolicitada = true;
+    avisar("Pausando tras la jornada en curso…");
+    mostrarVista();
+  },
   navegar: (vista) => {
     estado.vista = vista;
     estado.mensaje = null;

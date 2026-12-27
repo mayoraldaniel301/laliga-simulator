@@ -223,6 +223,83 @@ test("G4c: terminar la temporada guarda el récord del modo", async ({ page }) =
   expect(record?.["presupuesto-cero"]).toBeTruthy();
 });
 
+test("G5: resumen de jornada, calendario con filtros, rankings, comparador y bandeja", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await empezar(page);
+  await page.locator("#simular-cabecera").click();
+  await expect(page.locator(".resumen-jornada")).toBeVisible();
+  await expect(page.locator(".resumen-jornada-fila").first()).toBeVisible();
+
+  // Calendario: el filtro de copa esconde la liga y muestra su sección.
+  await page.locator('.nav-button[data-vista="calendario"]').click();
+  await page.selectOption("#filtro-calendario", "copa");
+  await expect(page.locator(".calendario-liga")).toBeHidden();
+  await expect(page.locator(".calendario-copa")).toBeVisible();
+  await page.selectOption("#filtro-calendario", "liga");
+  await expect(page.locator(".calendario-liga")).toBeVisible();
+
+  // Más: rankings con datos tras una jornada, comparador de equipos,
+  // notificaciones marcables y dificultad ajustable.
+  await page.locator('.nav-button[data-vista="mas"]').click();
+  await expect(page.locator(".ranking-lista").first()).toBeVisible();
+  await page.selectOption("#comp-equipo-b", "bar");
+  await expect(
+    page.getByRole("region", { name: "Comparador de equipos" }),
+  ).toContainText("BAR");
+  const primeraLeida = page
+    .locator(".notificaciones-lista")
+    .getByRole("button", { name: "Marcar leída" })
+    .first();
+  if ((await primeraLeida.count()) > 0) {
+    await primeraLeida.click();
+    await expect(
+      page.locator(".notificaciones-lista .notificacion-leida").first(),
+    ).toBeVisible();
+  }
+  await page.selectOption("#ajuste-dificultad", "dificil");
+  await expect(page.locator("#ajuste-dificultad")).toHaveValue("dificil");
+  const leida = await partidaLeida(page);
+  expect(leida.dificultad).toBe("dificil");
+
+  // Ficha de jugador: goles/asistencias de la temporada y gráfica de valor.
+  await page.locator('.nav-button[data-vista="plantilla"]').click();
+  await page.locator(".plantilla-nombre").first().click();
+  await expect(page.locator(".ficha-carta")).toContainText("Esta temporada");
+});
+
+test("G5b: simular hasta el próximo partido se queda en el panel y las tandas se pueden pausar", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await empezar(page);
+  await page.getByRole("button", { name: "Simular hasta el próximo partido" }).click();
+  await expect(page.locator(".manager-home")).toBeVisible();
+
+  await page.getByRole("button", { name: "Simular temporada con pausa" }).click();
+  const botonPausar = page.getByRole("button", { name: "Pausar simulación" });
+  // Si la temporada termina antes de pulsar, la vista de fin también vale.
+  const pausaVisible = await botonPausar
+    .waitFor({ state: "visible", timeout: 8000 })
+    .then(() => true)
+    .catch(() => false);
+  if (pausaVisible) {
+    await botonPausar.click();
+  }
+  // Tras pausar (o terminar), ya no debe quedar el botón de pausa activo.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document.body.textContent?.includes("Fin de temporada") ||
+          document.body.textContent?.includes("Simular temporada con pausa") ||
+          false,
+      ),
+    )
+    .toBeTruthy();
+});
+
 test("G2: escudos reales visibles con alt, lazy y tamaño fijo; si fallan vuelve el procedural", async ({
   page,
 }) => {

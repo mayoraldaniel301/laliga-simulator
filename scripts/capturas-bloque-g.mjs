@@ -78,6 +78,18 @@ for (const ancho of [360, 390, 768, 1440]) {
     await page.goto(URL);
     await page.waitForSelector(".equipo-row");
 
+    if (PUNTO === "g5") {
+      await page.locator('.equipo-row[data-equipo-id="rma"]').click();
+      await page.getByRole("button", { name: "Empezar temporada" }).click();
+      await page.waitForSelector(".club-hero");
+      await page.locator("#simular-cabecera").click();
+      await page.waitForSelector(".resumen-jornada");
+      await capturar("bloque-g-resumen", [".resumen-jornada"]);
+      await page.locator('.nav-button[data-vista="mas"]').click();
+      await page.waitForSelector(".ranking-lista");
+      await capturar("bloque-g-rankings", [".ranking-lista"]);
+    }
+
     if (PUNTO === "g4") {
       await page.waitForSelector(".wizard-paso");
       await page.locator('.equipo-row[data-equipo-id="rma"]').click();

@@ -15,6 +15,7 @@ import {
 } from "../ai";
 import {
   actualizarCabecera,
+  clasificacion,
   millones,
   obtenerLigas,
   obtenerResumen,
@@ -437,7 +438,11 @@ function pintarReto(contenedor: HTMLElement, estado: AppState, acciones: Accione
   contenedor.append(tarjeta.tarjeta);
 }
 
-function pintarAjustes(contenedor: HTMLElement, acciones: AccionesVista): void {
+function pintarAjustes(
+  contenedor: HTMLElement,
+  estado: AppState,
+  acciones: AccionesVista,
+): void {
   const tarjeta = crearTarjeta(t("mas.ajustes"));
   const idiomaLabel = document.createElement("label");
   idiomaLabel.htmlFor = "ajuste-idioma";
@@ -458,6 +463,32 @@ function pintarAjustes(contenedor: HTMLElement, acciones: AccionesVista): void {
   });
   idiomaLabel.append(selectIdioma);
   tarjeta.cuerpo.append(idiomaLabel);
+
+  // Bloque G P5: dificultad ajustable en mitad de la partida.
+  if (estado.season) {
+    const difLabel = document.createElement("label");
+    difLabel.textContent = `${t("g.dificultadAjuste")} `;
+    const selectDificultad = document.createElement("select");
+    selectDificultad.id = "ajuste-dificultad";
+    selectDificultad.className = "selector-idioma";
+    for (const [valor, clave] of [
+      ["facil", "g.difFacil"],
+      ["normal", "g.difNormal"],
+      ["dificil", "g.difDificil"],
+      ["leyenda", "g.difLeyenda"],
+    ] as Array<[string, string]>) {
+      const op = document.createElement("option");
+      op.value = valor;
+      op.textContent = t(clave);
+      op.selected = (estado.season.dificultad ?? "normal") === valor;
+      selectDificultad.append(op);
+    }
+    selectDificultad.addEventListener("change", () =>
+      acciones.fijarDificultad(selectDificultad.value),
+    );
+    difLabel.append(selectDificultad);
+    tarjeta.cuerpo.append(difLabel);
+  }
 
   const tituloIA = document.createElement("h3");
   tituloIA.textContent = "Asistente IA (opcional)";
@@ -514,6 +545,295 @@ function pintarAjustes(contenedor: HTMLElement, acciones: AccionesVista): void {
   controles.className = "filtros-mercado";
   controles.append(labelClave, labelModelo);
   tarjeta.cuerpo.append(controles, guardar, estadoGuardado);
+  contenedor.append(tarjeta.tarjeta);
+}
+
+/** Bloque G P5: rankings de goleadores, asistentes y porteros. */
+function pintarRankings(contenedor: HTMLElement, estado: AppState): void {
+  const season = estado.season;
+  if (!season) return;
+  const tarjeta = crearTarjeta(t("g.rankings"));
+  const goles = new Map<string, { nombre: string; equipo: string; total: number }>();
+  const asistencias = new Map<string, { nombre: string; equipo: string; total: number }>();
+  const porterias = new Map<string, number>();
+  for (const r of season.resultados) {
+    if (r.resultado.golesVisitante === 0) {
+      porterias.set(r.localId, (porterias.get(r.localId) ?? 0) + 1);
+    }
+    if (r.resultado.golesLocal === 0) {
+      porterias.set(r.visitanteId, (porterias.get(r.visitanteId) ?? 0) + 1);
+    }
+    for (const e of r.resultado.eventos) {
+      const g = goles.get(`${e.equipo}:${e.jugador}`) ?? {
+        nombre: e.jugador,
+        equipo: e.equipo,
+        total: 0,
+      };
+      g.total += 1;
+      goles.set(`${e.equipo}:${e.jugador}`, g);
+      if (e.asistente) {
+        const a = asistencias.get(`${e.equipo}:${e.asistente}`) ?? {
+          nombre: e.asistente,
+          equipo: e.equipo,
+          total: 0,
+        };
+        a.total += 1;
+        asistencias.set(`${e.equipo}:${e.asistente}`, a);
+      }
+    }
+  }
+  const listaRanking = (
+    tituloKey: string,
+    filas: Array<{ texto: string }>,
+  ) => {
+    const h = document.createElement("h4");
+    h.textContent = t(tituloKey);
+    tarjeta.cuerpo.append(h);
+    if (filas.length === 0) {
+      const p = document.createElement("p");
+      p.className = "estado-vacio";
+      p.textContent = "Sin datos todavía.";
+      tarjeta.cuerpo.append(p);
+      return;
+    }
+    const ul = document.createElement("ul");
+    ul.className = "lista-noticias ranking-lista";
+    for (const fila of filas.slice(0, 10)) {
+      const li = document.createElement("li");
+      li.textContent = fila.texto;
+      ul.append(li);
+    }
+    tarjeta.cuerpo.append(ul);
+  };
+  const orden = (
+    mapa: Map<string, { nombre: string; equipo: string; total: number }>,
+  ) =>
+    [...mapa.values()]
+      .sort((a, b) => b.total - a.total)
+      .map((f) => ({ texto: `${f.nombre} (${f.equipo}) · ${f.total}` }));
+  listaRanking("g.goleadores", orden(goles));
+  listaRanking("g.asistentes", orden(asistencias));
+  const porteros = [...porterias.entries()]
+    .map(([equipoId, total]) => {
+      const equipo = season.equipos.find((e) => e.id === equipoId);
+      const portero = equipo?.jugadores
+        .filter((j) => j.posicion === "POR")
+        .sort((a, b) => b.valoracionGeneral - a.valoracionGeneral)[0];
+      return {
+        total,
+        texto: `${portero?.nombre ?? equipoId} (${equipo?.nombreCorto ?? equipoId}) · ${total}`,
+      };
+    })
+    .sort((a, b) => b.total - a.total)
+    .map((f) => ({ texto: f.texto }));
+  listaRanking("g.porteros", porteros);
+  contenedor.append(tarjeta.tarjeta);
+}
+
+/** Bloque G P5: comparador de dos equipos. */
+function pintarComparadorEquipos(
+  contenedor: HTMLElement,
+  estado: AppState,
+): void {
+  const season = estado.season;
+  if (!season) return;
+  const tarjeta = crearTarjeta(t("g.comparadorEquipos"));
+  const controles = document.createElement("div");
+  controles.className = "controles comparador-equipos-controles";
+  const crearSelect = (id: string, defecto: string): HTMLSelectElement => {
+    const select = document.createElement("select");
+    select.id = id;
+    select.className = "selector-idioma";
+    for (const equipo of season.equipos) {
+      const op = document.createElement("option");
+      op.value = equipo.id;
+      op.textContent = equipo.nombre;
+      if (equipo.id === defecto) op.selected = true;
+      select.append(op);
+    }
+    return select;
+  };
+  const selectA = crearSelect("comp-equipo-a", estado.equipoId);
+  const selectB = crearSelect(
+    "comp-equipo-b",
+    season.equipos.find((e) => e.id !== estado.equipoId)?.id ?? estado.equipoId,
+  );
+  controles.append(selectA, selectB);
+  tarjeta.cuerpo.append(controles);
+  const resultado = document.createElement("div");
+  tarjeta.cuerpo.append(resultado);
+
+  const pintar = () => {
+    resultado.replaceChildren();
+    const tabla = clasificacion(estado);
+    const datosDe = (id: string) => {
+      const equipo = season.equipos.find((e) => e.id === id);
+      const fila = tabla.find((f) => f.equipoId === id);
+      const media = equipo?.jugadores.length
+        ? Math.round(
+            equipo.jugadores.reduce((s, j) => s + j.valoracionGeneral, 0) /
+              equipo.jugadores.length,
+          )
+        : 0;
+      const valorPlantilla =
+        equipo?.jugadores.reduce((s, j) => s + j.valorMercado, 0) ?? 0;
+      return [
+        ["Puesto", fila ? `${fila.posicion}.º (${fila.puntos} pts)` : "—"],
+        ["Presupuesto", equipo ? millones(equipo.presupuestoFichajes) : "—"],
+        ["Nivel", String(equipo?.nivelGeneral ?? "—")],
+        ["Media de valoración", String(media)],
+        ["Valor de la plantilla", millones(valorPlantilla)],
+        [
+          "Goles",
+          fila ? `${fila.golesFavor} a favor · ${fila.golesContra} en contra` : "—",
+        ],
+      ] as Array<[string, string]>;
+    };
+    const a = season.equipos.find((e) => e.id === selectA.value);
+    const b = season.equipos.find((e) => e.id === selectB.value);
+    const datosA = datosDe(selectA.value);
+    const datosB = datosDe(selectB.value);
+    const tablaEl = document.createElement("table");
+    tablaEl.innerHTML = `<thead><tr><th></th><th>${a?.nombreCorto ?? ""}</th><th>${b?.nombreCorto ?? ""}</th></tr></thead>`;
+    const tbody = document.createElement("tbody");
+    datosA.forEach(([etiqueta], i) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${etiqueta}</td><td>${datosA[i][1]}</td><td>${datosB[i][1]}</td>`;
+      tbody.append(tr);
+    });
+    tablaEl.append(tbody);
+    const envoltorio = document.createElement("div");
+    envoltorio.className = "tabla-container comparador-tabla";
+    envoltorio.tabIndex = 0;
+    envoltorio.setAttribute("role", "region");
+    envoltorio.setAttribute("aria-label", t("g.comparadorEquipos"));
+    envoltorio.append(tablaEl);
+    resultado.append(indicacionScroll("Desliza para ver toda la comparación"), envoltorio);
+  };
+  selectA.addEventListener("change", pintar);
+  selectB.addEventListener("change", pintar);
+  pintar();
+  contenedor.append(tarjeta.tarjeta);
+}
+
+interface NotificacionVista {
+  id: string;
+  tipo: "noticias" | "ofertas" | "avisos";
+  texto: string;
+}
+
+/** Bloque G P5: bandeja central de notificaciones con filtros. */
+function pintarNotificaciones(
+  contenedor: HTMLElement,
+  estado: AppState,
+  acciones: AccionesVista,
+): void {
+  const season = estado.season;
+  if (!season) return;
+  const tarjeta = crearTarjeta(t("g.notificaciones"));
+  const leidas = new Set(season.notificacionesLeidas ?? []);
+  const todas: NotificacionVista[] = [
+    ...(season.noticias ?? []).map((n) => ({
+      id: `noticia-${n.id}`,
+      tipo: "noticias" as const,
+      texto: n.titulo,
+    })),
+    ...(season.ofertas ?? []).map((o) => ({
+      id: `oferta-${o.id}`,
+      tipo: "ofertas" as const,
+      texto: `${o.jugadorNombre} (${millones(o.precio)})`,
+    })),
+    ...(season.prensa
+      ? [{ id: "prensa", tipo: "avisos" as const, texto: "Rueda de prensa pendiente" }]
+      : []),
+    ...(season.decisionPendiente
+      ? [{ id: "decision", tipo: "avisos" as const, texto: "Decisión pendiente" }]
+      : []),
+    ...(season.despido
+      ? [{ id: "despido", tipo: "avisos" as const, texto: "Despido de la directiva" }]
+      : []),
+    ...(season.lesiones ?? []).map((l) => ({
+      id: `lesion-${l.jugadorId}`,
+      tipo: "avisos" as const,
+      texto: `${l.jugadorNombre}: ${l.tipo}`,
+    })),
+  ];
+  const sinLeer = todas.filter((n) => !leidas.has(n.id)).length;
+
+  const controles = document.createElement("div");
+  controles.className = "controles";
+  const labelFiltro = document.createElement("label");
+  labelFiltro.textContent = "";
+  const selectFiltro = document.createElement("select");
+  selectFiltro.id = "filtro-notificaciones";
+  selectFiltro.className = "selector-idioma";
+  selectFiltro.setAttribute("aria-label", t("g.notificaciones"));
+  for (const [valor, clave] of [
+    ["todas", "g.notifTodas"],
+    ["noticias", "g.notifNoticias"],
+    ["ofertas", "g.notifOfertas"],
+    ["avisos", "g.notifAvisos"],
+  ] as Array<[string, string]>) {
+    const op = document.createElement("option");
+    op.value = valor;
+    op.textContent =
+      valor === "todas" ? `${t(clave)} (${sinLeer})` : t(clave);
+    selectFiltro.append(op);
+  }
+  labelFiltro.append(selectFiltro);
+  const btnTodas = document.createElement("button");
+  btnTodas.type = "button";
+  btnTodas.className = "boton-secundario";
+  btnTodas.textContent = t("g.marcarTodas");
+  controles.append(labelFiltro, btnTodas);
+  tarjeta.cuerpo.append(controles);
+
+  const lista = document.createElement("ul");
+  lista.className = "lista-noticias notificaciones-lista";
+  tarjeta.cuerpo.append(lista);
+
+  const pintarLista = () => {
+    lista.replaceChildren();
+    const filtro = selectFiltro.value;
+    const visibles = todas.filter(
+      (n) => filtro === "todas" || n.tipo === filtro,
+    );
+    if (visibles.length === 0) {
+      const li = document.createElement("li");
+      li.className = "estado-vacio";
+      li.textContent = t("g.sinNotificaciones");
+      lista.append(li);
+      return;
+    }
+    for (const n of visibles) {
+      const li = document.createElement("li");
+      li.className = leidas.has(n.id) ? "notificacion-leida" : "notificacion-nueva";
+      const texto = document.createElement("span");
+      texto.textContent = n.texto;
+      li.append(texto);
+      if (!leidas.has(n.id)) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "boton-secundario";
+        btn.textContent = t("g.marcarLeida");
+        btn.addEventListener("click", () =>
+          acciones.marcarNotificacionLeida(n.id),
+        );
+        li.append(btn);
+      }
+      lista.append(li);
+    }
+  };
+  selectFiltro.addEventListener("change", pintarLista);
+  btnTodas.addEventListener("click", () => {
+    const filtro = selectFiltro.value;
+    acciones.marcarNotificacionesLeidas(
+      todas
+        .filter((n) => filtro === "todas" || n.tipo === filtro)
+        .map((n) => n.id),
+    );
+  });
+  pintarLista();
   contenedor.append(tarjeta.tarjeta);
 }
 
@@ -598,9 +918,12 @@ export function pintarMas(
     pintarOtrasLigas();
     pintarPalmares(contenedor, estado);
     pintarComparador(contenedor, estado);
+    pintarRankings(contenedor, estado);
+    pintarComparadorEquipos(contenedor, estado);
+    pintarNotificaciones(contenedor, estado, acciones);
   }
   pintarReto(contenedor, estado, acciones);
-  pintarAjustes(contenedor, acciones);
+  pintarAjustes(contenedor, estado, acciones);
 
   if (estado.season) {
     const tarjeta = crearTarjeta(t("mas.noticias"));

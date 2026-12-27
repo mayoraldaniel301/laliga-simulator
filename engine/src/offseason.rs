@@ -395,6 +395,7 @@ fn jugador_generado(
         clausula_rescision: 0.0,
         sancion_jornadas: 0,
         amarillas_temporada: 0,
+            valor_historial: Vec::new(),
     }
 }
 

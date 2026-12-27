@@ -30,6 +30,9 @@ export interface AppState {
   ultimaSimulacionMs: number | null;
   /** Reto diario activo (semilla fija del día). */
   retoDiario: { fecha: string; seed: number } | null;
+  /** Simulación por tandas en curso (Bloque G P5) y pausa solicitada. */
+  simulandoTandas: boolean;
+  pausaSolicitada: boolean;
   /** Datos del último fichaje para descargar su ficha PNG. */
   ultimoFichaje: {
     nombre: string;
@@ -57,6 +60,9 @@ export interface AccionesVista {
   fijarDificultad: (dificultad: string) => void;
   simularJornada: () => void;
   simularTemporada: () => void;
+  simularHastaProximo: () => void;
+  simularTemporadaConPausa: () => void;
+  pausarSimulacion: () => void;
   navegar: (vista: Vista) => void;
   seleccionarJugador: (jugadorId: string | null) => void;
   seleccionarJugadorMercado: (jugadorId: string | null) => void;
@@ -121,6 +127,8 @@ export function crearEstadoInicial(equipoId: string): AppState {
     ocupado: false,
     ultimaSimulacionMs: null,
     retoDiario: null,
+    simulandoTandas: false,
+    pausaSolicitada: false,
     ultimoFichaje: null,
   };
 }

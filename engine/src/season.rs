@@ -612,6 +612,16 @@ pub fn play_matchday(season: &mut Season) {
     }
     // Recuperaciones, riesgo de recaída y cuerpo médico (Bloque C).
     crate::club::procesar_recuperacion(season, jornada);
+    // Historial de valor de mercado tras la jornada (Bloque G P5).
+    for equipo in season.equipos.iter_mut() {
+        for jugador in equipo.jugadores.iter_mut() {
+            jugador.valor_historial.push(jugador.valor_mercado);
+            if jugador.valor_historial.len() > 40 {
+                let exceso = jugador.valor_historial.len() - 40;
+                jugador.valor_historial.drain(0..exceso);
+            }
+        }
+    }
     // Cuerpo técnico: entrenador de porteros y preparador físico (Bloque C).
     crate::club::aplicar_staff_partido(season);
     // Selección nacional: convocatorias y riesgo de lesión (Bloque D, D3).

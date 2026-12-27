@@ -5,6 +5,8 @@ import { cartaJugador, rangoCarta } from "../ui/cartaJugador";
 import { crearTarjeta } from "../ui/tarjeta";
 import { camisetaEquipo } from "../ui/escudo";
 import { radarJugador } from "../ui/radar";
+import { graficaValor } from "../ui/graficaValor";
+import { t } from "../i18n";
 import { crearPizarra } from "../ui/pizarra";
 import { crearClub } from "../ui/club";
 import { actualizarCabecera, miEquipo, millones } from "./helpers";
@@ -69,6 +71,7 @@ function pintarFicha(
   jugador: Player,
   esTitular: boolean,
   mensaje: string | null,
+  estado: AppState,
 ): void {
   const botonVolver = document.createElement("button");
   botonVolver.type = "button";
@@ -141,6 +144,44 @@ function pintarFicha(
     `Salario: ${millones(jugador.salarioAnual)}/año · ` +
     `Contrato: ${jugador.anosContratoRestantes} años`;
   ficha.cuerpo.append(extra);
+
+  // Bloque G P5: temporada (goles/asistencias), lesión con tipo y valor.
+  const seasonFicha = estado.season;
+  const golesTemporada = (seasonFicha?.resultados ?? []).reduce(
+    (total, r) =>
+      total +
+      r.resultado.eventos.filter((e) => e.jugador === jugador.nombre).length,
+    0,
+  );
+  const asistenciasTemporada = (seasonFicha?.resultados ?? []).reduce(
+    (total, r) =>
+      total +
+      r.resultado.eventos.filter((e) => e.asistente === jugador.nombre).length,
+    0,
+  );
+  const tituloTemporada = document.createElement("h3");
+  tituloTemporada.textContent = t("g.fichaTemporada");
+  const textoTemporada = document.createElement("p");
+  textoTemporada.className = "jugador-extra";
+  textoTemporada.textContent = `${t("g.fichaGoles")}: ${golesTemporada} · ${t("g.fichaAsistencias")}: ${asistenciasTemporada}`;
+  ficha.cuerpo.append(tituloTemporada, textoTemporada);
+
+  const lesionDetalle = (seasonFicha?.lesiones ?? []).find(
+    (l) => l.jugadorId === jugador.id,
+  );
+  if (lesionDetalle) {
+    const textoLesion = document.createElement("p");
+    textoLesion.className = "jugador-extra";
+    textoLesion.textContent = `Lesión: ${lesionDetalle.tipo} (${lesionDetalle.jornadasTotales} jornadas${lesionDetalle.recaida ? ", recaída" : ""})`;
+    ficha.cuerpo.append(textoLesion);
+  }
+
+  const historialValor = jugador.valorHistorial ?? [];
+  if (historialValor.length > 0) {
+    const tituloValor = document.createElement("h3");
+    tituloValor.textContent = t("g.fichaValor");
+    ficha.cuerpo.append(tituloValor, graficaValor(historialValor));
+  }
 
   // Renovación: salario anual y duración, con riesgo de negativa.
   const renovacion = document.createElement("div");
@@ -224,6 +265,7 @@ export function pintarPlantilla(
       seleccionado,
       titulares.has(seleccionado.id),
       estado.mensaje,
+      estado,
     );
     return;
   }

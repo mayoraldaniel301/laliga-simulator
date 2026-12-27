@@ -30,6 +30,8 @@ export interface Player {
   sancionJornadas?: number;
   /** Amarillas acumuladas en la temporada. */
   amarillasTemporada?: number;
+  /** Historial de valor de mercado por jornada (Bloque G P5). */
+  valorHistorial?: number[];
 }
 
 export interface PlayerCondition {
@@ -49,6 +51,8 @@ export interface GoalEvent {
   minuto: number;
   equipo: string;
   jugador: string;
+  /** Nombre del asistente; ausente en partidas anteriores a Bloque G. */
+  asistente?: string;
 }
 
 export interface MatchEvent {

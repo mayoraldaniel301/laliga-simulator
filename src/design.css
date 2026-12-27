@@ -2930,3 +2930,15 @@ button.pill {
   .wizard-paso { animation: g-aparece .28s ease-out both; }
 }
 @keyframes g-aparece { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Bloque G P5: calendario con filtros, resumen, rankings y notificaciones */
+.filtro-calendario-label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; margin-bottom: var(--espacio-s); }
+.filtro-calendario-label select { min-height: 44px; border-radius: var(--radio-m); border: 1px solid var(--borde-claro); background: var(--superficie); color: var(--texto); padding: .5rem .7rem; font: inherit; }
+.fixture-row .escudo { width: 26px; height: 30px; flex: none; }
+.resumen-jornada-fila { margin: 2px 0; overflow-wrap: anywhere; }
+.resumen-mvp { font-weight: 800; color: var(--acento); }
+.grafica-valor { width: 100%; max-width: 320px; height: 90px; color: var(--acento); }
+.notificacion-nueva { font-weight: 700; }
+.notificacion-leida { opacity: .65; }
+.notificaciones-lista li { display: flex; align-items: center; justify-content: space-between; gap: var(--espacio-s); flex-wrap: wrap; min-height: 44px; }
+.ranking-lista li { min-height: 32px; }

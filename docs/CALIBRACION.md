@@ -48,6 +48,24 @@ Madrid 16, Athletic Club 2, Real Betis 1, Real Sociedad 1.
 - **Fuerza de local y visitante**: los equipos fuertes quedan arriba y los
   ascendidos (Málaga, Racing y Deportivo) son los más débiles.
 
+## Bloque G P5: 10 temporadas con dificultades rotativas (27/12/2026)
+
+Medido con el test Rust `modos::tests::calibracion_diez_temporadas_con_dificultades_no_se_rompe`
+(`cargo test --manifest-path engine/Cargo.toml modos:: -- --nocapture`):
+10 temporadas encadenadas por semilla, rotando la dificultad
+(fácil → normal → difícil → leyenda) cada temporada. Cifras reales de la corrida:
+
+| Semilla / club | Presupuesto mín–máx del usuario (M€) | Masa salarial / tope (máx) | Lesiones en 10 temporadas |
+| --- | --- | --- | --- |
+| 7 / Real Madrid | 187,0 – 822,4 | 0,33 | 102 |
+| 2026 / Real Betis | 61,0 – 250,8 | 0,54 | 102 |
+| 99 / FC Barcelona | 115,0 – 637,8 | 0,38 | 110 |
+
+El test exige además: presupuesto nunca negativo ni ≥5000 M€, masa/tope ≤1,35,
+lesiones por temporada ≤30 y ninguna cifra no finita. Salarios, lesiones y
+premios son reglas **estimadas** del juego; no hay datos reales de mercado en
+esta tabla.
+
 ## Tests que fijan la calibración
 
 `engine/src/season.rs` incluye un test que simula 100 temporadas y exige:

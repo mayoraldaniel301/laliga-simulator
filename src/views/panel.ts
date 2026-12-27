@@ -648,6 +648,38 @@ export function pintarPanel(
   botonTemporada.addEventListener("click", () => acciones.simularTemporada());
   centro.append(botonTemporada);
 
+  const botonHastaProximo = document.createElement("button");
+  botonHastaProximo.type = "button";
+  botonHastaProximo.className = "boton-secundario boton-grande";
+  botonHastaProximo.textContent = "Simular hasta el próximo partido";
+  botonHastaProximo.disabled = terminada || estado.ocupado || estado.simulandoTandas;
+  botonHastaProximo.addEventListener("click", () =>
+    acciones.simularHastaProximo(),
+  );
+  centro.append(botonHastaProximo);
+
+  if (estado.simulandoTandas) {
+    const botonPausar = document.createElement("button");
+    botonPausar.type = "button";
+    botonPausar.className = "boton-secundario boton-grande boton-pausar";
+    botonPausar.textContent = estado.pausaSolicitada
+      ? "Pausando…"
+      : "Pausar simulación";
+    botonPausar.disabled = estado.pausaSolicitada;
+    botonPausar.addEventListener("click", () => acciones.pausarSimulacion());
+    centro.append(botonPausar);
+  } else {
+    const botonTandas = document.createElement("button");
+    botonTandas.type = "button";
+    botonTandas.className = "boton-secundario boton-grande";
+    botonTandas.textContent = "Simular temporada con pausa";
+    botonTandas.disabled = terminada || estado.ocupado;
+    botonTandas.addEventListener("click", () =>
+      acciones.simularTemporadaConPausa(),
+    );
+    centro.append(botonTandas);
+  }
+
   if (estado.ocupado) {
     const cargando = document.createElement("p");
     cargando.className = "estado-simulacion";

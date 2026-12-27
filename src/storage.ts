@@ -113,6 +113,11 @@ function validarJugador(valor: unknown, contexto: string): Player {
     clausulaRescision: numero(valor.clausulaRescision) ?? 0,
     sancionJornadas: numero(valor.sancionJornadas) ?? 0,
     amarillasTemporada: numero(valor.amarillasTemporada) ?? 0,
+    valorHistorial: Array.isArray(valor.valorHistorial)
+      ? (valor.valorHistorial as unknown[]).filter(
+          (x): x is number => numero(x) !== null,
+        )
+      : [],
   };
 }
 

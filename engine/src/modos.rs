@@ -248,6 +248,7 @@ fn jugador_segunda(equipo_id: &str, indice: usize, nivel: u32, semilla: u32) -> 
         clausula_rescision: valor_finit(valor * 1.8),
         sancion_jornadas: 0,
         amarillas_temporada: 0,
+            valor_historial: Vec::new(),
     }
 }
 
@@ -641,5 +642,93 @@ mod tests {
         assert_eq!(migrada.dificultad, "normal");
         assert_eq!(migrada.modo_juego, "clasica");
         assert!(migrada.torneo.is_none());
+    }
+
+    #[test]
+    fn los_goles_traen_asistente_distinto_del_goleador() {
+        let eqs = equipos();
+        let local = &eqs[0];
+        let visitante = &eqs[1];
+        let mut encontrado = false;
+        for seed in 0..40u32 {
+            let r = crate::match_engine::simulate_match(local, visitante, 1000 + seed);
+            for ev in &r.eventos {
+                if !ev.asistente.is_empty() {
+                    // El goleador no es el portero y el asistente es otro nombre del once.
+                    assert_ne!(ev.asistente, ev.jugador);
+                    encontrado = true;
+                }
+            }
+            if encontrado {
+                break;
+            }
+        }
+        assert!(encontrado, "ningún gol con asistente en 40 semillas");
+    }
+
+    #[test]
+    fn el_valor_historial_crece_con_las_jornadas() {
+        let mut s = temporada("rma", 11);
+        crate::season::play_matchday(&mut s);
+        crate::season::play_matchday(&mut s);
+        let j = &s.equipos.iter().find(|e| e.id == "rma").unwrap().jugadores[0];
+        assert_eq!(j.valor_historial.len(), 2);
+        assert!(j.valor_historial.iter().all(|v| v.is_finite() && *v >= 0.0));
+    }
+
+    #[test]
+    fn calibracion_diez_temporadas_con_dificultades_no_se_rompe() {
+        // Bloque G P5: 10 temporadas x 3 semillas rotando dificultad.
+        // Cifras reales en docs/CALIBRACION.md (se imprime con --nocapture).
+        let dificultades = ["facil", "normal", "dificil", "leyenda"];
+        for (seed, usuario) in [(7u32, "rma"), (2026, "bet"), (99, "bar")] {
+            let mut s = temporada(usuario, seed);
+            let mut min_presupuesto = f64::INFINITY;
+            let mut max_presupuesto = 0.0f64;
+            let mut max_ratio_masa = 0.0f64;
+            let mut total_lesiones = 0u32;
+            for temp in 0..10u32 {
+                let dif = dificultades[(temp as usize) % dificultades.len()];
+                // Cada temporada nueva vuelve como clásica: se reconfigura.
+                s.equipo_usuario_id = usuario.to_string();
+                configurar_carrera(&mut s, "Calibración", "ESP", dif, "clasica");
+                crate::season::play_to_end(&mut s);
+                let lesiones_ano = s
+                    .noticias
+                    .iter()
+                    .filter(|n| n.id.starts_with("lesion-"))
+                    .count() as u32;
+                total_lesiones += lesiones_ano;
+                assert!(
+                    lesiones_ano <= 30,
+                    "seed {seed} temp {temp}: {lesiones_ano} lesiones"
+                );
+                for equipo in &s.equipos {
+                    assert!(equipo.presupuesto_fichajes.is_finite());
+                    let masa: f64 =
+                        equipo.jugadores.iter().map(|j| j.salario_anual).sum();
+                    assert!(masa.is_finite());
+                    if equipo.id == usuario {
+                        min_presupuesto =
+                            min_presupuesto.min(equipo.presupuesto_fichajes);
+                        max_presupuesto =
+                            max_presupuesto.max(equipo.presupuesto_fichajes);
+                        let ratio = masa / equipo.tope_salarial.max(1.0);
+                        max_ratio_masa = max_ratio_masa.max(ratio);
+                        assert!(
+                            ratio <= 1.35,
+                            "seed {seed} temp {temp}: masa/tope {ratio:.2}"
+                        );
+                    }
+                }
+                s = crate::offseason::start_next_season(&s);
+            }
+            eprintln!(
+                "calibracion seed={seed} usuario={usuario}: presupuesto_min={min_presupuesto:.1} presupuesto_max={max_presupuesto:.1} masa_tope_max={max_ratio_masa:.2} lesiones_10t={total_lesiones}"
+            );
+            assert!(min_presupuesto >= 0.0, "presupuesto negativo {min_presupuesto}");
+            assert!(max_presupuesto < 5000.0);
+            assert!(total_lesiones > 0);
+        }
     }
 }

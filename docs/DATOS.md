@@ -218,3 +218,6 @@ No hay datos reales nuevos: son reglas del juego **estimadas/ficticias**.
 | Salvar al equipo | Ficticio | Se adelantan 10 jornadas (simuladas por el motor) y los resultados del usuario en ellas se fijan 0-3 |
 | Solo cantera / presupuesto cero | Estimado | Reglas de bloqueo en el motor (sin fichajes) y presupuesto inicial 0 |
 | Torneo rápido | Ficticio | Cuadro de 16 con semilla de la partida; cruces simulados con el motor de partidos |
+| Asistencias (nuevo campo `asistente`) | Ficticio | Elección ponderada por pase+regate entre los otros diez del once, determinista por semilla del partido |
+| Rankings de porteros | Estimado | Porterías a cero por equipo asignadas al portero de mayor valoración de su plantilla |
+| Historial de valor de mercado | Estimado | Valor tras cada jornada (máx. 40), alimentado por la progresión y el entrenamiento del juego |

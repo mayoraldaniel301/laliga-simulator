@@ -82,6 +82,48 @@ export function pintarPartido(
   zonaGoles.className = "goleadores-dos";
   contenedor.append(zonaGoles);
 
+  // Bloque G P5: resumen de la jornada completa con goleadores y MVP.
+  {
+    const resultadosJornada = season.resultados.filter(
+      (r) => r.jornada === miResultado.jornada,
+    );
+    const resumen = document.createElement("section");
+    resumen.className = "tarjeta resumen-jornada";
+    const h = document.createElement("h3");
+    h.textContent = `Resumen de la jornada ${miResultado.jornada}`;
+    resumen.append(h);
+    const conteoGoles = new Map<string, { nombre: string; equipo: string; goles: number }>();
+    for (const r of resultadosJornada) {
+      const local = equipoPorId(estado, r.localId);
+      const visitante = equipoPorId(estado, r.visitanteId);
+      const fila = document.createElement("p");
+      fila.className = "resumen-jornada-fila";
+      const goleadores = r.resultado.eventos
+        .map((e) => `${e.jugador} ${e.minuto}'`)
+        .join(", ");
+      fila.textContent = `${local?.nombreCorto ?? r.localId} ${r.resultado.golesLocal}-${r.resultado.golesVisitante} ${visitante?.nombreCorto ?? r.visitanteId}${goleadores ? ` · ${goleadores}` : ""}`;
+      resumen.append(fila);
+      for (const e of r.resultado.eventos) {
+        const clave = `${e.equipo}:${e.jugador}`;
+        const actual = conteoGoles.get(clave) ?? {
+          nombre: e.jugador,
+          equipo: e.equipo,
+          goles: 0,
+        };
+        actual.goles += 1;
+        conteoGoles.set(clave, actual);
+      }
+    }
+    const mvp = [...conteoGoles.values()].sort((a, b) => b.goles - a.goles)[0];
+    if (mvp && mvp.goles > 0) {
+      const pMvp = document.createElement("p");
+      pMvp.className = "resumen-mvp";
+      pMvp.textContent = `Jugador de la jornada: ${mvp.nombre} (${mvp.equipo}) · ${mvp.goles} gol${mvp.goles === 1 ? "" : "es"}`;
+      resumen.append(pMvp);
+    }
+    contenedor.append(resumen);
+  }
+
   const nombresLocalVisitante = new Set(
     [miResultado.localId, miResultado.visitanteId].map(
       (id) => season.equipos.find((e) => e.id === id)?.nombre,

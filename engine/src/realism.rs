@@ -403,6 +403,7 @@ mod tests {
             clausula_rescision: 0.0,
             sancion_jornadas: 0,
             amarillas_temporada: 0,
+            valor_historial: Vec::new(),
         }
     }
 
@@ -524,6 +525,7 @@ mod tests {
                 minuto: 10,
                 equipo: equipo.nombre.clone(),
                 jugador: id_goleador.clone(),
+                asistente: String::new(),
             }],
             jugadores: ids_once,
             narracion: Vec::new(),

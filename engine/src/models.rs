@@ -59,6 +59,9 @@ pub struct Player {
     /// Tarjetas amarillas acumuladas en la temporada.
     #[serde(default)]
     pub amarillas_temporada: u32,
+    /// Historial de valor de mercado tras cada jornada (Bloque G P5).
+    #[serde(default)]
+    pub valor_historial: Vec<f64>,
 }
 
 fn formacion_defecto() -> String {

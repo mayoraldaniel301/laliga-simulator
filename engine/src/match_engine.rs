@@ -16,6 +16,9 @@ pub struct GoalEvent {
     pub minuto: u32,
     pub equipo: String,
     pub jugador: String,
+    /// Nombre del asistente (Bloque G P5); vacío si no consta (partidas viejas).
+    #[serde(default)]
+    pub asistente: String,
 }
 
 /// Acción narrada de un partido (para el directo de la interfaz).
@@ -286,6 +289,30 @@ fn elegir_goleador<'a>(xi: &'a [Player], rng: &mut SimpleRng) -> &'a Player {
         .expect("el once debe tener jugadores que puedan marcar")
 }
 
+/// Elige al asistente de un gol: otro jugador del once, ponderado por
+/// pase y regate. Determinista con el mismo RNG del partido.
+fn elegir_asistente<'a>(xi: &'a [Player], goleador: &str, rng: &mut SimpleRng) -> &'a Player {
+    let candidatos: Vec<&Player> = xi
+        .iter()
+        .filter(|j| j.nombre != goleador)
+        .collect();
+    if candidatos.is_empty() {
+        return &xi[0];
+    }
+    let total: f64 = candidatos
+        .iter()
+        .map(|j| (j.pase + j.regate) as f64)
+        .sum();
+    let mut objetivo = rng.next_f64() * total;
+    for jugador in &candidatos {
+        objetivo -= (jugador.pase + jugador.regate) as f64;
+        if objetivo < 0.0 {
+            return jugador;
+        }
+    }
+    candidatos.last().copied().unwrap_or(&xi[0])
+}
+
 fn eventos_de_gol(
     goles: u32,
     xi: &[Player],
@@ -293,10 +320,15 @@ fn eventos_de_gol(
     rng: &mut SimpleRng,
 ) -> Vec<GoalEvent> {
     (0..goles)
-        .map(|_| GoalEvent {
-            minuto: 1 + (rng.next_f64() * MINUTOS_PARTIDO) as u32,
-            equipo: equipo.to_string(),
-            jugador: elegir_goleador(xi, rng).nombre.clone(),
+        .map(|_| {
+            let goleador = elegir_goleador(xi, rng);
+            let asistente = elegir_asistente(xi, &goleador.nombre, rng);
+            GoalEvent {
+                minuto: 1 + (rng.next_f64() * MINUTOS_PARTIDO) as u32,
+                equipo: equipo.to_string(),
+                jugador: goleador.nombre.clone(),
+                asistente: asistente.nombre.clone(),
+            }
         })
         .collect()
 }
@@ -437,10 +469,12 @@ pub fn simular_tramo_partido(
                 + (rng.next_f64() * (90 - inicio) as f64) as u32)
                 .min(90)
                 .max(inicio + 1);
+            let asistente = elegir_asistente(once, &jugador.nombre, &mut rng);
             eventos.push(GoalEvent {
                 minuto,
                 jugador: jugador.nombre.clone(),
                 equipo: nombre.clone(),
+                asistente: asistente.nombre.clone(),
             });
             narracion.push(MatchEvent {
                 minuto,
@@ -895,6 +929,7 @@ mod tests {
             clausula_rescision: 0.0,
             sancion_jornadas: 0,
             amarillas_temporada: 0,
+            valor_historial: Vec::new(),
         }
     }
 

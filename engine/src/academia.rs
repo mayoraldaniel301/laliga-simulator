@@ -115,6 +115,7 @@ fn candidato_ojeo(
         clausula_rescision: 0.0,
         sancion_jornadas: 0,
         amarillas_temporada: 0,
+            valor_historial: Vec::new(),
     };
     CandidatoOjeo {
         coste: coste_candidato(valoracion, potencial),
@@ -545,6 +546,7 @@ pub fn generar_cantera(equipo_id: &str, nivel: u32, seed: u32, temporada: u32) -
             clausula_rescision: 0.0,
             sancion_jornadas: 0,
             amarillas_temporada: 0,
+            valor_historial: Vec::new(),
         };
         cantera.push(CanteraJugador { jugador, potencial });
     }
