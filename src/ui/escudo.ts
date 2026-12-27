@@ -235,7 +235,9 @@ export function camisetaSvg(
 
 let escudosPropios = new Map<string, string>();
 let manifiestoPedido = false;
-let baseEscudos = "/";
+// Base inicial desde el entorno: en GitHub Pages es "/laliga-simulator/";
+// sin esto, el primer pintado pedía "/escudos/…" y devolvía 404.
+let baseEscudos = import.meta.env.BASE_URL || "/";
 /** SVG procedural de cada elemento, para restaurarlo si la imagen falla. */
 const procedurales = new WeakMap<HTMLElement, string>();
 
