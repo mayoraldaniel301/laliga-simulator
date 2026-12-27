@@ -371,13 +371,13 @@ test("renovaciones: oferta alta aceptada y oferta baja rechazada", async ({
   await page.locator("#renovar-anos").selectOption("4");
   await page.getByRole("button", { name: "Ofrecer renovación" }).click();
   await expect(page.locator(".mensaje")).toContainText("Renovación cerrada");
-  await expect(page.locator(".jugador-extra")).toContainText("Contrato: 4 años");
+  await expect(page.locator(".jugador-extra").first()).toContainText("Contrato: 4 años");
   // Persiste al recargar.
   await page.reload();
   await page.getByRole("button", { name: "Continuar partida" }).click();
   await page.locator('.nav-button[data-vista="plantilla"]').click();
   await page.locator(".plantilla-nombre").first().click();
-  await expect(page.locator(".jugador-extra")).toContainText("Contrato: 4 años");
+  await expect(page.locator(".jugador-extra").first()).toContainText("Contrato: 4 años");
 });
 
 test("inglés: todas las pantallas traducidas y el idioma se guarda en la partida", async ({
